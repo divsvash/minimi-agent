@@ -3,10 +3,11 @@ import { newSession } from "../interfaces/neo4j.js";
 import { ConflictError, NotFoundError } from "../core/errors.js";
 import type { Statement } from "../contracts/schemas.js";
 import type { ActiveAtFilter, LifecycleStore, StatementStore, StatementWrite } from "../contracts/ports.js";
+import type { LifecycleEvent } from "../contracts/schemas.js";
 import { validateStatementWrite } from "./validateStatementWrite.js";
 import { statementContentHash } from "./statementContent.js";
 import { statementValidAt } from "../temporal/intervals.js";
-import { visibleAt } from "../temporal/projection.js";
+import { projectStatus, visibleAt } from "../temporal/projection.js";
 
 const asIso = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
@@ -65,28 +66,42 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
     private readonly lifecycle?: LifecycleStore<ManagedTransaction>,
   ) {}
 
+  private async events(): Promise<LifecycleEvent[]> {
+    return this.lifecycle ? this.lifecycle.events() : [];
+  }
+
+  /** Status is a projection of the event log, never a stale stored property. */
+  private projected(statement: Statement, events: readonly LifecycleEvent[]): Statement {
+    return { ...statement, status: projectStatus(statement.id, events) };
+  }
+
   async byId(id: string): Promise<Statement | null> {
     const session = newSession(this.driver, "READ");
+    let statement: Statement | null;
     try {
       const { records } = await session.run("MATCH (s:Statement {id: $id}) RETURN s", { id });
-      return records[0] ? toStatement(records[0]) : null;
+      statement = records[0] ? toStatement(records[0]) : null;
     } finally {
       await session.close();
     }
+    return statement ? this.projected(statement, await this.events()) : null;
   }
 
   async forSubject(subjectId: string): Promise<Statement[]> {
     const session = newSession(this.driver, "READ");
+    let statements: Statement[];
     try {
       const { records } = await session.run(
         `MATCH (s:Statement)-[:SUBJECT]->(:Entity {id: $subjectId})
          RETURN s ORDER BY s.recordedAt`,
         { subjectId },
       );
-      return records.map(toStatement);
+      statements = records.map(toStatement);
     } finally {
       await session.close();
     }
+    const events = await this.events();
+    return statements.map((s) => this.projected(s, events));
   }
 
   /**
@@ -119,13 +134,15 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
     } finally {
       await session.close();
     }
-    const events = this.lifecycle ? await this.lifecycle.events() : [];
+    const events = await this.events();
     const txCutoff = filter.asOfTx ? filter.asOfTx.getTime() : null;
-    return statements.filter((s) => {
-      if (filter.asOfValid && !statementValidAt(s, filter.asOfValid)) return false;
-      if (txCutoff !== null && new Date(s.recordedAt).getTime() > txCutoff) return false;
-      return visibleAt(s.id, events, filter.asOfTx);
-    });
+    return statements
+      .filter((s) => {
+        if (filter.asOfValid && !statementValidAt(s, filter.asOfValid)) return false;
+        if (txCutoff !== null && new Date(s.recordedAt).getTime() > txCutoff) return false;
+        return visibleAt(s.id, events, filter.asOfTx);
+      })
+      .map((s) => this.projected(s, events));
   }
 
   async insert(tx: ManagedTransaction, write: StatementWrite): Promise<Statement> {
@@ -228,6 +245,6 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       { id: statement.id, evidence },
     );
 
-    return toStatement(created.records[0]!);
+    return this.projected(toStatement(created.records[0]!), await this.events());
   }
 }

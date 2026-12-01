@@ -8,6 +8,7 @@ import { ExtractionService } from "../extraction/extractEpisode.js";
 import { FakeLLMProvider } from "./providers.js";
 import { InMemoryStatementStore } from "./memoryStatementStore.js";
 import { InMemoryJobLedger } from "./memoryJobLedger.js";
+import { InMemoryLifecycleStore } from "./memoryLifecycleStore.js";
 
 const AT = "2026-11-19T00:00:00.000Z";
 
@@ -347,6 +348,22 @@ test("a conflicting immutable-content write cannot smuggle in extra evidence", a
   assert.equal(store.allStatements().length, 1);
   assert.deepEqual(store.allEvidence().map((e) => e.id), ["ev:1"], "the conflicting write's evidence is not persisted");
   assert.deepEqual(store.evidenceFor("stmt:1").map((e) => e.id), ["ev:1"]);
+});
+
+test("byId and forSubject derive lifecycle status from events, not the stored property", async () => {
+  const lifecycle = new InMemoryLifecycleStore();
+  const store = new InMemoryStatementStore(lifecycle);
+  await store.insert({}, write());
+  assert.equal((await store.byId("stmt:1"))!.status, "active");
+
+  await lifecycle.putEvent({}, {
+    id: "lc:retract", kind: "retracted", targetId: "stmt:1",
+    at: "2026-11-20T00:00:00.000Z", actor: "user", reason: "unsupported", planHash: "h",
+  });
+
+  assert.equal((await store.byId("stmt:1"))!.status, "retracted");
+  assert.equal((await store.forSubject("ent:subj"))[0]!.status, "retracted");
+  assert.deepEqual(await store.activeAt({}), []);
 });
 
 test("an evidence id reused with different content keeps first-write content (Neo4j MERGE parity)", async () => {

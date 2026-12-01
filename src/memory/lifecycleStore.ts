@@ -67,6 +67,17 @@ export class Neo4jLifecycleStore implements LifecycleStore<ManagedTransaction> {
         planHash: event.planHash,
       },
     );
+    // Keep the stored projection in step inside the same transaction. Reads
+    // still derive status from events, so this is a cache, not an authority.
+    const status = event.kind === "retracted"
+      ? "retracted"
+      : event.kind === "superseded"
+        ? "superseded"
+        : event.kind === "conflicted" || event.kind === "resolution_contested"
+          ? "conflicted"
+          : "active";
+    await tx.run("MATCH (s:Statement {id: $id}) SET s.status = $status", { id: event.targetId, status });
+
     if (event.kind === "superseded" && event.replacementId) {
       await tx.run(
         `MATCH (r:Statement {id: $replacementId}), (s:Statement {id: $targetId})

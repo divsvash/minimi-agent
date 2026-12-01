@@ -121,6 +121,8 @@ test("a correction persists an append-only event and a SUPERSEDES edge", async (
     1,
   );
   assert.equal(await count("MATCH (:Statement {id:'st-original'}) RETURN count(*) AS n"), 1, "original survives");
+  assert.equal((await store.byId("st-original"))!.status, "superseded", "byId derives status from events");
+  assert.equal((await store.byId("st-new"))!.status, "active");
   assert.deepEqual((await store.activeAt({})).map((s) => s.id), ["st-new"]);
   assert.deepEqual(
     (await store.activeAt({ asOfTx: new Date("2026-11-10T00:00:00.000Z") })).map((s) => s.id),
@@ -149,5 +151,6 @@ test("a stale worker cannot commit lifecycle output", async () => {
     (err: unknown) => err instanceof FencingError,
   );
   assert.equal((await lifecycle.events()).length, 0);
+  assert.equal((await new Neo4jStatementStore(ctx.driver, lifecycle).byId("st-stale"))!.status, "active");
   assert.equal(await count("MATCH (:Statement {id:'st-stale'}) RETURN count(*) AS n"), 1);
 });

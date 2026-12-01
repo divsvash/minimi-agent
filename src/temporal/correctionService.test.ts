@@ -71,7 +71,10 @@ test("a supersession appends an event and preserves the original statement", asy
   assert.equal((await lifecycle.events()).length, 1);
   assert.ok((await lifecycle.edges()).some((e) => e.kind === "SUPERSEDES" && e.from === "st-2" && e.to === "st-1"));
   assert.equal(statementContentHash((await statements.byId("st-1"))!), originalHash, "original content is immutable");
+  assert.equal((await statements.byId("st-1"))!.status, "superseded", "byId derives status from the event log");
+  assert.equal((await statements.byId("st-2"))!.status, "active");
   assert.deepEqual((await statements.activeAt({})).map((s) => s.id), ["st-2"]);
+  assert.equal((await statements.activeAt({}))[0]!.status, "active");
   assert.deepEqual(
     (await statements.activeAt({ asOfTx: new Date("2026-11-10T00:00:00.000Z") })).map((s) => s.id),
     ["st-1"],
@@ -88,6 +91,7 @@ test("retraction needs no replacement and keeps the original", async () => {
     reason: "unsupported", actor: "user",
   });
   assert.deepEqual(await statements.activeAt({}), []);
+  assert.equal((await statements.byId("st-1"))!.status, "retracted", "byId must not return stale 'active'");
   assert.equal(statements.size, 1);
   assert.ok((await lifecycle.edges()).some((e) => e.kind === "RETRACTS"));
   assert.deepEqual(
@@ -108,6 +112,9 @@ test("a conflict surfaces both assertions without choosing a winner", async () =
   });
   assert.equal((await lifecycle.events()).length, 2);
   assert.deepEqual((await statements.activeAt({})).map((s) => s.id).sort(), ["st-1", "st-2"]);
+  assert.equal((await statements.byId("st-1"))!.status, "conflicted");
+  assert.equal((await statements.byId("st-2"))!.status, "conflicted");
+  assert.deepEqual((await statements.activeAt({})).map((s) => s.status), ["conflicted", "conflicted"]);
 });
 
 test("a stale or wrong target is rejected, never guessed", async () => {
@@ -160,5 +167,6 @@ test("a lost fence rolls back lifecycle output", async () => {
 
   assert.equal(await worker.runOnce(), "stale");
   assert.equal((await lifecycle.events()).length, 0);
+  assert.equal((await statements.byId("st-1"))!.status, "active");
   assert.deepEqual((await statements.activeAt({})).map((s) => s.id), ["st-1"]);
 });

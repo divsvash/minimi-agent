@@ -1,10 +1,10 @@
 import { ConflictError } from "../core/errors.js";
-import type { Entity, Evidence, Statement } from "../contracts/schemas.js";
+import type { Entity, Evidence, LifecycleEvent, Statement } from "../contracts/schemas.js";
 import type { ActiveAtFilter, LifecycleStore, StatementStore, StatementWrite } from "../contracts/ports.js";
 import { validateStatementWrite } from "../memory/validateStatementWrite.js";
 import { immutableEntityContent, immutableStatementContent } from "../memory/statementContent.js";
 import { statementValidAt } from "../temporal/intervals.js";
-import { visibleAt } from "../temporal/projection.js";
+import { projectStatus, visibleAt } from "../temporal/projection.js";
 import { isMemoryTransaction, type Snapshottable } from "./memoryTransaction.js";
 
 interface StoreState {
@@ -64,9 +64,17 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
     replace(this.subjectByStatement, state.subjectByStatement);
   }
 
+  private projected(statement: Statement, events: readonly LifecycleEvent[]): Statement {
+    return { ...structuredClone(statement), status: projectStatus(statement.id, events) };
+  }
+
+  private async events(): Promise<LifecycleEvent[]> {
+    return this.lifecycle ? this.lifecycle.events() : [];
+  }
+
   async byId(id: string): Promise<Statement | null> {
     const s = this.statements.get(id);
-    return s ? structuredClone(s) : null;
+    return s ? this.projected(s, await this.events()) : null;
   }
 
   /** Transaction-aware read for other stores committing in the same fence. */
@@ -77,9 +85,10 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
   }
 
   async forSubject(subjectId: string): Promise<Statement[]> {
+    const events = await this.events();
     return this.sortedStatements()
       .filter((s) => this.subjectFor(s.id, s) === subjectId)
-      .map((s) => structuredClone(s));
+      .map((s) => this.projected(s, events));
   }
 
   /** Relationship-based subject id; the immutable `subjectId` property is never edited. */
@@ -99,7 +108,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
   }
 
   async activeAt(filter: ActiveAtFilter): Promise<Statement[]> {
-    const events = this.lifecycle ? await this.lifecycle.events() : [];
+    const events = await this.events();
     const txCutoff = filter.asOfTx ? filter.asOfTx.getTime() : null;
     return this.sortedStatements()
       .filter((s) => !filter.asOfValid || statementValidAt(s, filter.asOfValid))
@@ -108,7 +117,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       .filter((s) => !filter.predicate || s.predicate === filter.predicate)
       .filter((s) => !filter.modality || s.modality === filter.modality)
       .filter((s) => visibleAt(s.id, events, filter.asOfTx))
-      .map((s) => structuredClone(s));
+      .map((s) => this.projected(s, events));
   }
 
   async insert(tx: object, write: StatementWrite): Promise<Statement> {
@@ -174,7 +183,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       // First write only: a retry must not reset a SUBJECT edge re-pointed by resolution.
       state.subjectByStatement.set(incoming.id, incoming.subjectId);
     }
-    return structuredClone(existing ?? incoming);
+    return this.projected(existing ?? incoming, await this.events());
   }
 
   /** Evidence spans that support `statementId`, in the order they were written. */
