@@ -103,8 +103,29 @@ export const StatementSchema = z
     if (s.objectKind === "literal" && s.objectValue === undefined) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["objectValue"], message: "objectKind 'literal' requires objectValue" });
     }
+    // Equal bounds are allowed: ADR-004 uses them for point-like facts, with
+    // the `timePrecision` determining the size of that point.
     if (s.validFrom !== null && s.validTo !== null && s.validTo < s.validFrom) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "validTo precedes validFrom" });
+    }
+    if (s.validity === "bounded") {
+      if (s.validFrom === null) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validFrom"], message: "validity 'bounded' requires validFrom" });
+      }
+      if (s.validTo === null) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "validity 'bounded' requires validTo" });
+      }
+    }
+    if (s.validity === "ongoing") {
+      if (s.validFrom === null) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validFrom"], message: "validity 'ongoing' requires validFrom" });
+      }
+      if (s.validTo !== null) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "validity 'ongoing' cannot have validTo" });
+      }
+    }
+    if (s.validity === "open_ended" && s.validTo !== null) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "validity 'open_ended' cannot have validTo" });
     }
   });
 export type Statement = z.infer<typeof StatementSchema>;

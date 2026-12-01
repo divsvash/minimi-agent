@@ -52,6 +52,29 @@ test("day and month precision widen bounds to the interval they denote", () => {
   assert.equal(statementValidAt(month, at("2026-10-31T23:59:59.000Z")), false);
 });
 
+test("equal bounds represent a point, not an empty interval", () => {
+  const point = interval({
+    validFrom: "2026-11-05T12:00:00.000Z",
+    validTo: "2026-11-05T12:00:00.000Z",
+    timePrecision: "second",
+    validity: "bounded",
+  });
+  assert.equal(statementValidAt(point, at("2026-11-05T12:00:00.000Z")), true);
+  assert.equal(statementValidAt(point, at("2026-11-05T12:00:01.000Z")), false);
+  assert.equal(statementValidAt(point, at("2026-11-04T12:00:00.000Z")), false);
+});
+
+test("a point at day precision covers the declared day", () => {
+  const dayPoint = interval({
+    validFrom: "2026-11-05T00:00:00.000Z",
+    validTo: "2026-11-05T00:00:00.000Z",
+    timePrecision: "day",
+    validity: "bounded",
+  });
+  assert.equal(statementValidAt(dayPoint, at("2026-11-05T08:00:00.000Z")), true);
+  assert.equal(statementValidAt(dayPoint, at("2026-11-06T00:00:00.000Z")), false);
+});
+
 test("missing temporal information is never invented", () => {
   const unknown = interval({ timePrecision: "unknown", validity: "open_ended" });
   assert.equal(statementValidAt(unknown, at("2020-01-01T00:00:00.000Z")), true);

@@ -54,6 +54,46 @@ test("StatementSchema: validFrom null = unknown start (never epoch), open interv
   assert.equal(parsed.validTo, null);
 });
 
+test("StatementSchema enforces the meaning of validity", () => {
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement,
+      validFrom: "2026-11-03T00:00:00.000Z", validTo: null, validity: "bounded",
+    }).success,
+    false,
+    "bounded with no validTo is contradictory",
+  );
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement,
+      validFrom: null, validTo: "2026-11-10T00:00:00.000Z", validity: "bounded",
+    }).success,
+    false,
+    "bounded with no validFrom is contradictory",
+  );
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement,
+      validFrom: "2026-11-03T00:00:00.000Z", validTo: "2026-11-10T00:00:00.000Z", validity: "ongoing",
+    }).success,
+    false,
+    "ongoing cannot carry a known end",
+  );
+  assert.equal(
+    StatementSchema.safeParse({ ...validStatement, validTo: "2026-11-10T00:00:00.000Z" }).success,
+    false,
+    "open_ended cannot carry a known end",
+  );
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement,
+      validTo: "2026-11-03T00:00:00.000Z", validity: "bounded",
+    }).success,
+    true,
+    "equal bounds are a valid point-like fact",
+  );
+});
+
 test("EntitySchema + EvidenceSchema + CaptureSchema + ObservationSchema validate", () => {
   assert.equal(EntitySchema.safeParse({
     id: "ent-1", type: "product", canonicalName: "HubSpot", aliases: ["hubspot"],

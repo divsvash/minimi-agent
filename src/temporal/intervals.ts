@@ -6,6 +6,10 @@ import type { Statement } from "../contracts/schemas.js";
  * Valid-time bounds are half-open [start, end). `null` means unknown / unbounded
  * — never epoch and never "now". Precision widens a stored instant to the
  * interval it actually denotes (a `day` bound covers the whole UTC day).
+ *
+ * Point-like facts (ADR-004) are represented by EQUAL bounds (`bounded` with
+ * validFrom === validTo) and match the precision-sized point containing them;
+ * they are not an empty interval.
  */
 
 type Interval = Pick<Statement, "validFrom" | "validTo" | "timePrecision" | "validity">;
@@ -35,9 +39,20 @@ function bound(value: string, precision: Statement["timePrecision"]): { start: n
 
 export function statementValidAt(statement: Interval, at: Date): boolean {
   const t = at.getTime();
-  const lower = statement.validFrom ? bound(statement.validFrom, statement.timePrecision).start : null;
-  const hasUpper = statement.validity !== "ongoing" && statement.validity !== "open_ended";
-  const upper = hasUpper && statement.validTo ? bound(statement.validTo, statement.timePrecision).start : null;
+  const from = statement.validFrom ? bound(statement.validFrom, statement.timePrecision) : null;
+  const hasUpper = statement.validity === "bounded";
+  const to = hasUpper && statement.validTo ? bound(statement.validTo, statement.timePrecision) : null;
+
+  // Equal bounds denote a point, not an empty interval. The point spans the
+  // declared precision: a `second` point is one millisecond, a `day` point is
+  // that whole UTC day.
+  if (from && to && from.start === to.start) {
+    const pointEnd = from.end > from.start ? from.end : from.start + 1;
+    return t >= from.start && t < pointEnd;
+  }
+
+  const lower = from ? from.start : null;
+  const upper = to ? to.start : null;
   return (lower === null || lower <= t) && (upper === null || t < upper);
 }
 

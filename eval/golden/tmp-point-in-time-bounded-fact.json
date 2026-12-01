@@ -1,0 +1,31 @@
+{
+  "id": "tmp-point-in-time-bounded-fact",
+  "title": "A point-like fact uses equal bounds and is visible at that instant",
+  "kind": "scenario",
+  "sut": "temporal.correction",
+  "input": {
+    "mode": "query",
+    "statements": [
+      {
+        "id": "st-point",
+        "predicate": "was_announced",
+        "objectValue": "pricing",
+        "recordedAt": "2026-11-05T12:00:00.000Z",
+        "validFrom": "2026-11-05T12:00:00.000Z",
+        "validTo": "2026-11-05T12:00:00.000Z",
+        "timePrecision": "second",
+        "validity": "bounded"
+      }
+    ],
+    "query": { "asOfValid": "2026-11-05T12:00:00.000Z" }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "counts.queryStatements", "op": "eq", "value": 1 },
+    { "path": "queryResult.0.id", "op": "eq", "value": "st-point" }
+  ],
+  "metrics": ["correction_temporal_correctness"],
+  "noChangeTrap": false,
+  "rationale": "Equal validFrom/validTo are a point fact, not an empty half-open interval.",
+  "slice": 5
+}
