@@ -78,7 +78,8 @@ const write = (id: string, recordedAt: string, over: Partial<Omit<Statement, "st
 });
 
 async function persist(w: StatementWrite): Promise<void> {
-  const statements = new Neo4jStatementStore(ctx.driver);
+  const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   await seedEpisode(w.evidence[0]!.episodeId!);
   const session = newSession(ctx.driver, "WRITE");
   try {
@@ -89,8 +90,8 @@ async function persist(w: StatementWrite): Promise<void> {
 }
 
 function fixture() {
-  const statements = new Neo4jStatementStore(ctx.driver);
   const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const service = new CorrectionService(statements, lifecycle);
   const ledger = new JobLedger(ctx.driver, { leaseSeconds: 120, sweepIntervalMs: 30_000 });
   const worker = new JobWorker<ManagedTransaction>(ledger, [new CorrectionJobHandler(service)], {
@@ -101,7 +102,8 @@ function fixture() {
 
 test("a correction persists an append-only event and a SUPERSEDES edge", async () => {
   await persist(write("st-original", "2026-11-03T00:00:00.000Z"));
-  const statements = new Neo4jStatementStore(ctx.driver);
+  const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const fingerprint = statementContentHash((await statements.byId("st-original"))!);
   const plan = {
     kind: "supersede" as const,
@@ -133,13 +135,14 @@ test("a correction persists an append-only event and a SUPERSEDES edge", async (
 
 test("a stale worker cannot commit lifecycle output", async () => {
   await persist(write("st-stale", "2026-11-03T00:00:00.000Z"));
-  const statements = new Neo4jStatementStore(ctx.driver);
+  const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const fingerprint = statementContentHash((await statements.byId("st-stale"))!);
   const plan = {
     kind: "retract" as const, targetId: "st-stale", expectedFingerprint: fingerprint,
     reason: "unsupported", actor: "user",
   };
-  const { ledger, service, lifecycle } = fixture();
+  const { ledger, service } = fixture();
   const jobId = await ledger.enqueue("correct", { plan }, "int:correct-stale", { maxAttempts: 1 });
   const claimed = (await ledger.claimNext("w-stale"))!;
   assert.equal(claimed.id, jobId);
@@ -151,6 +154,6 @@ test("a stale worker cannot commit lifecycle output", async () => {
     (err: unknown) => err instanceof FencingError,
   );
   assert.equal((await lifecycle.events()).length, 0);
-  assert.equal((await new Neo4jStatementStore(ctx.driver, lifecycle).byId("st-stale"))!.status, "active");
+  assert.equal((await statements.byId("st-stale"))!.status, "active");
   assert.equal(await count("MATCH (:Statement {id:'st-stale'}) RETURN count(*) AS n"), 1);
 });

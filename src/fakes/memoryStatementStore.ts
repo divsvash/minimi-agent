@@ -25,7 +25,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
   private readonly evidenceByStatement = new Map<string, string[]>();
   private readonly subjectByStatement = new Map<string, string>();
 
-  constructor(private readonly lifecycle?: LifecycleStore<object>) {}
+  constructor(private readonly lifecycle: LifecycleStore<object>) {}
 
   /** Live (committed) state, read by every query method. */
   private liveState(): StoreState {
@@ -69,7 +69,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
   }
 
   private async events(): Promise<LifecycleEvent[]> {
-    return this.lifecycle ? this.lifecycle.events() : [];
+    return this.lifecycle.events();
   }
 
   async byId(id: string): Promise<Statement | null> {

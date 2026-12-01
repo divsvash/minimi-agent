@@ -63,11 +63,11 @@ function contentHash(statement: Omit<Statement, "status">): string {
 export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
   constructor(
     private readonly driver: Driver,
-    private readonly lifecycle?: LifecycleStore<ManagedTransaction>,
+    private readonly lifecycle: LifecycleStore<ManagedTransaction>,
   ) {}
 
   private async events(): Promise<LifecycleEvent[]> {
-    return this.lifecycle ? this.lifecycle.events() : [];
+    return this.lifecycle.events();
   }
 
   /** Status is a projection of the event log, never a stale stored property. */

@@ -9,6 +9,7 @@ import { JobWorker } from "../../src/jobs/worker.js";
 import { EpisodeStore } from "../../src/memory/episodeStore.js";
 import { Neo4jEpisodeReader } from "../../src/memory/episodeReader.js";
 import { Neo4jStatementStore } from "../../src/memory/statementStore.js";
+import { Neo4jLifecycleStore } from "../../src/memory/lifecycleStore.js";
 import { Neo4jResolutionStore } from "../../src/memory/resolutionStore.js";
 import { EntityResolutionService } from "../../src/resolution/service.js";
 import { ExtractionService } from "../../src/extraction/extractEpisode.js";
@@ -127,7 +128,8 @@ interface Fixture {
 }
 
 function build(provider: FakeLLMProvider, workerId = "w-extract"): Fixture {
-  const statements = new Neo4jStatementStore(ctx.driver);
+  const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const extractor = new ExtractionService({ provider, timeoutMs: 0, maxProviderAttempts: 2 });
   const handler = new ExtractionJobHandler<ManagedTransaction>({
     episodes: new Neo4jEpisodeReader(new EpisodeStore(ctx.driver)),
@@ -405,7 +407,8 @@ test("subject query paths agree after resolution re-points SUBJECT", async () =>
     await seed.close();
   }
 
-  const statements = new Neo4jStatementStore(ctx.driver);
+  const lifecycle = new Neo4jLifecycleStore(ctx.driver);
+  const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const resolutions = new Neo4jResolutionStore(ctx.driver);
   const handler = new ExtractionJobHandler<ManagedTransaction>({
     episodes: new Neo4jEpisodeReader(new EpisodeStore(ctx.driver)),

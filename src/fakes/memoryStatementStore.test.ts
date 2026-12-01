@@ -10,6 +10,8 @@ import { InMemoryStatementStore } from "./memoryStatementStore.js";
 import { InMemoryJobLedger } from "./memoryJobLedger.js";
 import { InMemoryLifecycleStore } from "./memoryLifecycleStore.js";
 
+const emptyStore = () => new InMemoryStatementStore(new InMemoryLifecycleStore());
+
 const AT = "2026-11-19T00:00:00.000Z";
 
 const entity = (id: string, name = id): Entity => ({
@@ -60,7 +62,7 @@ const write = (over: Partial<StatementWrite> = {}): StatementWrite => ({
 });
 
 test("insert is idempotent for identical content and conflicts on changed content", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   const first = await store.insert({}, write());
   assert.equal(first.id, "stmt:1");
   assert.equal(first.status, "active");
@@ -80,7 +82,7 @@ test("insert is idempotent for identical content and conflicts on changed conten
 });
 
 test("writes without evidence, with mixed-episode evidence, or without their entities are rejected", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
 
   await assert.rejects(
     () => store.insert({}, write({ evidence: [] })),
@@ -102,7 +104,7 @@ test("writes without evidence, with mixed-episode evidence, or without their ent
 });
 
 test("provenance is queryable: evidence and entities are linked to their statement", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
 
   const evs = store.evidenceFor("stmt:1");
@@ -121,7 +123,7 @@ test("provenance is queryable: evidence and entities are linked to their stateme
 });
 
 test("returned values are copies, so callers cannot mutate the store", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
 
   const s = (await store.byId("stmt:1"))!;
@@ -133,7 +135,7 @@ test("returned values are copies, so callers cannot mutate the store", async () 
 });
 
 test("activeAt implements the conservative valid-time and recorded-time subset", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write({
     statement: statement({
       id: "stmt:bounded",
@@ -177,7 +179,7 @@ test("activeAt implements the conservative valid-time and recorded-time subset",
 });
 
 test("clear resets every index", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
   assert.equal(store.size, 1);
   store.clear();
@@ -189,7 +191,7 @@ test("clear resets every index", async () => {
 });
 
 test("a fenced offline commit applies all staged inserts atomically", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   const ledger = new InMemoryJobLedger();
   ledger.enqueue("extract", {}, "rollback:commit");
   const claimed = (await ledger.claimNext("w1"))!;
@@ -210,7 +212,7 @@ test("a fenced offline commit applies all staged inserts atomically", async () =
 });
 
 test("a failed second write rolls back the first: zero statements, evidence and entities", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   const ledger = new InMemoryJobLedger();
   ledger.enqueue("extract", {}, "rollback:fail");
   const claimed = (await ledger.claimNext("w1"))!;
@@ -269,7 +271,7 @@ test("re-extracting one episode under a different clock is idempotent offline", 
   );
   assert.equal(first.accepted[0]!.statement.id, second.accepted[0]!.statement.id);
 
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   for (const w of first.accepted) await store.insert({}, w);
   for (const w of second.accepted) await store.insert({}, w);
 
@@ -284,7 +286,7 @@ test("re-extracting one episode under a different clock is idempotent offline", 
 });
 
 test("a genuine immutable-content change still conflicts across different clocks", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write({ statement: statement({ recordedAt: "2026-11-19T00:00:00.000Z" }) }));
 
   await assert.rejects(
@@ -307,7 +309,7 @@ test("a genuine immutable-content change still conflicts across different clocks
 });
 
 test("a repeated identical write keeps one statement and its provenance links", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   const first = await store.insert({}, write());
   const second = await store.insert({}, write({
     statement: statement({ recordedAt: "2026-11-20T00:00:00.000Z" }),
@@ -322,7 +324,7 @@ test("a repeated identical write keeps one statement and its provenance links", 
 });
 
 test("a repeated write with additional evidence links it to the existing statement", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
   const added = evidence({ id: "ev:2", spanStart: 23, spanEnd: 43, quote: " for the new service" });
   await store.insert({}, write({ evidence: [evidence(), added] }));
@@ -334,7 +336,7 @@ test("a repeated write with additional evidence links it to the existing stateme
 });
 
 test("a conflicting immutable-content write cannot smuggle in extra evidence", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
 
   await assert.rejects(
@@ -367,7 +369,7 @@ test("byId and forSubject derive lifecycle status from events, not the stored pr
 });
 
 test("an evidence id reused with different content keeps first-write content (Neo4j MERGE parity)", async () => {
-  const store = new InMemoryStatementStore();
+  const store = emptyStore();
   await store.insert({}, write());
   await store.insert({}, write({
     evidence: [evidence({ quote: "different text", spanStart: 2, spanEnd: 16 })],

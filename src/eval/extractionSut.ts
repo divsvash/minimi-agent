@@ -8,6 +8,7 @@ import { ExtractionService, type ExtractionResult } from "../extraction/extractE
 import { ExtractionJobHandler } from "../extraction/extractionJobHandler.js";
 import { normalizeMention, normalizePredicate } from "../extraction/validate.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
+import { InMemoryLifecycleStore } from "../fakes/memoryLifecycleStore.js";
 import { InMemoryStatementStore } from "../fakes/memoryStatementStore.js";
 import { FAKE_LLM_PRICE, FakeLLMProvider, llmCostUsd } from "../fakes/providers.js";
 import { JobWorker } from "../jobs/worker.js";
@@ -137,7 +138,7 @@ export const extractionEpisodeHandler: SutHandler = async (input, usage, scores)
   if (providerFailures.unavailable > 0) provider.unavailableNext(providerFailures.unavailable);
   if (providerFailures.error > 0) provider.failNext(providerFailures.error);
 
-  const store = new InMemoryStatementStore();
+  const store = new InMemoryStatementStore(new InMemoryLifecycleStore());
   const extractor = new CapturingExtractionService({
     provider,
     timeoutMs: 0, // the fake never blocks; no local deadline needed offline

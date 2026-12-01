@@ -7,6 +7,7 @@ import {
 import { ExtractionService } from "../extraction/extractEpisode.js";
 import { ExtractionJobHandler } from "../extraction/extractionJobHandler.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
+import { InMemoryLifecycleStore } from "../fakes/memoryLifecycleStore.js";
 import { InMemoryResolutionStore } from "../fakes/memoryResolutionStore.js";
 import { ScriptedEmbeddingProvider } from "../fakes/scriptedEmbeddingProvider.js";
 import { InMemoryStatementStore } from "../fakes/memoryStatementStore.js";
@@ -45,7 +46,7 @@ const EntityResolutionInput = z.object({
 export const entityResolutionHandler: SutHandler = async (input) => {
   const cfg = EntityResolutionInput.parse(input);
   const clock = fixedClock(new Date("2026-11-23T00:00:00.000Z"));
-  const statements = new InMemoryStatementStore();
+  const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
   const resolutions = new InMemoryResolutionStore(statements, clock);
   for (const entity of cfg.entities) await resolutions.putEntity({}, entity);
   for (const link of cfg.links) resolutions.seedLinks(link.entityId, link.statementIds, link.evidenceIds);

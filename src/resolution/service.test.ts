@@ -6,6 +6,7 @@ import type { Entity, Episode, MergePlan, SplitPlan } from "../contracts/schemas
 import { ExtractionService } from "../extraction/extractEpisode.js";
 import { ExtractionJobHandler } from "../extraction/extractionJobHandler.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
+import { InMemoryLifecycleStore } from "../fakes/memoryLifecycleStore.js";
 import { InMemoryResolutionStore } from "../fakes/memoryResolutionStore.js";
 import { InMemoryStatementStore } from "../fakes/memoryStatementStore.js";
 import { FakeLLMProvider } from "../fakes/providers.js";
@@ -13,6 +14,7 @@ import { JobWorker } from "../jobs/worker.js";
 import { EntityResolutionService } from "./service.js";
 
 const AT = "2026-11-23T00:00:00.000Z";
+const emptyStore = () => new InMemoryStatementStore(new InMemoryLifecycleStore());
 const entity = (over: Partial<Entity> = {}): Entity => ({
   id: "ent-source",
   type: "product",
@@ -26,7 +28,7 @@ const entity = (over: Partial<Entity> = {}): Entity => ({
 
 const setup = () => {
   const clock = fixedClock(new Date(AT));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   return { clock, statements, store, service: new EntityResolutionService(store, { clock }) };
 };
@@ -154,7 +156,7 @@ test("extraction integration records resolutions inside the fenced commit", asyn
     usage: { inputTokens: 10, outputTokens: 5 },
     finishReason: "stop",
   }));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   await store.putEntity({}, entity({ id: "ent-postgres", canonicalName: "Postgres" }));
   const resolver = new EntityResolutionService(store, { clock });
@@ -206,7 +208,7 @@ test("subject query paths agree on the resolved entity, not the mention-scoped i
     }] }),
     model: "fake-llm-1", usage: { inputTokens: 1, outputTokens: 1 }, finishReason: "stop",
   }));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   await store.putEntity({}, entity({ id: "ent-we", type: "concept", canonicalName: "We" }));
   const handler = new ExtractionJobHandler<object>({
@@ -251,7 +253,7 @@ test("an identical retry after resolution keeps exactly one SUBJECT relationship
     }] }),
     model: "fake-llm-1", usage: { inputTokens: 1, outputTokens: 1 }, finishReason: "stop",
   }));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   await store.putEntity({}, entity({ id: "ent-we", type: "concept", canonicalName: "We" }));
   const handler = new ExtractionJobHandler<object>({
@@ -300,7 +302,7 @@ test("a new_entity decision persists its generated id and re-points the statemen
     }] }),
     model: "fake-llm-1", usage: { inputTokens: 10, outputTokens: 5 }, finishReason: "stop",
   }));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   const handler = new ExtractionJobHandler<object>({
     episodes: { byId: async () => episode },
@@ -344,7 +346,7 @@ test("a fenced-out extraction commits neither statements nor resolution outcomes
     }] }),
     model: "fake-llm-1", usage: { inputTokens: 1, outputTokens: 1 }, finishReason: "stop",
   }));
-  const statements = new InMemoryStatementStore();
+  const statements = emptyStore();
   const store = new InMemoryResolutionStore(statements, clock);
   const handler = new ExtractionJobHandler<object>({
     episodes: { byId: async () => episode },
