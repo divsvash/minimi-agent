@@ -1,0 +1,31 @@
+{
+  "id": "tmp-timezone-local-day-kolkata",
+  "title": "A local calendar day resolved in Asia/Kolkata is queried in that timezone",
+  "kind": "adversarial",
+  "sut": "temporal.correction",
+  "input": {
+    "mode": "query",
+    "statements": [
+      {
+        "id": "st-kolkata",
+        "predicate": "shortlisted",
+        "objectValue": "Attio",
+        "recordedAt": "2026-11-04T18:30:00.000Z",
+        "validFrom": "2026-11-05T00:00:00.000Z",
+        "timePrecision": "day",
+        "validity": "open_ended",
+        "validTimeZone": "Asia/Kolkata"
+      }
+    ],
+    "query": { "asOfValid": "2026-11-04T20:00:00.000Z" }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "counts.queryStatements", "op": "eq", "value": 1 },
+    { "path": "queryResult.0.id", "op": "eq", "value": "st-kolkata" }
+  ],
+  "metrics": ["correction_temporal_correctness"],
+  "noChangeTrap": false,
+  "rationale": "20:00Z on 4 November is already 5 November in Kolkata; a UTC-day interpretation would wrongly exclude the statement.",
+  "slice": 5
+}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { Statement } from "../contracts/schemas.js";
 import { missingTemporalInfo, statementValidAt } from "./intervals.js";
 
-const interval = (over: Partial<Pick<Statement, "validFrom" | "validTo" | "timePrecision" | "validity">> = {}) => ({
+const interval = (over: Partial<Pick<Statement, "validFrom" | "validTo" | "timePrecision" | "validity" | "validTimeZone">> = {}) => ({
   validFrom: null,
   validTo: null,
   timePrecision: "unknown" as const,
@@ -50,6 +50,22 @@ test("day and month precision widen bounds to the interval they denote", () => {
   const month = interval({ validFrom: "2026-11-18T12:00:00.000Z", timePrecision: "month", validity: "open_ended" });
   assert.equal(statementValidAt(month, at("2026-11-02T00:00:00.000Z")), true);
   assert.equal(statementValidAt(month, at("2026-10-31T23:59:59.000Z")), false);
+});
+
+test("day precision uses the statement's local calendar day, not a UTC day", () => {
+  const kolkata = interval({
+    validFrom: "2026-11-05T00:00:00.000Z",
+    validTimeZone: "Asia/Kolkata",
+    timePrecision: "day",
+    validity: "open_ended",
+  });
+  // 2026-11-04T20:00Z is already 05:30 on 5 November in Kolkata.
+  assert.equal(statementValidAt(kolkata, at("2026-11-04T20:00:00.000Z")), true);
+  // A moment before Kolkata midnight is still 4 November locally.
+  assert.equal(statementValidAt(kolkata, at("2026-11-04T18:29:59.000Z")), false);
+
+  const utc = interval({ ...kolkata, validTimeZone: "UTC" });
+  assert.equal(statementValidAt(utc, at("2026-11-04T20:00:00.000Z")), false, "UTC interpretation differs");
 });
 
 test("equal bounds represent a point, not an empty interval", () => {

@@ -51,6 +51,7 @@ function toStatement(r: Neo4jRecord): Statement {
     validTo: asIso(p.validTo),
     timePrecision: p.timePrecision as Statement["timePrecision"],
     validity: p.validity as Statement["validity"],
+    validTimeZone: p.validTimeZone === undefined ? undefined : String(p.validTimeZone),
     recordedAt: asRequiredIso(p.recordedAt),
     status: (p.status as Statement["status"]) ?? "active",
   };
@@ -175,7 +176,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
                      s.extractionModel = $extractionModel, s.extractionPromptHash = $extractionPromptHash,
                      s.validFrom = CASE WHEN $validFrom IS NULL THEN null ELSE datetime($validFrom) END,
                      s.validTo = CASE WHEN $validTo IS NULL THEN null ELSE datetime($validTo) END,
-                     s.timePrecision = $timePrecision, s.validity = $validity,
+                     s.timePrecision = $timePrecision, s.validity = $validity, s.validTimeZone = $validTimeZone,
                      s.recordedAt = datetime($recordedAt), s.status = 'active',
                      s.contentHash = $contentHash
        WITH s
@@ -200,6 +201,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         validTo: statement.validTo,
         timePrecision: statement.timePrecision,
         validity: statement.validity,
+        validTimeZone: statement.validTimeZone ?? null,
         recordedAt: statement.recordedAt,
         contentHash: hash,
       },

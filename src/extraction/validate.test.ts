@@ -244,7 +244,9 @@ test("resolved temporal bounds require wording, a declared precision, and an exp
   has(errorsFor(temporal({ expression: "next Tuesday" }), ep), "does not appear in the source episode");
   has(errorsFor(temporal({ validity: "open_ended", validTo: "2026-11-03T00:00:00.000Z" }), ep),
     "validity 'open_ended' cannot have validTo");
-  assert.equal(run([temporal({})], ep).rejected.length, 0, "the correctly resolved Monday is accepted");
+  const mapped = run([temporal({})], ep);
+  assert.equal(mapped.rejected.length, 0, "the correctly resolved Monday is accepted");
+  assert.equal(mapped.accepted[0]!.statement.validTimeZone, "Asia/Tokyo", "the resolution timezone travels with the statement");
 });
 
 test("a relative weekday resolves against the episode's own timezone", () => {

@@ -27,6 +27,7 @@ export function immutableStatementContent(statement: Omit<Statement, "status">):
     statement.validTo,
     statement.timePrecision,
     statement.validity,
+    statement.validTimeZone ?? null,
   ];
 }
 

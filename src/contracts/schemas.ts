@@ -92,6 +92,8 @@ export const StatementSchema = z
     validTo: nullableIso,
     timePrecision: EpisodePrecisionSchema,
     validity: ValiditySchema,
+    /** IANA timezone whose local calendar day/week was resolved into the bounds above. */
+    validTimeZone: z.string().min(1).optional(),
     recordedAt: isoDateTime,
     /** Rebuildable projection of the lifecycle event log — never authoritative (ADR-004). */
     status: StatementStatusSchema.optional(),

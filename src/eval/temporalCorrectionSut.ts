@@ -36,6 +36,7 @@ const SimpleStatementSchema = z.object({
   validTo: z.string().nullable().default(null),
   timePrecision: EpisodePrecisionSchema.default("unknown"),
   validity: ValiditySchema.default("open_ended"),
+  validTimeZone: z.string().min(1).optional(),
   confidence: z.number().min(0).max(1).default(0.8),
   episodeId: z.string().default("ep-eval"),
   quote: z.string().default("quoted evidence"),
@@ -87,6 +88,7 @@ function toWrite(s: SimpleStatement): StatementWrite {
       validTo: s.validTo,
       timePrecision: s.timePrecision,
       validity: s.validity,
+      ...(s.validTimeZone ? { validTimeZone: s.validTimeZone } : {}),
       recordedAt: s.recordedAt,
     },
     evidence: [{

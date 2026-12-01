@@ -439,6 +439,7 @@ export function validateCandidates(args: {
       validTo: candidate.temporal?.validTo ?? null,
       timePrecision: candidate.temporal?.timePrecision ?? "unknown",
       validity,
+      ...(candidate.temporal ? { validTimeZone: episode.tz } : {}),
       recordedAt,
     };
 

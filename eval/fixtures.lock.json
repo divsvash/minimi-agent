@@ -65,6 +65,7 @@
     "tmp-repeated-correction-execution.json": "1c5f6f243dc6440aab0a3367bec6d347ebacc29352402ffb7cdcdcb22eba00e6",
     "tmp-retraction-without-replacement.json": "30587dcca25f8a8e92b671b1b552e1ca6ffb653d83da14a110507d2450d68716",
     "tmp-stale-worker-commits-nothing.json": "8b5eb59c14a9743c983d8012bb81e6ace6577f68355c6e0c63b4be80526c6a04",
+    "tmp-timezone-local-day-kolkata.json": "0f67bd83195e43e83aefb0bc6040a6a7b0955b7fce025dc4675d18110396498e",
     "tmp-two-conflicting-statements.json": "5817c33c37d88ecbe21d82d7ae2721b9de1ce26178022872918f20e37f4e3284"
   }
 }
