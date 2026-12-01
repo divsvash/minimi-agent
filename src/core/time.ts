@@ -1,5 +1,15 @@
 /** Timezone-aware day-boundary math (no dependencies). All outputs are UTC Date ranges. */
 
+/** True only for an IANA timezone name accepted by the runtime. */
+export function isValidTimeZone(timeZone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function tzOffsetMs(instant: Date, timeZone: string): number {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,

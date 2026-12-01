@@ -94,6 +94,11 @@ test("StatementSchema enforces the meaning of validity", () => {
   );
 });
 
+test("StatementSchema rejects an invalid IANA timezone", () => {
+  assert.equal(StatementSchema.safeParse({ ...validStatement, validTimeZone: "Not/AZone" }).success, false);
+  assert.equal(StatementSchema.safeParse({ ...validStatement, validTimeZone: "Asia/Kolkata" }).success, true);
+});
+
 test("EntitySchema + EvidenceSchema + CaptureSchema + ObservationSchema validate", () => {
   assert.equal(EntitySchema.safeParse({
     id: "ent-1", type: "product", canonicalName: "HubSpot", aliases: ["hubspot"],

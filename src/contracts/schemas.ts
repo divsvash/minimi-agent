@@ -10,6 +10,7 @@
  * provided by this source".
  */
 import { z } from "zod";
+import { isValidTimeZone } from "../core/time.js";
 
 const isoDateTime = z.string().datetime({ offset: false });
 const nullableIso = z.string().datetime({ offset: false }).nullable();
@@ -93,7 +94,7 @@ export const StatementSchema = z
     timePrecision: EpisodePrecisionSchema,
     validity: ValiditySchema,
     /** IANA timezone whose local calendar day/week was resolved into the bounds above. */
-    validTimeZone: z.string().min(1).optional(),
+    validTimeZone: z.string().min(1).refine(isValidTimeZone, "invalid IANA timezone").optional(),
     recordedAt: isoDateTime,
     /** Rebuildable projection of the lifecycle event log — never authoritative (ADR-004). */
     status: StatementStatusSchema.optional(),

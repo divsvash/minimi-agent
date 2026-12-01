@@ -1,4 +1,4 @@
-import { dayRangeUtc } from "../core/time.js";
+import { dayRangeUtc, isValidTimeZone, zonedMidnightToUtc } from "../core/time.js";
 import type { Statement } from "../contracts/schemas.js";
 
 /**
@@ -17,18 +17,13 @@ type Interval = Pick<Statement, "validFrom" | "validTo" | "timePrecision" | "val
 /** Calendar parts as observed in the timezone the bound was resolved against. */
 function localParts(value: string, timeZone: string | undefined): { year: number; month: number; day: number } {
   const zone = timeZone && timeZone.length > 0 ? timeZone : "UTC";
-  const instant = new Date(value);
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
-    }).formatToParts(instant);
-    const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-    return { year: part("year"), month: part("month"), day: part("day") };
-  } catch {
-    // An unrecognised zone is not silently accepted: fall back to the UTC
-    // instant rather than inventing a local calendar day.
-    return { year: instant.getUTCFullYear(), month: instant.getUTCMonth() + 1, day: instant.getUTCDate() };
-  }
+  // An invalid zone is rejected outright — never silently reinterpreted as UTC.
+  if (!isValidTimeZone(zone)) throw new RangeError(`invalid IANA timezone: ${zone}`);
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(new Date(value));
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  return { year: part("year"), month: part("month"), day: part("day") };
 }
 
 function bound(
@@ -46,10 +41,17 @@ function bound(
   }
   if (precision === "month" || precision === "year") {
     const { year, month } = local;
+    const pad = (n: number) => String(n).padStart(2, "0");
     if (precision === "month") {
-      return { start: Date.UTC(year, month - 1, 1), end: Date.UTC(year, month, 1) };
+      const start = zonedMidnightToUtc(`${year}-${pad(month)}-01`, zone);
+      const next = month === 12
+        ? zonedMidnightToUtc(`${year + 1}-01-01`, zone)
+        : zonedMidnightToUtc(`${year}-${pad(month + 1)}-01`, zone);
+      return { start: start.getTime(), end: next.getTime() };
     }
-    return { start: Date.UTC(year, 0, 1), end: Date.UTC(year + 1, 0, 1) };
+    const start = zonedMidnightToUtc(`${year}-01-01`, zone);
+    const next = zonedMidnightToUtc(`${year + 1}-01-01`, zone);
+    return { start: start.getTime(), end: next.getTime() };
   }
   if (precision === "minute") {
     const start = Math.floor(exact / 60_000) * 60_000;

@@ -68,6 +68,48 @@ test("day precision uses the statement's local calendar day, not a UTC day", () 
   assert.equal(statementValidAt(utc, at("2026-11-04T20:00:00.000Z")), false, "UTC interpretation differs");
 });
 
+test("month precision starts at local midnight, not UTC midnight", () => {
+  const kolkataMonth = interval({
+    validFrom: "2026-11-05T12:00:00.000Z",
+    validTimeZone: "Asia/Kolkata",
+    timePrecision: "month",
+    validity: "open_ended",
+  });
+  // 20:00Z on 31 October is already 1 November locally.
+  assert.equal(statementValidAt(kolkataMonth, at("2026-10-31T20:00:00.000Z")), true);
+  assert.equal(statementValidAt(kolkataMonth, at("2026-10-31T18:29:59.000Z")), false);
+  assert.equal(
+    statementValidAt(interval({ ...kolkataMonth, validTimeZone: "UTC" }), at("2026-10-31T20:00:00.000Z")),
+    false,
+    "UTC interpretation differs",
+  );
+});
+
+test("year precision starts at local midnight, not UTC midnight", () => {
+  const kolkataYear = interval({
+    validFrom: "2026-06-01T00:00:00.000Z",
+    validTimeZone: "Asia/Kolkata",
+    timePrecision: "year",
+    validity: "open_ended",
+  });
+  assert.equal(statementValidAt(kolkataYear, at("2025-12-31T20:00:00.000Z")), true);
+  assert.equal(statementValidAt(kolkataYear, at("2025-12-31T18:29:59.000Z")), false);
+  assert.equal(
+    statementValidAt(interval({ ...kolkataYear, validTimeZone: "UTC" }), at("2025-12-31T20:00:00.000Z")),
+    false,
+  );
+});
+
+test("an invalid IANA timezone is rejected, never reinterpreted as UTC", () => {
+  assert.throws(
+    () => statementValidAt(
+      interval({ validFrom: "2026-11-05T00:00:00.000Z", validTimeZone: "Not/AZone" }),
+      at("2026-11-05T00:00:00.000Z"),
+    ),
+    /invalid IANA timezone/,
+  );
+});
+
 test("equal bounds represent a point, not an empty interval", () => {
   const point = interval({
     validFrom: "2026-11-05T12:00:00.000Z",
