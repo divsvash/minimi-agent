@@ -53,4 +53,10 @@ export const MIGRATIONS: { id: string; cypher: string[] }[] = [
       "CREATE INDEX lifecycle_event_at IF NOT EXISTS FOR (e:LifecycleEvent) ON (e.at)",
     ],
   },
+  {
+    id: "0006_statement_fulltext",
+    cypher: [
+      "CREATE FULLTEXT INDEX statement_text IF NOT EXISTS FOR (s:Statement) ON EACH [s.predicate, s.predicateQualifierJson, s.objectValue]",
+    ],
+  },
 ];

@@ -1,0 +1,22 @@
+{
+  "id": "ret-missing-evidence-insufficient",
+  "title": "Synthesis: no evidence produces an honest insufficient-evidence answer",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "What did we decide about Acme CRM?",
+    "synthesis": { "claims": [{ "text": "We selected Acme CRM", "evidenceIds": ["ev:missing"] }] }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.insufficientEvidence", "op": "eq", "value": true },
+    { "path": "answer.citations.length", "op": "eq", "value": 0 },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["unsupported_claim_rate", "citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "With no retrieved evidence the system states insufficiency instead of inventing a decision.",
+  "slice": 6
+}

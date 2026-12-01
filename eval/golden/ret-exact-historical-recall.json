@@ -1,0 +1,25 @@
+{
+  "id": "ret-exact-historical-recall",
+  "title": "Retrieval: exact wording finds the persisted statement",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-1" },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "fulltext" }
+  ],
+  "metrics": ["retrieval_recall_at_k"],
+  "noChangeTrap": false,
+  "rationale": "A literal query term is found through the statement full-text leg with a stable candidate id.",
+  "slice": 6
+}

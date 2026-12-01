@@ -21,6 +21,13 @@ export const GoldenMetricSchema = z.enum([
   // Slice 5 correction/bitemporal cases, reported separately from the older
   // timezone/date tags that also use `temporal_correctness`.
   "correction_temporal_correctness",
+  // Slice 6 retrieval quality. Each tag gates a specific measurable property;
+  // retrieval output is inspectable without invoking synthesis.
+  "retrieval_recall_at_k",
+  "citation_validity",
+  "unsupported_claim_rate",
+  "entity_grounding",
+  "path_contribution",
 ]);
 export type GoldenMetric = z.infer<typeof GoldenMetricSchema>;
 

@@ -69,6 +69,12 @@ export interface EvalMetrics {
   falseMergeViolations: number;
   /** Fraction of EXECUTED cases tagged correction_temporal_correctness that pass. */
   correctionTemporalCorrectness: number | null;
+  /** Slice 6 rates over executed cases tagged with each retrieval property. */
+  retrievalRecallAtK: number | null;
+  citationValidity: number | null;
+  unsupportedClaimRate: number | null;
+  entityGrounding: number | null;
+  pathContribution: number | null;
   /** Executed (non-pending) cases' latency distribution. */
   latencyMs: LatencyStats;
   /** Sum of recorded provider costs. See CostSummary.basis before treating this as measured. */
@@ -104,6 +110,11 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
       (r) => r.metrics.includes("false_merge") && r.assertions.some(failedSafetyAssertion),
     ).length,
     correctionTemporalCorrectness: passRate(results, "correction_temporal_correctness"),
+    retrievalRecallAtK: passRate(results, "retrieval_recall_at_k"),
+    citationValidity: passRate(results, "citation_validity"),
+    unsupportedClaimRate: passRate(results, "unsupported_claim_rate"),
+    entityGrounding: passRate(results, "entity_grounding"),
+    pathContribution: passRate(results, "path_contribution"),
     latencyMs: {
       p50: pctl(latencies, 50),
       p95: pctl(latencies, 95),

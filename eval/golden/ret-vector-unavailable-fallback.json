@@ -1,0 +1,30 @@
+{
+  "id": "ret-vector-unavailable-fallback",
+  "title": "Retrieval: vector leg unavailable explicitly, graph/full-text still work",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "query": { "entityIds": ["ent:hubspot"] },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.unavailable.length", "op": "gte", "value": 1 },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-1" },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "graph" }
+  ],
+  "metrics": ["path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "No configured embedding model means the vector leg reports unavailable; other legs are unaffected.",
+  "slice": 6
+}

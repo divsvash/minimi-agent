@@ -1,0 +1,35 @@
+{
+  "id": "ret-conflicting-statements-visible",
+  "title": "Retrieval: conflicting assertions stay visible",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "pricing",
+    "query": { "entityIds": ["ent:acme"] },
+    "entities": [
+      { "id": "ent:acme", "type": "product", "canonicalName": "Acme CRM", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-price", "externalId": "ext-price", "sessionId": "s", "seq": 0, "role": "user", "text": "Acme CRM pricing is contested.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-a", "subjectId": "ent:acme", "predicate": "priced", "objectValue": "20", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-price", "quote": "Acme CRM pricing is contested." },
+      { "id": "st-b", "subjectId": "ent:acme", "predicate": "priced", "objectValue": "50", "recordedAt": "2026-11-04T00:00:00.000Z", "validFrom": "2026-11-04T00:00:00.000Z", "episodeId": "ep-price", "quote": "Acme CRM pricing is contested." }
+    ],
+    "events": [
+      { "id": "lc:a", "kind": "conflicted", "targetId": "st-a", "otherId": "st-b", "at": "2026-11-20T00:00:00.000Z", "actor": "user", "reason": "sources disagree", "planHash": "h1" },
+      { "id": "lc:b", "kind": "conflicted", "targetId": "st-b", "otherId": "st-a", "at": "2026-11-20T00:00:00.000Z", "actor": "user", "reason": "sources disagree", "planHash": "h1" }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 2 },
+    { "path": "retrieval.statements.0.status", "op": "eq", "value": "conflicted" },
+    { "path": "retrieval.statements.1.status", "op": "eq", "value": "conflicted" }
+  ],
+  "metrics": ["retrieval_recall_at_k"],
+  "noChangeTrap": false,
+  "rationale": "A conflict is surfaced, not resolved by picking a winner.",
+  "slice": 6
+}

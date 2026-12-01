@@ -5,6 +5,7 @@ import { InMemoryEpisodeStore } from "../fakes/memoryEpisodeStore.js";
 import { extractionEpisodeHandler } from "./extractionSut.js";
 import { entityResolutionHandler } from "./entityResolutionSut.js";
 import { temporalCorrectionHandler } from "./temporalCorrectionSut.js";
+import { retrievalHandler } from "./retrievalSut.js";
 import type { SutRegistry } from "./harness.js";
 
 /**
@@ -77,4 +78,10 @@ export const sutRegistry: SutRegistry = {
    * service + worker over deterministic fakes; no model or semantic claim.
    */
   "temporal.correction": temporalCorrectionHandler,
+
+  /**
+   * Slice 6 hybrid retrieval + grounded synthesis. Real RRF/temporal/evidence
+   * components over deterministic fakes; embeddings and synthesis are scripted.
+   */
+  "retrieval.answer": retrievalHandler,
 };

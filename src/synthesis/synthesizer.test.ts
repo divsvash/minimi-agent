@@ -1,0 +1,79 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ProviderTimeoutError } from "../core/errors.js";
+import type { EvidenceBundle, LLMProvider } from "../contracts/ports.js";
+import type { Episode, ResolvedEvidence, Statement } from "../contracts/schemas.js";
+import { claimSupportedBySpan, validateClaims } from "./validate.js";
+import { StructuredSynthesizer } from "./synthesizer.js";
+
+const AT = "2026-11-20T00:00:00.000Z";
+const episode: Episode = {
+  id: "ep-1", externalId: "ext-1", sessionId: "s", seq: 0, role: "user",
+  text: "We shortlisted HubSpot for the CRM.", occurredAt: "2026-11-03T10:00:00.000Z",
+  precision: "second", tz: "UTC", source: "chat", createdAt: "2026-11-03T10:00:00.000Z",
+};
+const statement: Statement = {
+  id: "st-1", subjectId: "ent:hubspot", predicate: "shortlisted", objectKind: "literal",
+  objectValue: "HubSpot", polarity: "positive", modality: "shortlisted", assertedBy: "user",
+  epistemicStatus: "user_asserted", confidence: 0.9, validFrom: "2026-11-03T00:00:00.000Z",
+  validTo: null, timePrecision: "day", validity: "open_ended", validTimeZone: "UTC",
+  recordedAt: "2026-11-03T10:00:00.000Z", status: "active",
+};
+const evidence: ResolvedEvidence[] = [{
+  statementId: "st-1", episode, exact: true, quote: episode.text,
+  evidence: {
+    id: "ev:1", kind: "episode_span", episodeId: episode.id, messageExternalId: episode.externalId,
+    spanStart: 0, spanEnd: episode.text.length, quote: episode.text,
+  },
+}];
+const bundle: EvidenceBundle = {
+  statements: [statement], episodes: [episode], entities: [],
+  scores: [{ id: "st-1", vector: null, fulltext: 1, graph: null, rrf: 1 / 61, paths: ["fulltext"], ranks: { fulltext: 1 }, temporal: "active" }],
+  planHash: "plan:x",
+};
+
+const provider = (text: string): LLMProvider => ({
+  complete: async () => ({ text, model: "fake-synth-1", usage: { inputTokens: 10, outputTokens: 10 }, finishReason: "stop" }),
+});
+
+test("claim validation rejects uncited and unsupported claims at claim level", () => {
+  const result = validateClaims([
+    { text: "shortlisted HubSpot", evidenceIds: ["ev:1"] },
+    { text: "renewed the contract", evidenceIds: ["ev:1"] },
+    { text: "pricing is $50", evidenceIds: ["ev:missing"] },
+  ], evidence, bundle);
+  assert.equal(result.claims.length, 1);
+  assert.deepEqual(result.uncitedClaims, ["renewed the contract", "pricing is $50"]);
+  assert.deepEqual(result.citations, ["ev:1"]);
+  assert.equal(claimSupportedBySpan("shortlisted HubSpot", episode.text), true);
+  assert.equal(claimSupportedBySpan("renewed contract", episode.text), false);
+});
+
+test("synthesis preserves modality and rejects an unsupported claim", async () => {
+  const out = await new StructuredSynthesizer({ provider: provider(JSON.stringify({
+    claims: [
+      { text: "shortlisted HubSpot", evidenceIds: ["ev:1"] },
+      { text: "signed a contract", evidenceIds: ["ev:1"] },
+    ],
+  })) }).synthesize({ question: "What happened?", bundle, evidence });
+  assert.equal(out.status, "answered");
+  assert.equal(out.claims[0]!.modality, "shortlisted", "generated modality cannot override the statement");
+  assert.deepEqual(out.uncitedClaims, ["signed a contract"]);
+});
+
+test("missing evidence yields an honest insufficient-evidence answer", async () => {
+  const out = await new StructuredSynthesizer({ provider: provider("{}") })
+    .synthesize({ question: "What happened?", bundle, evidence: [] });
+  assert.equal(out.status, "insufficient_evidence");
+  assert.equal(out.insufficientEvidence, true);
+  assert.deepEqual(out.citations, []);
+});
+
+test("provider timeout degrades to insufficient evidence, not a fabricated answer", async () => {
+  const timingOut: LLMProvider = {
+    complete: async () => { throw new ProviderTimeoutError("timed out"); },
+  };
+  const out = await new StructuredSynthesizer({ provider: timingOut })
+    .synthesize({ question: "What happened?", bundle, evidence });
+  assert.equal(out.status, "insufficient_evidence");
+});

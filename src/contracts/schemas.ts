@@ -508,3 +508,40 @@ export const CorrectionResultSchema = z.object({
   recordedAt: isoDateTime,
 });
 export type CorrectionResult = z.infer<typeof CorrectionResultSchema>;
+
+/* ------------------------------------------------------------------ *
+ * Slice 6: evidence-grounded answers
+ * ------------------------------------------------------------------ */
+
+export const GroundedClaimSchema = z.object({
+  text: z.string().min(1),
+  modality: ModalitySchema.optional(),
+  epistemicStatus: EpistemicStatusSchema.optional(),
+  /** Evidence ids that actually support this claim (never invented). */
+  evidenceIds: z.array(z.string()),
+  supported: z.boolean(),
+});
+export type GroundedClaim = z.infer<typeof GroundedClaimSchema>;
+
+export const GroundedAnswerSchema = z.object({
+  status: z.enum(["answered", "insufficient_evidence"]),
+  question: z.string(),
+  claims: z.array(GroundedClaimSchema),
+  /** Factual claims with no valid evidence — rejected, never asserted as truth. */
+  uncitedClaims: z.array(z.string()),
+  /** Conflicting statements are surfaced, never silently resolved. */
+  conflicts: z.array(z.string()),
+  citations: z.array(z.string()),
+  insufficientEvidence: z.boolean(),
+});
+export type GroundedAnswer = z.infer<typeof GroundedAnswerSchema>;
+
+export const ResolvedEvidenceSchema = z.object({
+  statementId: z.string().min(1),
+  evidence: EvidenceSchema,
+  episode: EpisodeSchema,
+  /** True only when the stored UTF-16 span still matches the episode text. */
+  exact: z.boolean(),
+  quote: z.string(),
+});
+export type ResolvedEvidence = z.infer<typeof ResolvedEvidenceSchema>;

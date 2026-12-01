@@ -1,0 +1,29 @@
+{
+  "id": "ret-strong-consistency-skips-vector",
+  "title": "Retrieval: strong consistency skips the vector leg with an explicit reason",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "query": { "consistency": "strong" },
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ],
+    "embedding": { "model": "fixture-embed-v1", "dimensions": 2 },
+    "vectors": { "shortlisted": [1, 0], "st-1": [1, 0] }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.unavailable.length", "op": "gte", "value": 1 },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-1" },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "fulltext" }
+  ],
+  "metrics": ["path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "A fresh write is found through full text with no vector wait and no delay.",
+  "slice": 6
+}

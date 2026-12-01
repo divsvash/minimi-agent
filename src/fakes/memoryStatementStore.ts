@@ -110,7 +110,9 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
   async activeAt(filter: ActiveAtFilter): Promise<Statement[]> {
     const events = await this.events();
     const txCutoff = filter.asOfTx ? filter.asOfTx.getTime() : null;
+    const ids = filter.ids ? new Set(filter.ids) : null;
     return this.sortedStatements()
+      .filter((s) => !ids || ids.has(s.id))
       .filter((s) => !filter.asOfValid || statementValidAt(s, filter.asOfValid))
       .filter((s) => txCutoff === null || new Date(s.recordedAt).getTime() <= txCutoff)
       .filter((s) => !filter.subjectId || this.subjectFor(s.id, s) === filter.subjectId)

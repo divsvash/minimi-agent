@@ -1,0 +1,27 @@
+{
+  "id": "ret-evidence-exact-source-span",
+  "title": "Retrieval: evidence resolves to the original episode and exact span",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.evidence.0.evidenceId", "op": "eq", "value": "ev:st-1" },
+    { "path": "retrieval.evidence.0.episodeId", "op": "eq", "value": "ep-crm" },
+    { "path": "retrieval.evidence.0.exact", "op": "eq", "value": true },
+    { "path": "retrieval.evidence.0.quote", "op": "eq", "value": "We shortlisted HubSpot for the CRM." }
+  ],
+  "metrics": ["citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "Evidence carries the exact quote and originating episode, not detached metadata.",
+  "slice": 6
+}

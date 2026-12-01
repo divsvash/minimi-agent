@@ -10,7 +10,7 @@
 import type {
   Entity, EntityType, Episode, EpisodeRole, Evidence, Job, Observation, Statement,
   MergeEvent, SplitEvent, ResolutionOutcome, ResolutionDecision, ResolutionRequest,
-  MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent,
+  MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent, GroundedAnswer, ResolvedEvidence,
 } from "./schemas.js";
 
 export interface EpisodeStore {
@@ -71,6 +71,8 @@ export interface ActiveAtFilter {
   /** What was recorded/believed at this instant (transaction time). */
   asOfTx?: Date | null;
   subjectId?: string;
+  /** Additive batch gate for retrieval: filter a bounded candidate id set in one query. */
+  ids?: string[];
   predicate?: string;
   modality?: Statement["modality"];
 }
@@ -176,19 +178,66 @@ export interface RetrievalQuery {
   predicates?: string[];
   hops?: number; // clamped to 2 by implementations (§5.1)
   limit?: number;
+  /** Bounded candidate pool per leg BEFORE the temporal gate and final truncation. */
+  poolSize?: number;
+  /** `strong` skips the vector leg entirely (ADR-011) for read-after-write correctness. */
+  consistency?: "default" | "strong";
 }
 
 export interface EvidenceBundle {
   statements: Statement[];
   episodes: Episode[];
   entities: Entity[];
-  scores: { id: string; vector: number | null; fulltext: number | null; graph: number | null; rrf: number }[];
+  scores: {
+    id: string;
+    vector: number | null;
+    fulltext: number | null;
+    graph: number | null;
+    rrf: number;
+    /** Which legs contributed this candidate (diagnostics, never a score). */
+    paths: string[];
+    /** Original per-leg ranks, retained after fusion/truncation. */
+    ranks: Record<string, number>;
+    /** Whether the temporal/lifecycle gate admitted the candidate. */
+    temporal: "active" | "excluded";
+  }[];
   planHash: string;
 }
 
 export interface Retriever {
   /** As-of filter is injected by the store layer for every leg; callers cannot forget it (§5.2). */
   retrieve(query: RetrievalQuery): Promise<EvidenceBundle>;
+}
+
+/** Explicit embedding configuration: no implicit dimension or model defaults. */
+export interface VectorIndexConfig {
+  readonly model: string;
+  readonly dimensions: number;
+}
+
+export interface VectorIndex {
+  readonly config: VectorIndexConfig;
+  /** False when no real model/config is available — the leg must say so explicitly. */
+  readonly available: boolean;
+  /** Creates the index with the caller's explicit model/dimension configuration. */
+  ensureIndex(): Promise<void>;
+  query(embedding: number[], limit: number): Promise<{ id: string; score: number }[]>;
+}
+
+export interface FullTextIndex {
+  searchStatements(text: string, limit: number): Promise<{ id: string; score: number }[]>;
+}
+
+export interface EvidenceResolver {
+  resolve(statementIds: string[]): Promise<ResolvedEvidence[]>;
+}
+
+export interface Synthesizer {
+  synthesize(input: {
+    question: string;
+    bundle: EvidenceBundle;
+    evidence: ResolvedEvidence[];
+  }): Promise<GroundedAnswer>;
 }
 
 export type ResearchAttempt = {

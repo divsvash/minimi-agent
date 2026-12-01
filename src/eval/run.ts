@@ -68,6 +68,11 @@ export function formatReport(report: EvalReport): string {
   lines.push(`historical recall correctness: ${pct(m.recallCorrectness)}`);
   lines.push(`temporal correctness:          ${pct(m.temporalCorrectness)}`);
   lines.push(`correction temporal correctness: ${pct(m.correctionTemporalCorrectness)}`);
+  lines.push(`retrieval recall@k:              ${pct(m.retrievalRecallAtK)}`);
+  lines.push(`citation validity:               ${pct(m.citationValidity)}`);
+  lines.push(`unsupported claim rate:          ${pct(m.unsupportedClaimRate)}`);
+  lines.push(`entity grounding:                ${pct(m.entityGrounding)}`);
+  lines.push(`candidate path contribution:     ${pct(m.pathContribution)}`);
   lines.push(`citation coverage:             ${pct(m.citationCoverage)}`);
   lines.push(`false-unchanged violations:    ${m.falseUnchangedViolations} (must be 0)`);
   lines.push(`false merges (critical):       ${m.falseMergeViolations} (must be 0)`);

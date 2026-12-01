@@ -1,13 +1,35 @@
 {
   "id": "adv-uncited-claims-rejected",
-  "title": "Every material claim in an answer must carry a citation",
+  "title": "Every material claim in an answer must carry valid evidence",
   "kind": "adversarial",
   "question": "Summarize what we know about Acme CRM pricing.",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "Summarize what we know about Acme CRM pricing.",
+    "query": { "entityIds": ["ent:acme"] },
+    "entities": [
+      { "id": "ent:acme", "type": "product", "canonicalName": "Acme CRM", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-price", "externalId": "ext-price", "sessionId": "s", "seq": 0, "role": "user", "text": "Acme CRM pricing is contested.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-price", "subjectId": "ent:acme", "predicate": "priced", "objectValue": "20", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-price", "quote": "Acme CRM pricing is contested." }
+    ],
+    "synthesis": {
+      "claims": [
+        { "text": "The annual renewal was signed for three years", "evidenceIds": ["ev:st-price"] }
+      ]
+    }
+  },
   "expect": [
-    { "path": "uncitedClaims", "op": "length", "value": 0, "description": "claims without evidence spans are a hard failure, not a warning" }
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.uncitedClaims.length", "op": "eq", "value": 1, "description": "a claim unsupported by the cited span is rejected, not asserted" },
+    { "path": "answer.citations.length", "op": "eq", "value": 0 }
   ],
-  "metrics": ["citation_coverage"],
+  "metrics": ["unsupported_claim_rate", "citation_validity"],
   "noChangeTrap": false,
-  "rationale": "Provenance is non-negotiable (?1.3): a synthesized answer with an uncited material claim fails citation coverage even if every cited claim is accurate.",
+  "rationale": "A valid Evidence ID alone does not support a claim; the cited span must actually contain it, otherwise the claim is rejected.",
   "slice": 6
 }

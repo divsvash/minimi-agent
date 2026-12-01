@@ -1,0 +1,36 @@
+{
+  "id": "ret-proposal-not-decision",
+  "title": "Synthesis: a retrieved proposal is not presented as a decision",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "Did we decide on HubSpot?",
+    "query": { "entityIds": ["ent:hubspot"] },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We proposed HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-proposal", "subjectId": "ent:hubspot", "predicate": "proposed", "objectValue": "CRM", "modality": "proposed", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We proposed HubSpot for the CRM." }
+    ],
+    "synthesis": {
+      "claims": [
+        { "text": "proposed HubSpot", "evidenceIds": ["ev:st-proposal"] }
+      ]
+    }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "answered" },
+    { "path": "answer.claims.0.modality", "op": "eq", "value": "proposed" },
+    { "path": "answer.claims.0.modality", "op": "neq", "value": "decided" },
+    { "path": "answer.citations.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "Generated modality cannot override the retrieved statement's modality.",
+  "slice": 6
+}

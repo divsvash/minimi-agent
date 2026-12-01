@@ -1,0 +1,33 @@
+{
+  "id": "ret-historical-after-correction",
+  "title": "Retrieval: historical query sees the statement believed at that transaction time",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "CRM decision",
+    "query": { "entityIds": ["ent:hubspot"], "asOfTx": "2026-11-10T00:00:00.000Z" },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-old", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." },
+      { "id": "st-current", "subjectId": "ent:hubspot", "predicate": "selected", "objectValue": "CRM", "modality": "decided", "recordedAt": "2026-11-20T00:00:00.000Z", "validFrom": "2026-11-08T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ],
+    "events": [
+      { "id": "lc:1", "kind": "superseded", "targetId": "st-old", "replacementId": "st-current", "at": "2026-11-20T00:00:00.000Z", "actor": "user", "reason": "decision changed", "planHash": "h" }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 1 },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-old" }
+  ],
+  "metrics": ["temporal_correctness"],
+  "noChangeTrap": false,
+  "rationale": "Before the correction was recorded, the original statement was the current belief.",
+  "slice": 6
+}

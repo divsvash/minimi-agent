@@ -114,6 +114,11 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
   async activeAt(filter: ActiveAtFilter): Promise<Statement[]> {
     const clauses: string[] = [];
     const params: Record<string, unknown> = {};
+    if (filter.ids) {
+      if (filter.ids.length === 0) return [];
+      clauses.push("s.id IN $ids");
+      params.ids = filter.ids;
+    }
     if (filter.subjectId) params.subjectId = filter.subjectId;
     if (filter.predicate) {
       clauses.push("s.predicate = $predicate");
