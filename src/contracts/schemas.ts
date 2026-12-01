@@ -95,6 +95,10 @@ export const StatementSchema = z
     validity: ValiditySchema,
     /** IANA timezone whose local calendar day/week was resolved into the bounds above. */
     validTimeZone: z.string().min(1).refine(isValidTimeZone, "invalid IANA timezone").optional(),
+    /** Derived vector metadata: NEVER part of immutable content / contentHash. */
+    embeddingModel: z.string().min(1).optional(),
+    embeddingDimensions: z.number().int().positive().optional(),
+    embedding: z.array(z.number()).optional(),
     recordedAt: isoDateTime,
     /** Rebuildable projection of the lifecycle event log — never authoritative (ADR-004). */
     status: StatementStatusSchema.optional(),
@@ -129,6 +133,14 @@ export const StatementSchema = z
     }
     if (s.validity === "open_ended" && s.validTo !== null) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["validTo"], message: "validity 'open_ended' cannot have validTo" });
+    }
+    if (s.embedding) {
+      if (!s.embeddingModel) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["embeddingModel"], message: "an embedding requires its model id" });
+      }
+      if (s.embeddingDimensions !== s.embedding.length) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["embeddingDimensions"], message: "embedding dimensions must match the vector length" });
+      }
     }
   });
 export type Statement = z.infer<typeof StatementSchema>;

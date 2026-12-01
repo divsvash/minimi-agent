@@ -75,7 +75,7 @@ test("vector leg is explicitly unavailable without vectors or under strong consi
   const { statements, service } = setup();
   await statements.insert({}, write("st-1", "shortlisted"));
   const without = await service.retrieve({ text: "CRM" });
-  assert.ok(without.unavailable.some((r) => r.includes("no configured embedding model")));
+  assert.ok(without.unavailable.some((r) => r.includes("production vector leg is not implemented")));
   const strong = await service.retrieve({ text: "CRM", consistency: "strong" });
   assert.ok(strong.unavailable.some((r) => r.includes("consistency=strong")));
 });

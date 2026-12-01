@@ -5,6 +5,7 @@ import type {
 } from "../contracts/ports.js";
 import type { Statement } from "../contracts/schemas.js";
 import { validateEmbedding } from "./vectorConfig.js";
+import { VECTOR_PRODUCTION_STATUS } from "./availability.js";
 import { fuseRankings, type RankedHit } from "./rrf.js";
 
 export interface RetrievalServiceDeps<TX extends object> {
@@ -59,7 +60,7 @@ export class RetrievalService<TX extends object> {
     if (query.consistency === "strong") {
       unavailable.push("vector: skipped by consistency=strong");
     } else if (!this.deps.vector || !this.deps.vector.index.available) {
-      unavailable.push("vector: no configured embedding model/index");
+      unavailable.push(`vector: ${VECTOR_PRODUCTION_STATUS.reason}`);
     } else {
       const { index, provider } = this.deps.vector;
       const embedding = (await provider.embed([query.text]))[0];

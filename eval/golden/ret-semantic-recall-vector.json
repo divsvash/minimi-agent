@@ -18,7 +18,9 @@
   "expect": [
     { "path": "status", "op": "eq", "value": "ok" },
     { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-1" },
-    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "vector" }
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "vector" },
+    { "path": "vectorBasis", "op": "eq", "value": "scripted_fake" },
+    { "path": "productionVectorImplemented", "op": "eq", "value": false }
   ],
   "metrics": ["retrieval_recall_at_k", "path_contribution"],
   "noChangeTrap": false,

@@ -15,6 +15,7 @@ import { InMemoryVectorIndex } from "../fakes/memoryVectorIndex.js";
 import { FAKE_LLM_PRICE, FakeLLMProvider, llmCostUsd } from "../fakes/providers.js";
 import { ScriptedEmbeddingProvider } from "../fakes/scriptedEmbeddingProvider.js";
 import { RetrievalService } from "../retrieval/service.js";
+import { VECTOR_PRODUCTION_STATUS } from "../retrieval/availability.js";
 import { StructuredSynthesizer } from "../synthesis/synthesizer.js";
 import type { SutHandler } from "./harness.js";
 
@@ -148,6 +149,8 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
     status: "ok",
     question: cfg.question,
     provider: cfg.mode === "answer" ? FAKE_LLM_PRICE.model : null,
+    vectorBasis: cfg.embedding ? "scripted_fake" : "not_measured",
+    productionVectorImplemented: VECTOR_PRODUCTION_STATUS.implemented,
     semanticQuality: "not_measured",
     retrieval: {
       statements: result.bundle.statements.map((s) => {

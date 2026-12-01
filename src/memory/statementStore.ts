@@ -52,6 +52,9 @@ function toStatement(r: Neo4jRecord): Statement {
     timePrecision: p.timePrecision as Statement["timePrecision"],
     validity: p.validity as Statement["validity"],
     validTimeZone: p.validTimeZone === undefined ? undefined : String(p.validTimeZone),
+    embeddingModel: p.embeddingModel === undefined ? undefined : String(p.embeddingModel),
+    embeddingDimensions: p.embeddingDimensions === undefined ? undefined : Number(p.embeddingDimensions),
+    embedding: Array.isArray(p.embedding) ? p.embedding.map(Number) : undefined,
     recordedAt: asRequiredIso(p.recordedAt),
     status: (p.status as Statement["status"]) ?? "active",
   };
@@ -182,6 +185,8 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
                      s.validFrom = CASE WHEN $validFrom IS NULL THEN null ELSE datetime($validFrom) END,
                      s.validTo = CASE WHEN $validTo IS NULL THEN null ELSE datetime($validTo) END,
                      s.timePrecision = $timePrecision, s.validity = $validity, s.validTimeZone = $validTimeZone,
+                      s.embeddingModel = $embeddingModel, s.embeddingDimensions = $embeddingDimensions,
+                      s.embedding = $embedding,
                      s.recordedAt = datetime($recordedAt), s.status = 'active',
                      s.contentHash = $contentHash
        WITH s
@@ -207,6 +212,9 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         timePrecision: statement.timePrecision,
         validity: statement.validity,
         validTimeZone: statement.validTimeZone ?? null,
+        embeddingModel: statement.embeddingModel ?? null,
+        embeddingDimensions: statement.embeddingDimensions ?? null,
+        embedding: statement.embedding ?? null,
         recordedAt: statement.recordedAt,
         contentHash: hash,
       },

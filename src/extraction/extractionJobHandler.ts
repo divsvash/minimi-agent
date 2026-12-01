@@ -8,6 +8,7 @@ import type { ResolutionOutcome } from "../contracts/schemas.js";
 import type { EpisodeReader } from "../memory/episodeReader.js";
 import type { JobHandler, PreparedJob, WorkerJob } from "../jobs/worker.js";
 import type { ExtractionService } from "./extractEpisode.js";
+import type { StatementEmbedder } from "../retrieval/statementEmbedder.js";
 
 const ExtractPayloadSchema = z.object({ episodeId: z.string().min(1) });
 
@@ -19,6 +20,8 @@ export interface ExtractionJobHandlerDeps<TX extends object> {
   /** Slice 4: optional, injected together. Without both, Slice 3 behavior is unchanged. */
   resolver?: EntityResolver;
   resolutions?: ResolutionStore<TX>;
+  /** Slice 6: optional, model-pinned. Without it no embedding is written. */
+  embedder?: StatementEmbedder;
   clock?: Clock;
 }
 
@@ -57,6 +60,12 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
     // Rejections never reach this line: ExtractionService throws all-or-nothing,
     // and the worker records the structured details on the job instead.
 
+    // Slice 6: embeddings are derived OUTSIDE the fence when a model-pinned
+    // embedder is injected. Without one, no embedding is written at all.
+    const writes = this.deps.embedder
+      ? await Promise.all(result.accepted.map((write) => this.deps.embedder!.embed(write)))
+      : result.accepted;
+
     // Slice 4 integration: resolve each extracted mention but never rewrite the
     // accepted candidates or the episode. Outcomes are audit data inside the
     // same fence; a `matched` decision only records an explicit alias on the
@@ -64,7 +73,7 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
     const recordedAt = (this.deps.clock ?? systemClock).now().toISOString();
     const resolutionOutcomes: ResolutionOutcome[] = [];
     if (this.deps.resolver && this.deps.resolutions) {
-      for (const write of result.accepted) {
+      for (const write of writes) {
         const mentioned = [
           write.entities.find((e) => e.id === write.statement.subjectId),
           write.statement.objectKind === "entity"
@@ -107,7 +116,7 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
     return {
       summary: `${result.accepted.length} candidate(s) accepted`,
       commit: async (tx) => {
-        for (const write of result.accepted) await this.deps.statements.insert(tx, write);
+        for (const write of writes) await this.deps.statements.insert(tx, write);
         if (this.deps.resolutions) {
           for (const outcome of resolutionOutcomes) {
             await this.deps.resolutions.putOutcome(tx, outcome);

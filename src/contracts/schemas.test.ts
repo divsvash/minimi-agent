@@ -94,6 +94,27 @@ test("StatementSchema enforces the meaning of validity", () => {
   );
 });
 
+test("StatementSchema requires explicit model metadata for an embedding", () => {
+  assert.equal(
+    StatementSchema.safeParse({ ...validStatement, embedding: [1, 0] }).success,
+    false,
+    "an embedding without a model id is invalid",
+  );
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement, embedding: [1, 0], embeddingModel: "m", embeddingDimensions: 3,
+    }).success,
+    false,
+    "dimensions must match the vector length",
+  );
+  assert.equal(
+    StatementSchema.safeParse({
+      ...validStatement, embedding: [1, 0], embeddingModel: "m", embeddingDimensions: 2,
+    }).success,
+    true,
+  );
+});
+
 test("StatementSchema rejects an invalid IANA timezone", () => {
   assert.equal(StatementSchema.safeParse({ ...validStatement, validTimeZone: "Not/AZone" }).success, false);
   assert.equal(StatementSchema.safeParse({ ...validStatement, validTimeZone: "Asia/Kolkata" }).success, true);
