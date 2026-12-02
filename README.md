@@ -9,6 +9,8 @@ Working & tested: Episode persistence (verbatim, atomic with outbox job), idempo
 
 Slice 3 verification is **offline only**: `npx tsc --noEmit`, `npm run test:unit`, `npm run eval`. The eval's 22 extraction cases run against a **fake provider** and are labelled `provider basis MOCKED · semantic quality NOT MEASURED` — they prove span fidelity, guard behaviour, idempotency, transactional rollback and fencing, not that a real model extracts well. `test/integration/extraction.test.ts` is written and type-checked but **has not been run — pending explicit approval** (it boots and wipes Neo4j; `npm run test:integration`). Still open from the Slice 3 design: embedding worker, aligning the extraction prompt with the closed predicate vocabulary, UI failure banner, and any real-provider evaluation.
 
+**Vector retrieval limitation (explicit):** the production vector leg is **not implemented**. The infrastructure exists (model-pinned `StatementEmbedder`, embedding persistence, a Neo4j native vector index behind `VectorIndex`), but no real embedding model is wired into the application and no index lifecycle is enabled by default. Retrieval reports `vector: production vector leg is not implemented ...` when it is skipped. Eval vector cases use scripted fake vectors and are labelled `vectorBasis: scripted_fake · productionVectorImplemented: false`; they prove plumbing only, not real semantic retrieval.
+
 Not yet (see architecture.md §11): entity resolution (4) · temporal corrections (5) · hybrid retrieval/synthesis (6) · research subsystem (7) · reasoning flows (8).
 
 ## Prerequisites
