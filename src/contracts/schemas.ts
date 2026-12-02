@@ -21,6 +21,7 @@ export const EpisodePrecisionSchema = z.enum(["second", "minute", "day", "month"
 export const EntityTypeSchema = z.enum(["person", "org", "product", "concept", "place", "event", "team"]);
 export const EntityStatusSchema = z.enum(["active", "merged", "contested", "split"]);
 export const PolaritySchema = z.enum(["positive", "negative"]);
+export type Polarity = z.infer<typeof PolaritySchema>;
 export const ModalitySchema = z.enum([
   "asserted", "considered", "shortlisted", "rejected", "uncertain", "proposed", "decided",
   "preferred", "hypothetical", "questioned",
@@ -527,6 +528,7 @@ export type CorrectionResult = z.infer<typeof CorrectionResultSchema>;
 
 export const GroundedClaimSchema = z.object({
   text: z.string().min(1),
+  polarity: PolaritySchema.optional(),
   modality: ModalitySchema.optional(),
   epistemicStatus: EpistemicStatusSchema.optional(),
   /** Evidence ids that actually support this claim (never invented). */

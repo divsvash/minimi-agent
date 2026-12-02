@@ -1,15 +1,63 @@
 import type { EvidenceBundle } from "../contracts/ports.js";
-import type { GroundedClaim, Modality, ResolvedEvidence } from "../contracts/schemas.js";
+import type {
+  GroundedClaim, Modality, Polarity, ResolvedEvidence, Statement,
+} from "../contracts/schemas.js";
 
 const normalize = (value: string) =>
   value.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
-/** Deterministic grounding check: claim words must be present in the cited span. */
+const NEGATION = /\b(?:not|no|never|none|without|avoid|reject(?:ed|s)?|don't|doesn't|didn't|shouldn't|cannot|can't|mustn't|won't|wouldn't)\b/i;
+const DECIDED_CUE = /\b(?:decided|selected|chose|accepted|agreed|settled)\b/i;
+const NONCOMMITTAL_CUE = /\b(?:might|maybe|perhaps|if|would|could|proposed|proposal|considered|asked|question)\b/i;
+const NEGATION_TOKENS = new Set(["not", "never", "none", "without", "avoid", "rejected"]);
+
+/** Preliminary lexical check only — never sufficient on its own. */
 export function claimSupportedBySpan(text: string, quote: string): boolean {
   if (!quote.trim()) return false;
   const tokens = normalize(text).split(" ").filter((t) => t.length > 2);
   const haystack = normalize(quote);
   return tokens.length > 0 && tokens.every((token) => haystack.includes(token));
+}
+
+const claimPolarity = (text: string): Polarity => (NEGATION.test(text) ? "negative" : "positive");
+
+const claimModalityHint = (text: string): "decided" | "noncommittal" | null => {
+  if (DECIDED_CUE.test(text)) return "decided";
+  if (NONCOMMITTAL_CUE.test(text)) return "noncommittal";
+  return null;
+};
+
+const predicateTokens = (statement: Statement): string[] =>
+  statement.predicate
+    .split(/[_\s-]+/)
+    .map((token) => normalize(token))
+    .filter((token) => token.length > 2 && !NEGATION_TOKENS.has(token));
+
+const signature = (statement: Statement): string =>
+  [
+    normalize(statement.predicate),
+    statement.polarity,
+    statement.modality,
+    normalize(String(statement.objectValue ?? statement.objectId ?? "")),
+  ].join("|");
+
+/**
+ * Semantic support, not mere word overlap. A claim is authorised only when the
+ * cited statement's predicate, polarity, modality and conflict state agree with
+ * what the claim asserts. When this cannot be established the claim is rejected.
+ */
+function supported(claimText: string, resolved: ResolvedEvidence, statement: Statement): boolean {
+  if (statement.status === "conflicted") return false;
+  if (claimPolarity(claimText) !== statement.polarity) return false;
+
+  const hint = claimModalityHint(claimText);
+  if (hint === "decided" && statement.modality !== "decided") return false;
+  if (hint === "noncommittal" && statement.modality === "decided") return false;
+
+  if (!claimSupportedBySpan(claimText, resolved.quote)) return false;
+  const claimNorm = normalize(claimText);
+  const tokens = predicateTokens(statement);
+  return tokens.length === 0 || tokens.every((token) => claimNorm.includes(token));
 }
 
 export interface ClaimInput {
@@ -19,9 +67,9 @@ export interface ClaimInput {
 }
 
 /**
- * Claim-level citation validation. A valid Evidence ID is necessary but not
- * sufficient: it must belong to a retrieved statement, the span must still
- * match its episode, and the span must actually contain the claim.
+ * Claim-level citation validation. Evidence IDs are necessary but never
+ * sufficient: each citation must belong to a retrieved statement whose
+ * semantics authorise the claim, and all citations for a claim must agree.
  */
 export function validateClaims(
   raw: readonly ClaimInput[],
@@ -29,31 +77,34 @@ export function validateClaims(
   bundle: EvidenceBundle,
 ): { claims: GroundedClaim[]; uncitedClaims: string[]; citations: string[] } {
   const byId = new Map(evidence.map((e) => [e.evidence.id, e]));
-  const statementModality = new Map(bundle.statements.map((s) => [s.id, s.modality]));
+  const statements = new Map(bundle.statements.map((s) => [s.id, s]));
   const claims: GroundedClaim[] = [];
   const uncitedClaims: string[] = [];
   const citations: string[] = [];
 
   for (const claim of raw) {
-    const validIds = claim.evidenceIds.filter((id) => {
+    const valid = claim.evidenceIds.flatMap((id) => {
       const resolved = byId.get(id);
-      if (!resolved || !resolved.exact) return false;
-      if (!statementModality.has(resolved.statementId)) return false;
-      return claimSupportedBySpan(claim.text, resolved.quote);
+      const statement = resolved ? statements.get(resolved.statementId) : undefined;
+      if (!resolved || !statement || !resolved.exact) return [];
+      return supported(claim.text, resolved, statement) ? [{ id, statement }] : [];
     });
-    if (validIds.length === 0) {
+
+    // A claim combining facts from unrelated statements is not a supported fact.
+    if (valid.length === 0 || new Set(valid.map((v) => signature(v.statement))).size > 1) {
       uncitedClaims.push(claim.text);
       continue;
     }
-    // Never let a generated modality override what the retrieved statement says.
-    const sourceModality = statementModality.get(byId.get(validIds[0]!)!.statementId);
+
+    const source = valid[0]!.statement;
     claims.push({
       text: claim.text,
-      modality: sourceModality ?? claim.modality,
-      evidenceIds: validIds,
+      polarity: source.polarity,
+      modality: source.modality,
+      evidenceIds: valid.map((v) => v.id),
       supported: true,
     });
-    for (const id of validIds) if (!citations.includes(id)) citations.push(id);
+    for (const { id } of valid) if (!citations.includes(id)) citations.push(id);
   }
 
   return { claims, uncitedClaims, citations };

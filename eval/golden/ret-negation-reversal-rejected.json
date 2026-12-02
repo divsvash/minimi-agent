@@ -1,0 +1,35 @@
+{
+  "id": "ret-negation-reversal-rejected",
+  "title": "Synthesis: a negation reversal is rejected despite lexical overlap",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "Did we shortlist HubSpot?",
+    "query": { "entityIds": ["ent:hubspot"] },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-neg", "externalId": "ext-neg", "sessionId": "s", "seq": 0, "role": "user", "text": "I did not shortlist HubSpot.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-neg", "subjectId": "ent:hubspot", "predicate": "shortlist", "objectValue": "HubSpot", "polarity": "negative", "modality": "asserted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-neg", "quote": "I did not shortlist HubSpot." }
+    ],
+    "synthesis": {
+      "claims": [
+        { "text": "I shortlist HubSpot", "evidenceIds": ["ev:st-neg"] }
+      ]
+    }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.uncitedClaims.length", "op": "eq", "value": 1 },
+    { "path": "answer.citations.length", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["unsupported_claim_rate", "citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "The claim's words all appear in the quote, but the statement is negative; polarity disagreement rejects the claim.",
+  "slice": 6
+}

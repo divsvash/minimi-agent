@@ -62,6 +62,7 @@
     "ret-graph-through-resolved-entity.json": "d3aed0f62f34a1cbb5aa72a6aab14f6f894fc8623927e4523213c6e1e8b8223f",
     "ret-historical-after-correction.json": "797c53ec09a34acdb21a0de1c497eb27dfdb69bc1d327b12c52e56228508382e",
     "ret-missing-evidence-insufficient.json": "78365e6e38fb8c345ac608d707e2acf3929faa1ecf8a1875bffdd4fa3aa93bd0",
+    "ret-negation-reversal-rejected.json": "d19b63fcbf74e335a32973b7f6aecd12343ac4816b4ca57dd8da4ac535dae68c",
     "ret-proposal-not-decision.json": "098c222fdddfc0f790d533da7b151002a7049b47ffdd48077e2f93a7cd583367",
     "ret-rrf-multiple-paths.json": "dc38647c344626c2171115ff31f5373e10554dae853ef7ddfd147bcb7b2148dd",
     "ret-semantic-recall-vector.json": "6e17acc9cd3b65e58000ec11179c5144acafb0c99352536c3aaab00a2a1fa7a9",

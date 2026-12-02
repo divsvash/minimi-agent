@@ -69,6 +69,84 @@ test("missing evidence yields an honest insufficient-evidence answer", async () 
   assert.deepEqual(out.citations, []);
 });
 
+const makeCase = (id: string, predicate: string, quote: string, over: Partial<Statement> = {}) => {
+  const statement: Statement = {
+    ...statementBase(id, predicate, over),
+  };
+  const resolved: ResolvedEvidence = {
+    statementId: id, episode: { ...episode, text: quote }, exact: true, quote,
+    evidence: {
+      id: `ev:${id}`, kind: "episode_span", episodeId: episode.id,
+      messageExternalId: episode.externalId, spanStart: 0, spanEnd: quote.length, quote,
+    },
+  };
+  return { statement, resolved };
+};
+
+function statementBase(id: string, predicate: string, over: Partial<Statement> = {}): Statement {
+  return {
+    ...statement,
+    id, predicate,
+    objectValue: "HubSpot",
+    status: "active",
+    ...over,
+  };
+}
+
+const bundleFor = (statements: Statement[]): EvidenceBundle => ({
+  ...bundle,
+  statements,
+  scores: [],
+});
+
+test("negation reversal is rejected even when every claim word appears in the quote", () => {
+  const negativeQuote = "I did not shortlist HubSpot.";
+  const { statement: negative, resolved } = makeCase("st-neg", "shortlist", negativeQuote, { polarity: "negative" });
+  assert.equal(claimSupportedBySpan("I shortlist HubSpot", negativeQuote), true, "lexical check alone would pass");
+
+  const result = validateClaims(
+    [{ text: "I shortlist HubSpot", evidenceIds: ["ev:st-neg"] }],
+    [resolved],
+    bundleFor([negative]),
+  );
+  assert.equal(result.claims.length, 0);
+  assert.deepEqual(result.uncitedClaims, ["I shortlist HubSpot"]);
+
+  const aligned = validateClaims(
+    [{ text: "I did not shortlist HubSpot", evidenceIds: ["ev:st-neg"] }],
+    [resolved],
+    bundleFor([negative]),
+  );
+  assert.equal(aligned.claims.length, 1);
+  assert.equal(aligned.claims[0]!.polarity, "negative");
+});
+
+test("conflicting statements cannot authorise an established fact", () => {
+  const quote = "Acme pricing is contested.";
+  const a = makeCase("st-a", "priced", quote, { status: "conflicted" });
+  const b = makeCase("st-b", "priced", quote, { status: "conflicted" });
+  const result = validateClaims(
+    [{ text: "priced Acme", evidenceIds: ["ev:st-a", "ev:st-b"] }],
+    [a.resolved, b.resolved],
+    bundleFor([a.statement, b.statement]),
+  );
+  assert.equal(result.claims.length, 0, "a disputed assertion is not an established fact");
+  assert.deepEqual(result.uncitedClaims, ["priced Acme"]);
+});
+
+test("a claim combining facts from unrelated statements is rejected", () => {
+  const quote = "We priced and selected Attio.";
+  const a = makeCase("st-a", "priced", quote);
+  const b = makeCase("st-b", "selected", quote);
+  const result = validateClaims(
+    [{ text: "priced and selected Attio", evidenceIds: ["ev:st-a", "ev:st-b"] }],
+    [a.resolved, b.resolved],
+    bundleFor([a.statement, b.statement]),
+  );
+  assert.equal(result.claims.length, 0);
+  assert.deepEqual(result.uncitedClaims, ["priced and selected Attio"]);
+});
+
 test("provider timeout degrades to insufficient evidence, not a fabricated answer", async () => {
   const timingOut: LLMProvider = {
     complete: async () => { throw new ProviderTimeoutError("timed out"); },
