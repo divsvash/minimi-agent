@@ -1,0 +1,35 @@
+{
+  "id": "ret-quantifier-reversal-rejected",
+  "title": "Synthesis: a quantifier/scope reversal is rejected",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "Were all shortlisted tools suitable?",
+    "query": { "entityIds": ["ent:tools"] },
+    "entities": [
+      { "id": "ent:tools", "type": "concept", "canonicalName": "Tools", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-scope", "externalId": "ext-scope", "sessionId": "s", "seq": 0, "role": "user", "text": "Not all shortlisted tools were suitable.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-scope", "subjectId": "ent:tools", "predicate": "shortlisted", "objectValue": "tools", "modality": "asserted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-scope", "quote": "Not all shortlisted tools were suitable." }
+    ],
+    "synthesis": {
+      "claims": [
+        { "text": "All shortlisted tools were suitable.", "evidenceIds": ["ev:st-scope"] }
+      ]
+    }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.uncitedClaims.length", "op": "eq", "value": 1 },
+    { "path": "answer.citations.length", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["unsupported_claim_rate", "citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "The claim's words overlap the quote, but its quantifier scope is the opposite; the conservative boundary rejects it. This is not a claim of entailment.",
+  "slice": 6
+}

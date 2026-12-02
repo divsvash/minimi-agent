@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ProviderTimeoutError } from "../core/errors.js";
 import type { EvidenceBundle, LLMProvider } from "../contracts/ports.js";
 import type { Episode, ResolvedEvidence, Statement } from "../contracts/schemas.js";
-import { claimSupportedBySpan, validateClaims } from "./validate.js";
+import { claimSupportedBySpan, quantifiers, quantifiersAgree, validateClaims } from "./validate.js";
 import { StructuredSynthesizer } from "./synthesizer.js";
 
 const AT = "2026-11-20T00:00:00.000Z";
@@ -120,6 +120,23 @@ test("negation reversal is rejected even when every claim word appears in the qu
   );
   assert.equal(aligned.claims.length, 1);
   assert.equal(aligned.claims[0]!.polarity, "negative");
+});
+
+test("scope/quantifier reversal is rejected", () => {
+  const quote = "Not all shortlisted tools were suitable.";
+  assert.deepEqual(quantifiers(quote), ["not_all"]);
+  assert.deepEqual(quantifiers("All shortlisted tools were suitable."), ["all"]);
+  assert.equal(quantifiersAgree("All shortlisted tools were suitable.", quote), false);
+  assert.equal(claimSupportedBySpan("All shortlisted tools were suitable.", quote), true, "lexical overlap alone would pass");
+
+  const { statement, resolved } = makeCase("st-scope", "shortlisted", quote, { modality: "asserted" });
+  const reversed = validateClaims(
+    [{ text: "All shortlisted tools were suitable.", evidenceIds: ["ev:st-scope"] }],
+    [resolved],
+    bundleFor([statement]),
+  );
+  assert.equal(reversed.claims.length, 0);
+  assert.deepEqual(reversed.uncitedClaims, ["All shortlisted tools were suitable."]);
 });
 
 test("conflicting statements cannot authorise an established fact", () => {

@@ -68,6 +68,7 @@
     "ret-partial-answer-explicit.json": "bc027ffd3c5c38a542dbf20487e7c11df95eb43bc981fa413a91afd9b24f22ac",
     "ret-predicates-filter.json": "73a5a1f0d17c8e6474b8609cf01656eef593f05c0527fd77d36c8241581a0b3c",
     "ret-proposal-not-decision.json": "098c222fdddfc0f790d533da7b151002a7049b47ffdd48077e2f93a7cd583367",
+    "ret-quantifier-reversal-rejected.json": "3e732d128ab38fb0161761fc052b40aba3fcd7285c10d5bbd74ea91419610faa",
     "ret-rrf-multiple-paths.json": "dc38647c344626c2171115ff31f5373e10554dae853ef7ddfd147bcb7b2148dd",
     "ret-semantic-recall-vector.json": "6e17acc9cd3b65e58000ec11179c5144acafb0c99352536c3aaab00a2a1fa7a9",
     "ret-strong-consistency-skips-vector.json": "33c733f45456df446633c56767ab19d20243796c53de1f6c50c01ae04a7437be",

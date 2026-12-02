@@ -68,6 +68,7 @@ export class StructuredSynthesizer implements Synthesizer {
       const parsed = SynthesisOutputSchema.safeParse(JSON.parse(response.text));
       if (!parsed.success) return insufficient();
 
+      // Conservative structural/lexical validation only — NOT entailment.
       const validated = validateClaims(parsed.data.claims, evidence, bundle);
       const claims = validated.claims;
       if (claims.length === 0) return insufficient(validated.uncitedClaims);

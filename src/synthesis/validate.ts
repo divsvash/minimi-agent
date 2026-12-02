@@ -11,6 +11,14 @@ const DECIDED_CUE = /\b(?:decided|selected|chose|accepted|agreed|settled)\b/i;
 const NONCOMMITTAL_CUE = /\b(?:might|maybe|perhaps|if|would|could|proposed|proposal|considered|asked|question)\b/i;
 const NEGATION_TOKENS = new Set(["not", "never", "none", "without", "avoid", "rejected"]);
 
+/**
+ * CONSERVATIVE STRUCTURAL/LEXICAL BOUNDARY — not natural-language entailment.
+ * This rejects obvious reversals (negation, quantifier scope, modality,
+ * predicate mismatch, conflicts) but cannot prove that a quote logically
+ * entails a claim. Claims that pass are still only as trustworthy as this
+ * boundary; do not describe them as semantically entailed.
+ */
+
 /** Preliminary lexical check only — never sufficient on its own. */
 export function claimSupportedBySpan(text: string, quote: string): boolean {
   if (!quote.trim()) return false;
@@ -27,6 +35,27 @@ const claimModalityHint = (text: string): "decided" | "noncommittal" | null => {
   return null;
 };
 
+/**
+ * Coarse quantifier/scope signature. "Not all" and "all" are different scopes
+ * even though their lexical tokens largely overlap.
+ */
+export function quantifiers(text: string): string[] {
+  const norm = normalize(text);
+  const found = new Set<string>();
+  if (/\bnot\s+(?:all|every|each)\b/.test(norm)) found.add("not_all");
+  else if (/\b(?:all|every|each)\b/.test(norm)) found.add("all");
+  if (/\b(?:none|no)\b/.test(norm)) found.add("none");
+  if (/\b(?:some|many|few)\b/.test(norm)) found.add("some");
+  if (/\bmost\b/.test(norm)) found.add("most");
+  return [...found].sort();
+}
+
+export function quantifiersAgree(claim: string, quote: string): boolean {
+  const a = quantifiers(claim);
+  const b = quantifiers(quote);
+  return a.length === b.length && a.every((q, i) => q === b[i]);
+}
+
 const predicateTokens = (statement: Statement): string[] =>
   statement.predicate
     .split(/[_\s-]+/)
@@ -42,9 +71,10 @@ const signature = (statement: Statement): string =>
   ].join("|");
 
 /**
- * Semantic support, not mere word overlap. A claim is authorised only when the
- * cited statement's predicate, polarity, modality and conflict state agree with
- * what the claim asserts. When this cannot be established the claim is rejected.
+ * Structural/lexical support check. A claim is accepted only when the cited
+ * statement's predicate, polarity, modality, quantifier scope and conflict
+ * state agree. This is a conservative filter, not semantic entailment: when
+ * support cannot be established the claim is rejected.
  */
 function supported(claimText: string, resolved: ResolvedEvidence, statement: Statement): boolean {
   if (statement.status === "conflicted") return false;
@@ -55,6 +85,8 @@ function supported(claimText: string, resolved: ResolvedEvidence, statement: Sta
   if (hint === "noncommittal" && statement.modality === "decided") return false;
 
   if (!claimSupportedBySpan(claimText, resolved.quote)) return false;
+  // A scope/quantifier reversal is unsupported even when the words overlap.
+  if (!quantifiersAgree(claimText, resolved.quote)) return false;
   const claimNorm = normalize(claimText);
   const tokens = predicateTokens(statement);
   return tokens.length === 0 || tokens.every((token) => claimNorm.includes(token));
