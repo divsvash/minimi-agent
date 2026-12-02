@@ -100,6 +100,60 @@ test("temporal gate runs after the legs and records exclusions with original ran
   assert.equal(admitted.graph, 1, "original leg rank is preserved");
 });
 
+test("predicate filter uses the same admitted rows and records exclusions", async () => {
+  const { statements, service } = setup();
+  await statements.insert({}, write("st-a", "shortlisted"));
+  await statements.insert({}, write("st-b", "shortlisted_alt"));
+  const result = await service.retrieve({ text: "shortlisted", predicates: ["shortlisted"] });
+  assert.deepEqual(result.bundle.statements.map((s) => s.id), ["st-a"]);
+  assert.ok(result.excluded.includes("st-b"));
+});
+
+test("hop expansion follows SUBJECT/OBJECT edges with hop-distance ranks", async () => {
+  const { statements, service } = setup();
+  const linked = (id: string, predicate: string, subjectId: string, objectId: string): StatementWrite => ({
+    statement: {
+      id, subjectId, predicate, objectKind: "entity", objectId,
+      polarity: "positive", modality: "asserted", assertedBy: "user",
+      epistemicStatus: "user_asserted", confidence: 0.8,
+      validFrom: "2026-11-03T00:00:00.000Z", validTo: null, timePrecision: "day", validity: "open_ended",
+      recordedAt: "2026-11-03T10:00:00.000Z",
+    },
+    evidence: [{
+      id: `ev:${id}`, kind: "episode_span", episodeId: episode.id,
+      messageExternalId: episode.externalId, spanStart: 0, spanEnd: TEXT.length, quote: TEXT,
+    }],
+    entities: [
+      {
+        id: subjectId, type: "product", canonicalName: "Entity", aliases: [],
+        status: "active", createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+      },
+      {
+        id: objectId, type: "product", canonicalName: "Entity", aliases: [],
+        status: "active", createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+      },
+    ],
+  });
+  await statements.insert({}, linked("st-1", "shortlisted", "ent:hubspot", "ent:attio"));
+  await statements.insert({}, linked("st-2", "selected", "ent:attio", "ent:other"));
+
+  const oneHop = await service.retrieve({ text: "anything", entities: ["ent:hubspot"], hops: 1 });
+  assert.deepEqual(oneHop.bundle.statements.map((s) => s.id), ["st-1"]);
+  const twoHops = await service.retrieve({ text: "anything", entities: ["ent:hubspot"], hops: 2 });
+  assert.deepEqual(twoHops.bundle.statements.map((s) => s.id).sort(), ["st-1", "st-2"]);
+  const ranks = Object.fromEntries(twoHops.bundle.statements.map((s) => [s.id, twoHops.bundle.scores.find((r) => r.id === s.id)!.ranks.graph]));
+  assert.equal(ranks["st-1"], 1);
+  assert.equal(ranks["st-2"], 2);
+});
+
+test("episode hits are reported separately and never fused into RRF", async () => {
+  const { statements, service } = setup();
+  await statements.insert({}, write("st-1", "shortlisted"));
+  const result = await service.retrieve({ text: "shortlisted" });
+  assert.deepEqual(result.episodeHits, ["ep-1"]);
+  assert.ok(!result.fusedPaths.includes("episode"));
+});
+
 test("bounded pool and final limit keep results predictable", async () => {
   const { statements, service } = setup();
   for (let i = 0; i < 5; i++) await statements.insert({}, write(`st-${i}`, "shortlisted"));

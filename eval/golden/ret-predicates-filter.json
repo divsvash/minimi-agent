@@ -1,0 +1,28 @@
+{
+  "id": "ret-predicates-filter",
+  "title": "Retrieval: query predicates filter admitted candidates",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "query": { "predicates": ["shortlisted"] },
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-a", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." },
+      { "id": "st-b", "subjectId": "ent:hubspot", "predicate": "shortlisted_alt", "objectValue": "CRM", "recordedAt": "2026-11-04T10:00:00.000Z", "validFrom": "2026-11-04T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 1 },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-a" },
+    { "path": "retrieval.excluded", "op": "includes", "value": "st-b" }
+  ],
+  "metrics": ["retrieval_recall_at_k"],
+  "noChangeTrap": false,
+  "rationale": "predicates is a real filter over admitted statements, and filtered ids are recorded as excluded.",
+  "slice": 6
+}

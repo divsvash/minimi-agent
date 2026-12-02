@@ -114,6 +114,17 @@ export class InMemoryResolutionStore implements ResolutionStore<object>, Snapsho
     return limit === undefined ? ordered : ordered.slice(0, limit);
   }
 
+  async entityIdsForStatements(statementIds: string[], limit?: number): Promise<string[]> {
+    if (statementIds.length === 0 || (limit !== undefined && limit <= 0)) return [];
+    const ids = [...new Set(
+      statementIds.flatMap((id) => {
+        const effective = this.effective(id);
+        return [effective?.subjectId, effective?.objectId].filter((v): v is string => Boolean(v));
+      }),
+    )].sort();
+    return limit === undefined ? ids : ids.slice(0, limit);
+  }
+
   async evidenceIdsForStatements(statementIds: string[]): Promise<string[]> {
     const fromStore = statementIds.flatMap((id) => this.statements.evidenceFor(id).map((e) => e.id));
     const seededLinks = [...this.stateValue.seeded.values()]

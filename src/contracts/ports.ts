@@ -150,6 +150,8 @@ export interface ResolutionStore<TX extends object = object> {
   /** Deterministic (id-ordered) statement ids; `limit` is enforced in the database when supplied. */
   statementIdsForEntity(entityId: string, limit?: number): Promise<string[]>;
   evidenceIdsForStatements(statementIds: string[]): Promise<string[]>;
+  /** Entities reachable via a statement's SUBJECT/OBJECT edges, for bounded hop expansion. */
+  entityIdsForStatements(statementIds: string[], limit?: number): Promise<string[]>;
   mergeEdges(): Promise<{ from: string; to: string }[]>;
   mergeEvent(id: string): Promise<MergeEvent | null>;
   splitEvent(id: string): Promise<SplitEvent | null>;

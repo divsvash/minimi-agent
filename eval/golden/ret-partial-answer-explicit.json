@@ -1,0 +1,37 @@
+{
+  "id": "ret-partial-answer-explicit",
+  "title": "Synthesis: a partially supported answer is explicitly marked partial",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "What did we shortlist and renew?",
+    "query": { "entityIds": ["ent:hubspot"] },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ],
+    "synthesis": {
+      "claims": [
+        { "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] },
+        { "text": "renewed the contract", "evidenceIds": ["ev:st-1"] }
+      ]
+    }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "partial" },
+    { "path": "answer.partial", "op": "eq", "value": true },
+    { "path": "answer.claims.length", "op": "eq", "value": 1 },
+    { "path": "answer.uncitedClaims.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["unsupported_claim_rate"],
+  "noChangeTrap": false,
+  "rationale": "Rejected claims stay visible and the answer cannot be mistaken for complete.",
+  "slice": 6
+}

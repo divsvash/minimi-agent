@@ -56,7 +56,8 @@ test("synthesis preserves modality and rejects an unsupported claim", async () =
       { text: "signed a contract", evidenceIds: ["ev:1"] },
     ],
   })) }).synthesize({ question: "What happened?", bundle, evidence });
-  assert.equal(out.status, "answered");
+  assert.equal(out.status, "partial", "rejected claims make the answer explicitly incomplete");
+  assert.equal(out.partial, true);
   assert.equal(out.claims[0]!.modality, "shortlisted", "generated modality cannot override the statement");
   assert.deepEqual(out.uncitedClaims, ["signed a contract"]);
 });

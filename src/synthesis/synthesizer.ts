@@ -31,6 +31,7 @@ export class StructuredSynthesizer implements Synthesizer {
     const { question, bundle, evidence } = input;
     const insufficient = (uncitedClaims: string[] = []): GroundedAnswer => ({
       status: "insufficient_evidence",
+      partial: false,
       question,
       claims: [],
       uncitedClaims,
@@ -71,7 +72,8 @@ export class StructuredSynthesizer implements Synthesizer {
       const claims = validated.claims;
       if (claims.length === 0) return insufficient(validated.uncitedClaims);
       return {
-        status: "answered",
+        status: validated.uncitedClaims.length > 0 ? "partial" : "answered",
+        partial: validated.uncitedClaims.length > 0,
         question,
         claims,
         uncitedClaims: validated.uncitedClaims,

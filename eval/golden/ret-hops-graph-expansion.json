@@ -1,0 +1,31 @@
+{
+  "id": "ret-hops-graph-expansion",
+  "title": "Retrieval: hops expands graph traversal through resolved entity edges",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "anything",
+    "query": { "entityIds": ["ent:hubspot"], "hops": 2 },
+    "entities": [
+      { "id": "ent:hubspot", "type": "product", "canonicalName": "HubSpot", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" },
+      { "id": "ent:attio", "type": "product", "canonicalName": "Attio", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot and Attio.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectId": "ent:attio", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot and Attio." },
+      { "id": "st-2", "subjectId": "ent:attio", "predicate": "selected", "objectValue": "CRM", "recordedAt": "2026-11-04T10:00:00.000Z", "validFrom": "2026-11-04T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot and Attio." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 2 },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "graph" }
+  ],
+  "metrics": ["entity_grounding", "path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "A second hop reaches statements attached to an entity linked by the first hop, with bounded traversal.",
+  "slice": 6
+}

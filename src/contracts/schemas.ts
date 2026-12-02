@@ -538,7 +538,9 @@ export const GroundedClaimSchema = z.object({
 export type GroundedClaim = z.infer<typeof GroundedClaimSchema>;
 
 export const GroundedAnswerSchema = z.object({
-  status: z.enum(["answered", "insufficient_evidence"]),
+  status: z.enum(["answered", "partial", "insufficient_evidence"]),
+  /** True when some claims were rejected and the answer is deliberately incomplete. */
+  partial: z.boolean(),
   question: z.string(),
   claims: z.array(GroundedClaimSchema),
   /** Factual claims with no valid evidence — rejected, never asserted as truth. */

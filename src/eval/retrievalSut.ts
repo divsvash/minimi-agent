@@ -26,6 +26,7 @@ const SimpleStatementSchema = z.object({
   subjectId: z.string().min(1),
   predicate: z.string().min(1),
   objectValue: z.string().default("value"),
+  objectId: z.string().optional(),
   modality: ModalitySchema.default("asserted"),
   polarity: PolaritySchema.default("positive"),
   recordedAt: z.string(),
@@ -57,6 +58,8 @@ const RetrievalInput = z.object({
     asOfValid: z.string().optional(),
     asOfTx: z.string().optional(),
     entityIds: z.array(z.string()).default([]),
+    predicates: z.array(z.string()).default([]),
+    hops: z.number().int().min(1).max(2).default(1),
     consistency: z.enum(["default", "strong"]).default("default"),
   }).default({}),
   limit: z.number().int().min(1).max(20).default(8),
@@ -67,7 +70,9 @@ function toWrite(s: z.infer<typeof SimpleStatementSchema>): StatementWrite {
   return {
     statement: {
       id: s.id, subjectId: s.subjectId, predicate: s.predicate,
-      objectKind: "literal", objectValue: s.objectValue,
+      ...(s.objectId
+        ? { objectKind: "entity" as const, objectId: s.objectId }
+        : { objectKind: "literal" as const, objectValue: s.objectValue }),
       polarity: s.polarity, modality: s.modality, assertedBy: "user",
       epistemicStatus: "user_asserted", confidence: 0.9,
       validFrom: s.validFrom, validTo: s.validTo, timePrecision: s.timePrecision, validity: s.validity,
@@ -78,10 +83,16 @@ function toWrite(s: z.infer<typeof SimpleStatementSchema>): StatementWrite {
       id: `ev:${s.id}`, kind: "episode_span", episodeId: s.episodeId,
       messageExternalId: `ext-${s.episodeId}`, spanStart: 0, spanEnd: s.quote.length, quote: s.quote,
     }],
-    entities: [{
-      id: s.subjectId, type: "product", canonicalName: "Subject", aliases: [],
-      status: "active", createdAt: s.recordedAt, updatedAt: s.recordedAt,
-    }],
+    entities: [
+      {
+        id: s.subjectId, type: "product", canonicalName: "Entity", aliases: [],
+        status: "active", createdAt: s.recordedAt, updatedAt: s.recordedAt,
+      },
+      ...(s.objectId ? [{
+        id: s.objectId, type: "product" as const, canonicalName: "Entity", aliases: [],
+        status: "active" as const, createdAt: s.recordedAt, updatedAt: s.recordedAt,
+      }] : []),
+    ],
   };
 }
 
@@ -115,6 +126,8 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
     asOfValid: cfg.query.asOfValid ? new Date(cfg.query.asOfValid) : undefined,
     asOfTx: cfg.query.asOfTx ? new Date(cfg.query.asOfTx) : undefined,
     entities: cfg.query.entityIds,
+    predicates: cfg.query.predicates,
+    hops: cfg.query.hops,
     consistency: cfg.query.consistency,
     limit: cfg.limit,
     poolSize: cfg.poolSize,
@@ -162,6 +175,8 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
       }),
       excluded: result.excluded,
       unavailable: result.unavailable,
+      episodeHits: result.episodeHits,
+      fusedPaths: result.fusedPaths,
       planHash: result.bundle.planHash,
       evidence: evidence.map((e) => ({
         statementId: e.statementId, evidenceId: e.evidence.id,

@@ -1,0 +1,26 @@
+{
+  "id": "ret-episode-hits-not-fused",
+  "title": "Retrieval: episode hits are reported separately, not fused into RRF",
+  "kind": "adversarial",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "shortlisted",
+    "episodes": [
+      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.episodeHits.length", "op": "eq", "value": 1 },
+    { "path": "retrieval.fusedPaths.length", "op": "eq", "value": 1 },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "Episode full-text hits are inspection data; only statement candidates enter RRF.",
+  "slice": 6
+}

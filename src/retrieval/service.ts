@@ -23,6 +23,10 @@ export interface RetrievalResult {
   unavailable: string[];
   /** Candidate ids rejected by the temporal/lifecycle gate, for diagnostics. */
   excluded: string[];
+  /** Statement/episode full-text hits kept separate: episodes do NOT enter RRF. */
+  episodeHits: string[];
+  /** Legs that actually contributed candidates to fusion. */
+  fusedPaths: string[];
 }
 
 const unique = (values: string[]) => [...new Set(values)].sort();
@@ -41,15 +45,39 @@ export class RetrievalService<TX extends object> {
     const hitsByPath: Record<string, RankedHit[]> = {};
     const unavailable: string[] = [];
 
-    // Graph leg: relationship-based entity ownership (never s.subjectId).
-    const graphIds = unique(
-      (await Promise.all(
-        (query.entities ?? []).map((id) => this.deps.resolution.statementIdsForEntity(id, poolSize)),
-      )).flat(),
-    ).slice(0, poolSize);
-    hitsByPath.graph = graphIds.map((id, index) => ({
-      id, rank: index + 1, score: 1 / (index + 1), path: "graph",
-    }));
+    // Graph leg: relationship-based ownership (never s.subjectId). Candidates
+    // are ranked by graph distance (hop 1 before hop 2), not by lexicographic
+    // id order. Equal-hop candidates are a neutral tie broken deterministically
+    // by id in fuseRankings. Both hops and branch size are bounded here.
+    const maxHops = Math.min(Math.max(query.hops ?? 1, 1), 2);
+    const maxBranch = 64;
+    const maxVisited = 200;
+    const graphRank = new Map<string, number>();
+    const visited = new Set<string>();
+    let frontier = unique(query.entities ?? []).slice(0, maxBranch);
+    for (let hop = 1; hop <= maxHops && frontier.length > 0; hop++) {
+      const next = new Set<string>();
+      for (const entityId of frontier) {
+        if (visited.has(entityId) || visited.size >= maxVisited) continue;
+        visited.add(entityId);
+        const statementIds = await this.deps.resolution.statementIdsForEntity(entityId, poolSize);
+        for (const id of statementIds) {
+          const prior = graphRank.get(id);
+          if (prior === undefined || hop < prior) graphRank.set(id, hop);
+        }
+        if (hop < maxHops && visited.size < maxVisited) {
+          for (const linked of await this.deps.resolution.entityIdsForStatements(statementIds, maxBranch)) {
+            next.add(linked);
+          }
+        }
+      }
+      frontier = unique([...next]).slice(0, maxBranch);
+    }
+    const graphIds = unique([...graphRank.keys()]).slice(0, poolSize);
+    hitsByPath.graph = graphIds.map((id) => {
+      const rank = graphRank.get(id)!;
+      return { id, rank, score: 1 / rank, path: "graph" };
+    });
 
     // Full-text leg: explicit index query, bounded pool, stable ranks.
     const fullTextHits = await this.deps.fullText.searchStatements(query.text, poolSize);
@@ -87,6 +115,16 @@ export class RetrievalService<TX extends object> {
         asOfTx: query.asOfTx,
       });
     const admitted = new Map<string, Statement>(admissible.map((s) => [s.id, s]));
+    // `predicates` is a real filter on the same admitted rows — no second query
+    // and no duplicated temporal logic.
+    const predicateFilter = query.predicates && query.predicates.length > 0
+      ? new Set(query.predicates)
+      : null;
+    if (predicateFilter) {
+      for (const [id, statement] of admitted) {
+        if (!predicateFilter.has(statement.predicate)) admitted.delete(id);
+      }
+    }
     const excluded = allIds.filter((id) => !admitted.has(id));
     const gated: Record<string, RankedHit[]> = {};
     for (const [path, hits] of Object.entries(hitsByPath)) {
@@ -95,7 +133,10 @@ export class RetrievalService<TX extends object> {
 
     const fused = fuseRankings(gated, { k: this.deps.k, limit });
     const statements = fused.map((hit) => admitted.get(hit.id)!).filter((s): s is Statement => Boolean(s));
-    const episodes = (await this.deps.episodes.search(query.text)).slice(0, limit);
+    // Episode hits are returned for inspection but are NOT fused into RRF;
+    // only statement candidates participate in fusion.
+    const episodeHits = await this.deps.episodes.search(query.text);
+    const episodes = episodeHits.slice(0, limit);
     const allEntities = await this.deps.resolution.entities();
     const wantedEntities = new Set(query.entities ?? []);
     const entities = (wantedEntities.size === 0 ? allEntities : allEntities.filter((e) => wantedEntities.has(e.id)))
@@ -106,6 +147,8 @@ export class RetrievalService<TX extends object> {
       query.asOfValid?.toISOString() ?? null,
       query.asOfTx?.toISOString() ?? null,
       query.entities ?? [],
+      query.predicates ?? [],
+      maxHops,
       query.consistency ?? "default",
       limit,
     ]));
@@ -145,6 +188,8 @@ export class RetrievalService<TX extends object> {
       },
       unavailable,
       excluded,
+      episodeHits: episodeHits.map((e) => e.id),
+      fusedPaths: Object.keys(gated).filter((path) => gated[path]!.length > 0),
     };
   }
 }
