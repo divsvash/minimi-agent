@@ -78,6 +78,7 @@ test("graph leg uses relationship-based entity ownership", async () => {
   await seed();
   const resolution = new Neo4jResolutionStore(ctx.driver);
   assert.deepEqual(await resolution.statementIdsForEntity("ent:hubspot"), ["st-1"]);
+  assert.deepEqual(await resolution.statementIdsForEntity("ent:hubspot", 1), ["st-1"]);
 });
 
 test("retrieval fuses graph and full-text and reports vector as unavailable", async () => {

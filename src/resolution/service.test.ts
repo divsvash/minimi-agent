@@ -90,6 +90,15 @@ test("merge rejects self-links, cycles, unowned aliases and conflicting retries"
   assert.equal((await store.mergeEdges()).length, 1, "the rejected merge added no edge");
 });
 
+test("statementIdsForEntity is deterministic and respects a bounded limit", async () => {
+  const statements = emptyStore();
+  const store = new InMemoryResolutionStore(statements, fixedClock(new Date(AT)));
+  store.seedLinks("ent:source", ["stmt:c", "stmt:a", "stmt:b"], []);
+  assert.deepEqual(await store.statementIdsForEntity("ent:source"), ["stmt:a", "stmt:b", "stmt:c"]);
+  assert.deepEqual(await store.statementIdsForEntity("ent:source", 2), ["stmt:a", "stmt:b"]);
+  assert.deepEqual(await store.statementIdsForEntity("ent:source", 0), []);
+});
+
 test("split reassigns only the listed items and transfers only listed aliases", async () => {
   const { store, service } = setup();
   await store.putEntity({}, entity({ aliases: ["HSM", "HubSpot CRM"] }));

@@ -147,7 +147,8 @@ export interface ResolutionStore<TX extends object = object> {
   entities(): Promise<Entity[]>;
   entityById(id: string): Promise<Entity | null>;
   /** Statements whose effective subject/object is this entity (split-aware). */
-  statementIdsForEntity(entityId: string): Promise<string[]>;
+  /** Deterministic (id-ordered) statement ids; `limit` is enforced in the database when supplied. */
+  statementIdsForEntity(entityId: string, limit?: number): Promise<string[]>;
   evidenceIdsForStatements(statementIds: string[]): Promise<string[]>;
   mergeEdges(): Promise<{ from: string; to: string }[]>;
   mergeEvent(id: string): Promise<MergeEvent | null>;

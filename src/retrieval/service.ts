@@ -43,7 +43,9 @@ export class RetrievalService<TX extends object> {
 
     // Graph leg: relationship-based entity ownership (never s.subjectId).
     const graphIds = unique(
-      (await Promise.all((query.entities ?? []).map((id) => this.deps.resolution.statementIdsForEntity(id)))).flat(),
+      (await Promise.all(
+        (query.entities ?? []).map((id) => this.deps.resolution.statementIdsForEntity(id, poolSize)),
+      )).flat(),
     ).slice(0, poolSize);
     hitsByPath.graph = graphIds.map((id, index) => ({
       id, rank: index + 1, score: 1 / (index + 1), path: "graph",

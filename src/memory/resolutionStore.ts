@@ -32,11 +32,13 @@ export class Neo4jResolutionStore implements ResolutionStore<ManagedTransaction>
     return rows[0] ? toEntity(rows[0]) : null;
   }
 
-  async statementIdsForEntity(entityId: string): Promise<string[]> {
+  async statementIdsForEntity(entityId: string, limit?: number): Promise<string[]> {
+    if (limit !== undefined && limit <= 0) return [];
+    const bounded = limit !== undefined;
     return this.read<string>(
       `MATCH (s:Statement)-[:SUBJECT|OBJECT]->(e:Entity {id: $id})
-       RETURN s.id AS id ORDER BY id`,
-      { id: entityId },
+       RETURN s.id AS id ORDER BY id${bounded ? " LIMIT toInteger($limit)" : ""}`,
+      bounded ? { id: entityId, limit } : { id: entityId },
     );
   }
 

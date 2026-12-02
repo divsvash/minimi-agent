@@ -98,7 +98,8 @@ export class InMemoryResolutionStore implements ResolutionStore<object>, Snapsho
     };
   }
 
-  async statementIdsForEntity(entityId: string): Promise<string[]> {
+  async statementIdsForEntity(entityId: string, limit?: number): Promise<string[]> {
+    if (limit !== undefined && limit <= 0) return [];
     const fromStatements = this.statements.allStatements()
       .filter((s) => {
         const effective = this.effective(s.id)!;
@@ -109,7 +110,8 @@ export class InMemoryResolutionStore implements ResolutionStore<object>, Snapsho
       .filter(([, links]) => links.statementIds.length > 0)
       .filter(([id]) => id === entityId)
       .flatMap(([, links]) => links.statementIds);
-    return [...new Set([...fromStatements, ...seeded])].sort();
+    const ordered = [...new Set([...fromStatements, ...seeded])].sort();
+    return limit === undefined ? ordered : ordered.slice(0, limit);
   }
 
   async evidenceIdsForStatements(statementIds: string[]): Promise<string[]> {
