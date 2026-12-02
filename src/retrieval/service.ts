@@ -73,7 +73,13 @@ export class RetrievalService<TX extends object> {
       }
       frontier = unique([...next]).slice(0, maxBranch);
     }
-    const graphIds = unique([...graphRank.keys()]).slice(0, poolSize);
+    // Truncate by the same ordering used for ranking: nearest hop first, then
+    // a deterministic id tie-break. Lexicographic id order alone could drop a
+    // hop-1 candidate in favour of a hop-2 one.
+    const graphIds = [...graphRank.entries()]
+      .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+      .slice(0, poolSize)
+      .map(([id]) => id);
     hitsByPath.graph = graphIds.map((id) => {
       const rank = graphRank.get(id)!;
       return { id, rank, score: 1 / rank, path: "graph" };

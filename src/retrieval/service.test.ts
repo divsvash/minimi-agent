@@ -146,6 +146,45 @@ test("hop expansion follows SUBJECT/OBJECT edges with hop-distance ranks", async
   assert.equal(ranks["st-2"], 2);
 });
 
+test("graph truncation preserves nearest-hop candidates before id ties", async () => {
+  const { statements, service } = setup();
+  const linked = (id: string, predicate: string, subjectId: string, objectId: string): StatementWrite => ({
+    statement: {
+      id, subjectId, predicate, objectKind: "entity", objectId,
+      polarity: "positive", modality: "asserted", assertedBy: "user",
+      epistemicStatus: "user_asserted", confidence: 0.8,
+      validFrom: "2026-11-03T00:00:00.000Z", validTo: null, timePrecision: "day", validity: "open_ended",
+      recordedAt: "2026-11-03T10:00:00.000Z",
+    },
+    evidence: [{
+      id: `ev:${id}`, kind: "episode_span", episodeId: episode.id,
+      messageExternalId: episode.externalId, spanStart: 0, spanEnd: TEXT.length, quote: TEXT,
+    }],
+    entities: [
+      {
+        id: subjectId, type: "product", canonicalName: "Entity", aliases: [],
+        status: "active", createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+      },
+      {
+        id: objectId, type: "product", canonicalName: "Entity", aliases: [],
+        status: "active", createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+      },
+    ],
+  });
+  // "st-z" is hop 1; "st-a" is hop 2 but sorts first lexicographically.
+  await statements.insert({}, linked("st-z", "shortlisted", "ent:hubspot", "ent:attio"));
+  await statements.insert({}, linked("st-a", "selected", "ent:attio", "ent:other"));
+
+  const result = await service.retrieve({
+    text: "anything", entities: ["ent:hubspot"], hops: 2, poolSize: 1,
+  });
+  assert.deepEqual(
+    result.bundle.statements.map((s) => s.id),
+    ["st-z"],
+    "nearest hop survives truncation before the id tie-break",
+  );
+});
+
 test("episode hits are reported separately and never fused into RRF", async () => {
   const { statements, service } = setup();
   await statements.insert({}, write("st-1", "shortlisted"));
