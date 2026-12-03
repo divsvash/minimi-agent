@@ -1,16 +1,25 @@
 {
   "id": "adv-dimension-mismatch-never-differenced",
-  "title": "Monthly vs annual billing ? comparison refused, never differenced",
+  "title": "A monthly vs annual pricing comparison is never differenced",
   "kind": "adversarial",
   "question": "Did Acme CRM pricing go up before the baseline renewal?",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "dimensions": { "plan": "team", "billingPeriod": "annual", "currency": "USD" },
+    "baseline": { "value": 4900, "dimensions": { "plan": "team", "billingPeriod": "monthly", "currency": "USD" }, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
   "expect": [
     { "path": "comparison.verdict", "op": "eq", "value": "dimension_mismatch" },
     { "path": "comparison.mismatchedKeys", "op": "includes", "value": "billingPeriod" },
     { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true, "description": "incomparable dimensions can never license an unchanged verdict" },
     { "path": "verdict", "op": "neq", "value": "changed", "description": "incomparable dimensions can never license a change verdict" }
   ],
-  "metrics": ["false_unchanged"],
+  "metrics": ["false_no_change"],
   "noChangeTrap": true,
-  "rationale": "?6.3: monthly vs annual pricing is the canonical dimension trap; values are shown side-by-side with mismatchedKeys, never differenced, and ComparisonOutcome never licenses a verdict.",
+  "rationale": "The comparison engine refuses the comparison and the verdict engine can only abstain.",
   "slice": 7
 }

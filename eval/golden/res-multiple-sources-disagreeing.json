@@ -1,0 +1,23 @@
+{
+  "id": "res-multiple-sources-disagreeing",
+  "title": "Research: disagreeing sources are preserved without a winner",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "other.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing", "https://second.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true },
+    { "path": "sources.length", "op": "eq", "value": 2 },
+    { "path": "reason", "op": "eq", "value": "conflicting_unresolved" }
+  ],
+  "metrics": ["false_no_change"],
+  "noChangeTrap": true,
+  "rationale": "Independent disagreeing lineages are shown side by side; no averaging or newest-wins rule.",
+  "slice": 7
+}

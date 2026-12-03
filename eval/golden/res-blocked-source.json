@@ -1,0 +1,22 @@
+{
+  "id": "res-blocked-source",
+  "title": "Research: a blocked source is distinct from a timeout",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"] },
+    "fetch": { "outcome": "blocked" }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "attempts.0.outcome", "op": "eq", "value": "blocked" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Blocked/login-wall and timeout are different attempt outcomes with the same honest abstention.",
+  "slice": 7
+}

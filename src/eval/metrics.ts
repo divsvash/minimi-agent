@@ -75,6 +75,10 @@ export interface EvalMetrics {
   unsupportedClaimRate: number | null;
   entityGrounding: number | null;
   pathContribution: number | null;
+  /** Fraction of executed cases tagged verdict_accuracy that pass. */
+  verdictAccuracy: number | null;
+  /** Cases tagged false_no_change with a failed safety assertion (target 0). */
+  falseNoChangeViolations: number;
   /** Executed (non-pending) cases' latency distribution. */
   latencyMs: LatencyStats;
   /** Sum of recorded provider costs. See CostSummary.basis before treating this as measured. */
@@ -115,6 +119,10 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     unsupportedClaimRate: passRate(results, "unsupported_claim_rate"),
     entityGrounding: passRate(results, "entity_grounding"),
     pathContribution: passRate(results, "path_contribution"),
+    verdictAccuracy: passRate(results, "verdict_accuracy"),
+    falseNoChangeViolations: executed.filter(
+      (r) => r.metrics.includes("false_no_change") && r.assertions.some(failedSafetyAssertion),
+    ).length,
     latencyMs: {
       p50: pctl(latencies, 50),
       p95: pctl(latencies, 95),

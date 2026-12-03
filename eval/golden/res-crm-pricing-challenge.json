@@ -1,0 +1,24 @@
+{
+  "id": "res-crm-pricing-challenge",
+  "title": "Challenge: current CRM pricing is compared against the remembered baseline",
+  "kind": "scenario",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Attio" },
+    "attribute": "pricing.amount",
+    "dimensions": { "plan": "team", "billingPeriod": "monthly", "currency": "USD" },
+    "baseline": { "value": 4900, "dimensions": { "plan": "team", "billingPeriod": "monthly", "currency": "USD" }, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-03T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-18T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "changed" },
+    { "path": "report.baseline.value", "op": "exists" },
+    { "path": "report.current.value", "op": "exists" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "A remembered shortlist price can be checked against a fresh authoritative source with explicit dimensions.",
+  "slice": 7
+}

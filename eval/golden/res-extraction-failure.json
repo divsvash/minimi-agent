@@ -1,0 +1,23 @@
+{
+  "id": "res-extraction-failure",
+  "title": "Research: a parse/extraction failure produces no fabricated observation",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "fetch": { "outcome": "parse_error" }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "attribute_not_extracted" },
+    { "path": "counts.observations", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "A fetched page that cannot be parsed yields a capture and no observation.",
+  "slice": 7
+}

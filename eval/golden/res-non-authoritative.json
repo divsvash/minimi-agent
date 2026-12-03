@@ -1,0 +1,22 @@
+{
+  "id": "res-non-authoritative",
+  "title": "Research: a non-authoritative source cannot establish a verdict",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "authority": false, "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "source_not_authoritative" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Authority is explicit configuration; a fetched page alone is not authoritative.",
+  "slice": 7
+}

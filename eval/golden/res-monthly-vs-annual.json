@@ -1,0 +1,25 @@
+{
+  "id": "res-monthly-vs-annual",
+  "title": "Research: monthly vs annual pricing is never differenced",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "dimensions": { "plan": "team", "billingPeriod": "annual", "currency": "USD" },
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "comparison.verdict", "op": "eq", "value": "dimension_mismatch" },
+    { "path": "comparison.mismatchedKeys", "op": "includes", "value": "billingPeriod" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true }
+  ],
+  "metrics": ["false_no_change"],
+  "noChangeTrap": true,
+  "rationale": "Incomparable dimensions are shown side by side and can never license an unchanged verdict.",
+  "slice": 7
+}

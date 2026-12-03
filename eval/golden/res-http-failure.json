@@ -1,0 +1,23 @@
+{
+  "id": "res-http-failure",
+  "title": "Research: an HTTP failure is recorded honestly",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"] },
+    "fetch": { "outcome": "http_error", "status": 500 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "reason", "op": "eq", "value": "no_successful_attempt" },
+    { "path": "attempts.0.outcome", "op": "eq", "value": "http_error" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "An inaccessible source is not proof that nothing changed.",
+  "slice": 7
+}

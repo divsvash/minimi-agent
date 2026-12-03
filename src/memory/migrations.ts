@@ -59,4 +59,15 @@ export const MIGRATIONS: { id: string; cypher: string[] }[] = [
       "CREATE FULLTEXT INDEX statement_text IF NOT EXISTS FOR (s:Statement) ON EACH [s.predicate, s.predicateQualifierJson, s.objectValue]",
     ],
   },
+  {
+    id: "0007_research_observations",
+    cypher: [
+      "CREATE CONSTRAINT observation_id IF NOT EXISTS FOR (o:Observation) REQUIRE o.id IS UNIQUE",
+      "CREATE CONSTRAINT observation_obskey IF NOT EXISTS FOR (o:Observation) REQUIRE o.obsKey IS UNIQUE",
+      "CREATE CONSTRAINT capture_id IF NOT EXISTS FOR (c:Capture) REQUIRE c.id IS UNIQUE",
+      "CREATE CONSTRAINT research_run_id IF NOT EXISTS FOR (r:ResearchRun) REQUIRE r.id IS UNIQUE",
+      "CREATE INDEX observation_attribute IF NOT EXISTS FOR (o:Observation) ON (o.attribute)",
+      "CREATE INDEX capture_job IF NOT EXISTS FOR (c:Capture) ON (c.jobId)",
+    ],
+  },
 ];

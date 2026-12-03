@@ -1,0 +1,21 @@
+{
+  "id": "res-no-relevant-source",
+  "title": "Research: successful fetch with no relevant source is honest",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": [], "relevant": false }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "no_relevant_source" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Absence of relevant results never proves absence of change.",
+  "slice": 7
+}

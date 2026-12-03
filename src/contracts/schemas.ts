@@ -147,13 +147,58 @@ export const StatementSchema = z
 export type Statement = z.infer<typeof StatementSchema>;
 export type Modality = z.infer<typeof ModalitySchema>;
 
+export const NormalizedScalarSchema = z.union([z.string(), z.number(), z.boolean()]);
+
+/** Typed structured values for domains a scalar cannot represent faithfully. */
+export const NormalizedStructuredValueSchema = z.discriminatedUnion("kind", [
+  z.object({
+    kind: z.literal("pricing.amount"),
+    amountMinor: z.number().int(),
+    currency: z.string().min(3),
+    billingPeriod: z.string().min(1),
+    plan: z.string().min(1),
+    edition: z.string().optional(),
+    region: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("software.version"),
+    version: z.string().min(1),
+    releasedAt: nullableIso,
+    edition: z.string().optional(),
+    features: z.array(z.string()).default([]),
+  }),
+  z.object({
+    kind: z.literal("hosting.cost"),
+    amountMinor: z.number().int(),
+    currency: z.string().min(3),
+    billingUnit: z.string().min(1),
+    provider: z.string().min(1),
+    plan: z.string().min(1),
+    cpu: z.string().optional(),
+    ramGb: z.number().optional(),
+    storageGb: z.number().optional(),
+    region: z.string().optional(),
+  }),
+  z.object({
+    kind: z.literal("feature.availability"),
+    feature: z.string().min(1),
+    plan: z.string().min(1),
+    available: z.boolean(),
+    qualifications: z.array(z.string()).default([]),
+  }),
+]);
+export const ObservationValueSchema = z.union([NormalizedScalarSchema, NormalizedStructuredValueSchema]);
+export type NormalizedValue = z.infer<typeof ObservationValueSchema>;
+
 export const ObservationSchema = z.object({
   id: z.string().min(1),
   /** sha256 over canonical subject|attribute|dims|url|dates|value (obs-norm/1, §9). */
   obsKey: z.string().min(1),
+  /** Stable publisher/source identity (ADR-005), never inferred from a URL alone. */
+  sourceId: z.string().min(1),
   attribute: z.string().min(1),
   dimensions: z.record(z.string()),
-  value: z.union([z.string(), z.number(), z.boolean()]),
+  value: ObservationValueSchema,
   unit: z.string().optional(),
   /** Three distinct axes — never conflated (§3.5). */
   sourceEffectiveAt: nullableIso,
@@ -168,9 +213,22 @@ export const ObservationSchema = z.object({
   }),
   extractionMethod: ExtractionMethodSchema,
   extractionConfidence: z.number().min(0).max(1),
-  obsNormVersion: z.literal(1),
+  /** Versioned canon: new observations default to 1; old ones never migrate silently. */
+  obsNormVersion: z.number().int().positive().default(1),
 });
 export type Observation = z.infer<typeof ObservationSchema>;
+
+/** Provider- and LLM-independent comparison result. Never a verdict. */
+export const ComparisonOutcomeSchema = z.discriminatedUnion("verdict", [
+  z.object({ verdict: z.literal("comparable"), valueEqual: z.boolean() }),
+  z.object({ verdict: z.literal("dimension_mismatch"), mismatchedKeys: z.array(z.string()) }),
+  z.object({
+    verdict: z.literal("normalization_mismatch"),
+    normVersionA: z.number().int().positive(),
+    normVersionB: z.number().int().positive(),
+  }),
+]);
+export type ComparisonOutcome = z.infer<typeof ComparisonOutcomeSchema>;
 
 export const EvidenceSchema = z
   .object({
@@ -203,7 +261,11 @@ export const CaptureSchema = z
   .object({
     id: z.string().min(1),
     fetchedAt: isoDateTime,
+    /** Stable source identity, resolved by the documented lineage policy. */
+    sourceId: z.string().min(1),
+    /** Requested URL (canonicalized) and, after redirects, the final URL. */
     sourceUrl: z.string().url(),
+    finalUrl: z.string().url().optional(),
     outcome: CaptureOutcomeSchema,
     httpStatus: z.number().int().optional(),
     errorKind: z.string().optional(),

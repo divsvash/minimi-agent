@@ -1,0 +1,22 @@
+{
+  "id": "res-source-date-missing",
+  "title": "Research: missing source date cannot establish freshness",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": null },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "stale_source" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "No source-declared date means freshness cannot be established; fetch time is not a substitute.",
+  "slice": 7
+}

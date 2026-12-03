@@ -11,6 +11,7 @@ import type {
   Entity, EntityType, Episode, EpisodeRole, Evidence, Job, Observation, Statement,
   MergeEvent, SplitEvent, ResolutionOutcome, ResolutionDecision, ResolutionRequest,
   MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent, GroundedAnswer, ResolvedEvidence,
+  ComparisonOutcome, NormalizedValue, Capture,
 } from "./schemas.js";
 
 export interface EpisodeStore {
@@ -119,14 +120,28 @@ export interface LifecycleStore<TX extends object = object> {
   edges(): Promise<{ kind: string; from: string; to: string }[]>;
 }
 
-export interface ObservationStore {
+export interface ObservationStore<TX extends object = object> {
   latestFor(subjectId: string, attribute: string, dimensions?: Record<string, string>): Promise<Observation | null>;
+  byId(id: string): Promise<Observation | null>;
+  byObsKey(obsKey: string): Promise<Observation | null>;
   /** Full supersession chain for one (subject, attribute), oldest first. */
   history(subjectId: string, attribute: string): Promise<Observation[]>;
-  /** Insert a new observation; Supersession via SUPERSEDED_BY relationships, never mutation (ADR-005). */
-  insertObservation(observation: Observation, subjectId: string, supersededBy?: { previousId: string; detectedAt: Date; researchRunId: string; reason: string }): Promise<void>;
+  capturesFor(observationId: string): Promise<Capture[]>;
+  /** Fenced writes: observation identity dedupes; supersession is append-only (ADR-005). */
+  insertObservation(
+    tx: TX,
+    observation: Observation,
+    subjectId: string,
+    options?: {
+      supersededBy?: { previousId: string; detectedAt: Date; researchRunId: string; reason: string };
+      conflictsWith?: string[];
+      captureId?: string;
+    },
+  ): Promise<Observation>;
   /** One Capture per fetch attempt, always — including failures (§3.5). */
-  recordCapture(capture: import("./schemas.js").Capture, observedObservationId?: string): Promise<void>;
+  recordCapture(tx: TX, capture: Capture, observedObservationId?: string): Promise<void>;
+  /** Append a ResearchRun with its attempts and exactly one verdict to the fence. */
+  recordRun(tx: TX, outcome: ResearchOutcome): Promise<void>;
 }
 
 /** Kept as an alias: candidate ranking is explainable through recorded signals. */
@@ -261,9 +276,13 @@ export type ResearchAttempt = {
 };
 
 export type Verdict = "insufficient_evidence" | "changed" | "verified_unchanged" | "no_change_found";
-export type NoChangeReason =
+/** One reason vocabulary for BOTH insufficient_evidence and no_change_found. */
+export type ResearchReason =
+  | "no_baseline" | "entity_resolution_failed" | "no_successful_attempt"
+  | "normalization_mismatch"
   | "stale_source" | "source_not_authoritative" | "dimension_mismatch"
   | "attribute_not_extracted" | "no_relevant_source" | "conflicting_unresolved";
+export type NoChangeReason = ResearchReason;
 
 export interface ResearchRun {
   id: string;
@@ -279,10 +298,59 @@ export interface ResearchRun {
 export interface ResearchOutcome {
   run: ResearchRun;
   verdict: Verdict;
-  /** Mandatory when verdict === "no_change_found" (§6.4). */
-  reason?: NoChangeReason;
+  /** Mandatory for "no_change_found" and "insufficient_evidence" (§6.4, ADR-009). */
+  reason?: ResearchReason;
+  /** Provider-independent comparison result; present whenever a baseline exists. */
+  comparison?: ComparisonOutcome;
   baseline?: Observation | null;
   current?: Observation | null;
+}
+
+/** Bounded discovery. Providers return candidates; they never decide relevance truth. */
+export interface SearchProvider {
+  search(query: string, options: { limit: number; timeoutMs: number }): Promise<{
+    url: string;
+    title?: string;
+    snippet?: string;
+    publisher?: string;
+    publishedAt?: string | null;
+  }[]>;
+}
+
+export interface FetchResult {
+  url: string;
+  finalUrl: string;
+  status: number;
+  body: string;
+  contentType?: string;
+}
+
+/** Every attempt, including failures, is reported through a Capture by the service. */
+export interface FetchProvider {
+  get(url: string, options: {
+    timeoutMs: number;
+    maxBytes: number;
+    maxRedirects: number;
+    userAgent: string;
+  }): Promise<FetchResult>;
+}
+
+/** Structured, schema-validated extraction. Confidence is NOT a truth score. */
+export interface AttributeExtraction {
+  value: NormalizedValue;
+  rawValue: string | number | boolean | null;
+  confidence: number;
+  fieldHashes: Record<string, string>;
+  method: "api" | "selector" | "structured_llm" | "manual";
+}
+
+export interface AttributeExtractor {
+  extract(input: {
+    attribute: string;
+    text: string;
+    url: string;
+    dimensions: Record<string, string>;
+  }): Promise<AttributeExtraction>;
 }
 
 /** ResearchProvider ships data shapes only. Verdict-rule correctness

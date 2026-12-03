@@ -1,0 +1,22 @@
+{
+  "id": "res-missing-attribute",
+  "title": "Research: a relevant source without the requested attribute is honest",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "error": true }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "attribute_not_extracted" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "A relevant page that does not expose the attribute cannot establish a current value.",
+  "slice": 7
+}

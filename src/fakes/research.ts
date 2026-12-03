@@ -92,6 +92,9 @@ const FIXTURE_DIMENSIONS = { plan: "team", billingPeriod: "monthly", currency: "
 
 type FixtureValue = string | number | boolean;
 
+const scalarValue = (value: Observation["value"]): string | number | boolean | null =>
+  typeof value === "object" ? null : value;
+
 function fixtureObservation(opts: {
   id: string;
   value: FixtureValue;
@@ -101,6 +104,7 @@ function fixtureObservation(opts: {
   return {
     id: opts.id,
     obsKey: `obs:${opts.id}`,
+    sourceId: new URL(opts.sourceUrl).hostname,
     attribute: FIXTURE_ATTRIBUTE,
     dimensions: { ...FIXTURE_DIMENSIONS },
     value: opts.value,
@@ -147,8 +151,8 @@ export const researchFixtures = {
         current,
         attempts: [
           {
-            outcome: "ok", url: source, relevant: true, accessible: true,
-            attributeExtracted: true, dimsComparable: true, value: current.value,
+            outcome: "ok", url: source, sourceId: current.sourceId, relevant: true, accessible: true,
+            attributeExtracted: true, dimsComparable: true, value: scalarValue(current.value),
             sourceEffectiveAt: current.sourceEffectiveAt,
             authoritative: true, fresh: true,
           },
@@ -182,8 +186,8 @@ export const researchFixtures = {
         current,
         attempts: [
           {
-            outcome: "ok", url: source, relevant: true, accessible: true,
-            attributeExtracted: true, dimsComparable: true, value: current.value,
+            outcome: "ok", url: source, sourceId: current.sourceId, relevant: true, accessible: true,
+            attributeExtracted: true, dimsComparable: true, value: scalarValue(current.value),
             sourceEffectiveAt: current.sourceEffectiveAt,
             authoritative: true, fresh: true,
           },

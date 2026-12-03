@@ -1,0 +1,21 @@
+{
+  "id": "res-fetch-date-newer-than-effective",
+  "title": "Research: a fetch newer than the source date does not imply freshness by itself",
+  "kind": "scenario",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-10T00:00:00.000Z" },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "verified_unchanged" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Within the freshness window, the source-declared date (not the fetch date) is the basis.",
+  "slice": 7
+}

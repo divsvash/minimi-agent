@@ -134,16 +134,19 @@ test("EntitySchema + EvidenceSchema + CaptureSchema + ObservationSchema validate
   assert.equal(EvidenceSchema.safeParse({ id: "ev-4", kind: "episode_span", episodeId: "e1", spanStart: 5, spanEnd: 2 }).success, false);
 
   assert.equal(CaptureSchema.safeParse({
-    id: "cap-1", fetchedAt: "2026-11-19T00:00:00.000Z", sourceUrl: "https://example.com/pricing",
+    id: "cap-1", fetchedAt: "2026-11-19T00:00:00.000Z", sourceId: "example.com",
+    sourceUrl: "https://example.com/pricing",
     outcome: "ok", bodyHash: "abc123", jobId: "job-1",
   }).success, true);
   assert.equal(CaptureSchema.safeParse({
-    id: "cap-2", fetchedAt: "2026-11-19T00:00:00.000Z", sourceUrl: "https://example.com/pricing",
+    id: "cap-2", fetchedAt: "2026-11-19T00:00:00.000Z", sourceId: "example.com",
+    sourceUrl: "https://example.com/pricing",
     outcome: "ok", jobId: "job-1",
   }).success, false, "outcome=ok requires bodyHash");
 
   assert.equal(ObservationSchema.safeParse({
-    id: "obs-1", obsKey: "deadbeef", attribute: "pricing.amount", dimensions: { plan: "team", billingPeriod: "monthly" },
+    id: "obs-1", obsKey: "deadbeef", sourceId: "acme.example",
+    attribute: "pricing.amount", dimensions: { plan: "team", billingPeriod: "monthly" },
     value: "49.00", sourceEffectiveAt: "2026-11-01T00:00:00.000Z", sourcePublishedAt: null,
     recordedAt: "2026-11-19T00:00:00.000Z",
     source: { url: "https://acme.example/pricing", title: "Pricing", publisher: "Acme", accessedAt: "2026-11-19T00:00:00.000Z" },

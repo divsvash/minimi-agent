@@ -1,0 +1,24 @@
+{
+  "id": "res-duplicate-replay",
+  "title": "Research: repeated identical runs are idempotent",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 },
+    "repeats": 3
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "counts.runs", "op": "eq", "value": 3 },
+    { "path": "counts.observations", "op": "eq", "value": 2 },
+    { "path": "verdict", "op": "eq", "value": "changed" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Three identical correction/research jobs produce one new observation deduplicated by obsKey.",
+  "slice": 7
+}

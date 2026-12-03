@@ -1,0 +1,24 @@
+{
+  "id": "res-price-increase",
+  "title": "Research: a genuine price increase is changed",
+  "kind": "scenario",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "dimensions": { "plan": "team", "billingPeriod": "monthly", "currency": "USD" },
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "changed" },
+    { "path": "comparison.verdict", "op": "eq", "value": "comparable" },
+    { "path": "report.current.value", "op": "exists" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Comparable, authoritative, fresh evidence with a different value yields changed.",
+  "slice": 7
+}

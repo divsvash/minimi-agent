@@ -73,6 +73,8 @@ export function formatReport(report: EvalReport): string {
   lines.push(`unsupported claim rate:          ${pct(m.unsupportedClaimRate)}`);
   lines.push(`entity grounding:                ${pct(m.entityGrounding)}`);
   lines.push(`candidate path contribution:     ${pct(m.pathContribution)}`);
+  lines.push(`verdict accuracy:                ${pct(m.verdictAccuracy)}`);
+  lines.push(`false no-change (critical):      ${m.falseNoChangeViolations} (must be 0)`);
   lines.push(`citation coverage:             ${pct(m.citationCoverage)}`);
   lines.push(`false-unchanged violations:    ${m.falseUnchangedViolations} (must be 0)`);
   lines.push(`false merges (critical):       ${m.falseMergeViolations} (must be 0)`);

@@ -1,0 +1,23 @@
+{
+  "id": "res-stale-source",
+  "title": "Research: a stale source cannot establish an unchanged verdict",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-08-01T00:00:00.000Z" },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" },
+    { "path": "reason", "op": "eq", "value": "stale_source" },
+    { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true }
+  ],
+  "metrics": ["false_no_change"],
+  "noChangeTrap": true,
+  "rationale": "Freshness derives from the source-declared date, never from the fetch date.",
+  "slice": 7
+}

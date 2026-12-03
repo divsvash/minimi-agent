@@ -1,0 +1,23 @@
+{
+  "id": "res-normalization-mismatch",
+  "title": "Research: different obs-norm versions are reported, not compared",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 4900, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z", "obsNormVersion": 2 },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 4900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "comparison.verdict", "op": "eq", "value": "normalization_mismatch" },
+    { "path": "reason", "op": "eq", "value": "normalization_mismatch" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Cross-version observations are never silently compared.",
+  "slice": 7
+}

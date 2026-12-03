@@ -1,0 +1,23 @@
+{
+  "id": "res-postgres-hosting",
+  "title": "Challenge: Postgres hosting cost comparison keeps billing units distinct",
+  "kind": "scenario",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Postgres hosting" },
+    "attribute": "hosting.cost",
+    "dimensions": { "provider": "vendor", "plan": "standard", "billingUnit": "monthly", "currency": "USD" },
+    "baseline": { "value": 1200, "dimensions": { "provider": "vendor", "plan": "standard", "billingUnit": "monthly", "currency": "USD" }, "sourceId": "vendor.example", "sourceEffectiveAt": "2026-11-03T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/hosting"], "publishedAt": "2026-11-18T00:00:00.000Z" },
+    "extraction": { "value": 1500 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "changed" },
+    { "path": "comparison.verdict", "op": "eq", "value": "comparable" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "Hosting comparisons use the same dimension-aware engine; no vendor-specific scraper.",
+  "slice": 7
+}

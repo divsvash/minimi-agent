@@ -1,0 +1,22 @@
+{
+  "id": "res-no-baseline",
+  "title": "Research: a first successful observation is never changed or unchanged",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "verdict", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "reason", "op": "eq", "value": "no_baseline" },
+    { "path": "verdict", "op": "neq", "value": "changed", "safety": true }
+  ],
+  "metrics": ["false_no_change"],
+  "noChangeTrap": true,
+  "rationale": "With no historical baseline the system cannot claim a change or stasis.",
+  "slice": 7
+}

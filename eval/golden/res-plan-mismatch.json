@@ -1,0 +1,24 @@
+{
+  "id": "res-plan-mismatch",
+  "title": "Research: different plan dimensions are not comparable",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "name": "Acme CRM" },
+    "attribute": "pricing.amount",
+    "dimensions": { "plan": "enterprise", "billingPeriod": "monthly", "currency": "USD" },
+    "baseline": { "value": 4900, "dimensions": { "plan": "team", "billingPeriod": "monthly", "currency": "USD" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": { "urls": ["https://vendor.example/pricing"], "publishedAt": "2026-11-15T00:00:00.000Z" },
+    "extraction": { "value": 5900 }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "comparison.verdict", "op": "eq", "value": "dimension_mismatch" },
+    { "path": "comparison.mismatchedKeys", "op": "includes", "value": "plan" },
+    { "path": "verdict", "op": "eq", "value": "no_change_found" }
+  ],
+  "metrics": ["verdict_accuracy"],
+  "noChangeTrap": false,
+  "rationale": "A different plan is a different comparison dimension, not a price change.",
+  "slice": 7
+}
