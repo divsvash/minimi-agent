@@ -95,6 +95,18 @@ test("failed fetch records a capture but no observation", async () => {
   assert.equal((await observations.history("ent:acme", "pricing.amount")).length, 0);
 });
 
+test("observeUncommitted is explicit: outcome is not persisted", async () => {
+  const { observations, service } = setup();
+  const outcome = await service.observeUncommitted({
+    entity: request.entity,
+    attribute: request.attribute,
+    dimensions: request.dimensions,
+    baseline,
+  });
+  assert.equal(outcome.persisted, false);
+  assert.equal((await observations.history("ent:acme", "pricing.amount")).length, 0);
+});
+
 test("a lost fence commits no research output", async () => {
   const { observations, service } = setup();
   const ledger = new InMemoryJobLedger();

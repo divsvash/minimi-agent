@@ -2,7 +2,7 @@ import { ids } from "../core/ids.js";
 import { systemClock, type Clock } from "../core/clock.js";
 import type {
   AttributeExtractor, FetchProvider, ObservationStore, ResearchAttempt,
-  ResearchOutcome, ResearchProvider, SearchProvider,
+  ResearchOutcome, SearchProvider,
 } from "../contracts/ports.js";
 import type { Capture, Observation } from "../contracts/schemas.js";
 import type { ResearchConfig } from "./config.js";
@@ -29,7 +29,7 @@ export interface PreparedResearch<TX extends object> {
 }
 
 /** Orchestrates providers OUTSIDE the fence; all durable writes are in commit(tx). */
-export class ResearchService<TX extends object> implements ResearchProvider {
+export class ResearchService<TX extends object> {
   private readonly clock: Clock;
 
   constructor(private readonly deps: ResearchDeps<TX>) {
@@ -198,6 +198,7 @@ export class ResearchService<TX extends object> implements ResearchProvider {
     };
     const outcome: ResearchOutcome = {
       run,
+      persisted: false,
       verdict: decision.verdict,
       ...(decision.reason ? { reason: decision.reason } : {}),
       ...(decision.comparison ? { comparison: decision.comparison } : {}),
@@ -226,12 +227,17 @@ export class ResearchService<TX extends object> implements ResearchProvider {
           await this.deps.observations.recordCapture(tx, capture, observationId);
         }
         await this.deps.observations.recordRun(tx, outcome);
+        outcome.persisted = true;
       },
     };
   }
 
-  /** ResearchProvider compatibility: callers without a fence get a no-op commit. */
-  async observe(request: {
+  /**
+   * EXPLICITLY UNCOMMITTED provider-style observation. No Capture, Observation
+   * or ResearchRun is persisted; the returned outcome carries persisted:false.
+   * Production callers must use ResearchJobHandler / commit(tx) instead.
+   */
+  async observeUncommitted(request: {
     entity: { id?: string; name: string; type?: string };
     attribute: string;
     dimensions?: Record<string, string>;
@@ -239,7 +245,7 @@ export class ResearchService<TX extends object> implements ResearchProvider {
   }): Promise<ResearchOutcome> {
     const prepared = await this.prepare({
       ...request,
-      jobId: `job:${ids.sha256([request.entity.name, request.attribute].join("|"))}`,
+      jobId: `uncommitted:${ids.sha256([request.entity.name, request.attribute].join("|"))}`,
     });
     return prepared.outcome;
   }

@@ -300,6 +300,8 @@ export interface ResearchOutcome {
   verdict: Verdict;
   /** Mandatory for "no_change_found" and "insufficient_evidence" (§6.4, ADR-009). */
   reason?: ResearchReason;
+  /** False until a fenced job commit has actually persisted the outputs. */
+  persisted?: boolean;
   /** Provider-independent comparison result; present whenever a baseline exists. */
   comparison?: ComparisonOutcome;
   baseline?: Observation | null;

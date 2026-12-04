@@ -3,6 +3,7 @@ import { z } from "zod";
 import { buildIngestion } from "../ingestion/ingestMessage.js";
 import { dayRangeUtc } from "../core/time.js";
 import { noopTelemetry, MemoryTelemetry } from "../core/telemetry.js";
+import type { ResearchRuntime } from "../research/runtime.js";
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 
 /** Express 4 does not forward rejected async handlers to error middleware — wrap them. */
@@ -21,9 +22,24 @@ const IngestSchema = z.object({
   source: z.enum(["chat", "api", "import"]).default("chat"),
 });
 
+/** Controlled research enqueue: no client-supplied URLs or crawling targets. */
+const ResearchRequestSchema = z.object({
+  entity: z.object({
+    id: z.string().min(1).max(200).optional(),
+    name: z.string().min(1).max(200),
+    type: z.enum(["person", "org", "product", "concept", "place", "event", "team"]).optional(),
+  }),
+  attribute: z.enum(["pricing.amount", "software.version", "hosting.cost", "feature.availability"]),
+  dimensions: z.record(z.string().min(1).max(100)).refine(
+    (d) => Object.keys(d).length <= 12, "too many dimensions",
+  ).default({}),
+});
+
 export interface AppDeps {
   driver: import("neo4j-driver").Driver; // ONE shared driver — created in index.ts, closed on shutdown
   telemetry?: MemoryTelemetry;
+  /** Optional research runtime. Without it (or without a search key) enqueue is refused. */
+  research?: ResearchRuntime;
 }
 
 export function createApp(deps: AppDeps) {
@@ -80,6 +96,31 @@ export function createApp(deps: AppDeps) {
     }
     const items = await episodes.search(q);
     res.json({ query: q, episodes: items });
+  }));
+
+  /** Read-only research capability status — never claims real-provider quality. */
+  app.get("/research/status", (_req, res) => {
+    const research = deps.research;
+    res.json({
+      configured: research?.configured ?? false,
+      policyVersion: research?.policyVersion ?? null,
+      note: research?.configured
+        ? "discovery configured; provider quality not measured"
+        : "research disabled: set BRAVE_SEARCH_API_KEY to enable discovery",
+    });
+  });
+
+  /** Enqueue a bounded, fenced research job for a remembered entity/attribute. */
+  app.post("/research", ah(async (req, res) => {
+    const research = deps.research;
+    if (!research) return res.status(503).json({ error: "research runtime not configured" });
+    if (!research.configured) {
+      return res.status(503).json({ error: "search provider unavailable", reason: "BRAVE_SEARCH_API_KEY missing" });
+    }
+    const parsed = ResearchRequestSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const result = await research.enqueue(parsed.data);
+    res.status(202).json(result);
   }));
 
   /** Dead-letter visibility + manual re-drive (ADR-010). */
