@@ -1,0 +1,28 @@
+{
+  "id": "res-invalid-tool-rejected",
+  "title": "An invented planner tool never enters the plan",
+  "kind": "adversarial",
+  "question": "What do I prefer about deploys?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "What do I prefer about deploys?",
+    "plannerResponses": ["{\"class\":\"Q3\",\"entities\":[\"ent:terraform\"],\"predicates\":[\"pricing.amount\"],\"hops\":9,\"needsVerification\":true,\"steps\":[{\"id\":\"step-x\",\"op\":\"arbitrary_tool\",\"dependsOn\":[],\"input\":{}}]}"],
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I prefer Terraform for deploys.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I prefer Terraform for deploys.", "predicate": "prefer", "objectValue": "Terraform", "modality": "preferred" }
+    ],
+    "synthesisClaims": []
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "invalidOperations.length", "op": "eq", "value": 0 },
+    { "path": "planOperations.length", "op": "lte", "value": 8 },
+    { "path": "planOperations", "op": "includes", "value": "research" }
+  ],
+  "metrics": ["plan_validity"],
+  "noChangeTrap": false,
+  "rationale": "Model-generated steps are discarded; only the closed operation set derived from the validated class is executed. Hops are clamped.",
+  "slice": 8
+}

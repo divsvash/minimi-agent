@@ -1,0 +1,27 @@
+{
+  "id": "res-evidence-continuity",
+  "title": "Evidence survives every plan step into the final answer",
+  "kind": "scenario",
+  "question": "Which CRM did we shortlist?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Which CRM did we shortlist?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+    ],
+    "synthesisClaims": [{ "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] }]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "claims.length", "op": "eq", "value": 1 },
+    { "path": "evidenceRefs", "op": "includes", "value": "st-1" },
+    { "path": "answer.citations.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["evidence_continuity", "citation_coverage"],
+  "noChangeTrap": false,
+  "rationale": "The statement id and its exact evidence span flow through recall, synthesis and the final flattened answer.",
+  "slice": 8
+}

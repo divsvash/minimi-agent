@@ -4,14 +4,35 @@
   "scenario": "A",
   "kind": "scenario",
   "question": "Which CRMs did I shortlist for a 20-person sales team?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Which CRMs did I shortlist for a 20-person sales team?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" },
+      { "id": "st-2", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "Attio", "modality": "shortlisted" },
+      { "id": "st-3", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "PagerDuty", "modality": "shortlisted" },
+      { "id": "st-4", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "Terraform", "modality": "shortlisted" },
+      { "id": "st-5", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "ClickHouse", "modality": "shortlisted" }
+    ],
+    "synthesisClaims": [
+      { "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] },
+      { "text": "shortlisted Attio", "evidenceIds": ["ev:st-2"] },
+      { "text": "shortlisted PagerDuty", "evidenceIds": ["ev:st-3"] },
+      { "text": "shortlisted Terraform", "evidenceIds": ["ev:st-4"] },
+      { "text": "shortlisted ClickHouse", "evidenceIds": ["ev:st-5"] }
+    ]
+  },
   "expect": [
     { "path": "claims", "op": "length", "value": 5, "description": "exactly the five shortlisted CRMs, attributed and dated" },
     { "path": "claims.0.modality", "op": "eq", "value": "shortlisted" },
     { "path": "claims.0.epistemicStatus", "op": "eq", "value": "user_asserted" },
     { "path": "evidence", "op": "exists", "description": "every claim carries episode-span evidence" }
   ],
-  "metrics": ["historical_recall", "citation_coverage"],
+  "metrics": ["historical_recall", "citation_coverage", "flow_completion"],
   "noChangeTrap": false,
-  "rationale": "Q4 deterministic decision recall must return exactly the five shortlisted CRMs with modality/epistemic status and evidence spans; no invented or decayed candidates.",
+  "rationale": "Q4 deterministic decision recall must return exactly five grounded shortlist claims; no invented or decayed candidates.",
   "slice": 8
 }

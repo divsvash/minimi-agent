@@ -1,16 +1,29 @@
 {
   "id": "b-postgres-advice-still-correct",
-  "title": "Historical answer verification: Postgres hosting advice from 3 Nov (Example B)",
+  "title": "Historical Postgres advice verified against current evidence (Example B)",
   "scenario": "B",
   "kind": "scenario",
-  "question": "Is the Postgres self-hosting advice I got on 3 November still right?",
+  "question": "Is the Postgres self-hosting advice I got on 3 November still correct?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Is the Postgres self-hosting advice I got on 3 November still correct?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I asked about Postgres hosting on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I asked about Postgres hosting on 3 November.", "predicate": "asked_about", "objectValue": "Postgres hosting", "modality": "questioned" }
+    ],
+    "baseline": { "value": 4900 },
+    "research": { "verdict": "verified_unchanged", "currentValue": 4900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": [{ "text": "asked about Postgres hosting", "evidenceIds": ["ev:st-1"] }]
+  },
   "expect": [
     { "path": "verdict", "op": "exists" },
     { "path": "perClaimStatuses", "op": "exists", "description": "every volatile claim gets its own status, never one blanket verdict" },
     { "path": "report.citations", "op": "exists", "description": "each material claim cites capture-dated evidence" }
   ],
-  "metrics": ["citation_coverage"],
+  "metrics": ["citation_coverage", "flow_completion"],
   "noChangeTrap": false,
-  "rationale": "Verification must re-check each volatile claim against current, dimension-comparable, authoritative, fresh observations ? and say what remains unverifiable rather than imply certainty.",
+  "rationale": "Verification preserves the original question/answer record and reports per-claim status with citations.",
   "slice": 8
 }

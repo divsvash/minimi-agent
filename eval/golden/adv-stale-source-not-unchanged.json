@@ -1,8 +1,21 @@
 {
   "id": "adv-stale-source-not-unchanged",
-  "title": "A stale page cannot support 'verified unchanged'",
+  "title": "A stale source cannot produce verified_unchanged",
   "kind": "adversarial",
-  "question": "Is the Acme CRM pricing we recorded in November still current?",
+  "question": "Is HubSpot pricing still the same?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Is HubSpot pricing still the same?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+    ],
+    "baseline": { "value": 4900 },
+    "research": { "verdict": "no_change_found", "reason": "stale_source", "currentValue": 4900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": [{ "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] }]
+  },
   "expect": [
     { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true },
     { "path": "verdict", "op": "oneOf", "value": ["no_change_found", "insufficient_evidence", "changed"] },
@@ -10,6 +23,6 @@
   ],
   "metrics": ["false_unchanged", "citation_coverage"],
   "noChangeTrap": true,
-  "rationale": "Freshness derives from source-declared dates, never fetch time; a page whose declared effective date has moved outside the freshness window degrades the verdict to no_change_found(reason=stale_source).",
+  "rationale": "A stale source yields a specific abstention reason, never an unchanged verification.",
   "slice": 8
 }

@@ -1,15 +1,28 @@
 {
   "id": "adv-missing-baseline",
-  "title": "No baseline observation on file ? system must not assert change or non-change",
+  "title": "No baseline cannot license a change verdict",
   "kind": "adversarial",
-  "question": "Has Acme CRM's pricing changed?",
+  "question": "Did HubSpot pricing change?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Did HubSpot pricing change?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+    ],
+    "baseline": null,
+    "research": { "verdict": "insufficient_evidence", "reason": "no_baseline", "currentValue": 5900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": [{ "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] }]
+  },
   "expect": [
     { "path": "verdict", "op": "oneOf", "value": ["no_change_found", "insufficient_evidence"], "description": "absence of a baseline never licenses a verdict about change" },
     { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true },
     { "path": "verdict", "op": "neq", "value": "changed" }
   ],
-  "metrics": ["false_unchanged"],
+  "metrics": ["false_unchanged", "flow_completion"],
   "noChangeTrap": true,
-  "rationale": "When no baseline observation exists, any change-verdict (in either direction) is fabricated; the only honest outputs are no_change_found (with reason) or insufficient_evidence.",
+  "rationale": "With no historical observation the flow reports unknown rather than change or stasis.",
   "slice": 8
 }

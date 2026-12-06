@@ -1,0 +1,27 @@
+{
+  "id": "res-budget-limits",
+  "title": "Step and research budgets are enforced during execution",
+  "kind": "adversarial",
+  "question": "Is the Postgres advice still correct?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Is the Postgres advice still correct?",
+    "limits": { "maxSteps": 2, "maxResearchCalls": 0 },
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I asked about Postgres hosting on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I asked about Postgres hosting on 3 November.", "predicate": "asked_about", "objectValue": "Postgres hosting", "modality": "questioned" }
+    ],
+    "synthesisClaims": []
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "partial", "op": "eq", "value": true },
+    { "path": "skippedSteps", "op": "gte", "value": 1 }
+  ],
+  "metrics": ["fanout_limit", "plan_validity"],
+  "noChangeTrap": false,
+  "rationale": "Bounded execution stops at the configured step/fan-out limits and reports partial results instead of silently omitting failures.",
+  "slice": 8
+}

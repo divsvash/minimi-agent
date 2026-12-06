@@ -1,16 +1,30 @@
 {
   "id": "c-verify-answer-still-correct",
-  "title": "Example C end-to-end: recall then re-verification of the 3 Nov answer",
+  "title": "Verbatim recall plus current assessment (Example C)",
   "scenario": "C",
   "kind": "scenario",
   "question": "What did I ask on 3 November, and is the answer still correct?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "What did I ask on 3 November, and is the answer still correct?",
+    "tz": "UTC",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I asked about Postgres hosting on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I asked about Postgres hosting on 3 November.", "predicate": "asked_about", "objectValue": "Postgres hosting", "modality": "questioned" }
+    ],
+    "baseline": { "value": 4900 },
+    "research": { "verdict": "verified_unchanged", "currentValue": 4900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": [{ "text": "asked about Postgres hosting", "evidenceIds": ["ev:st-1"] }]
+  },
   "expect": [
-    { "path": "recalled", "op": "exists", "description": "step 1: verbatim turns from 2026-11-03 with interpreted-as echo" },
+    { "path": "recalled", "op": "exists", "description": "step 1: verbatim turns with interpreted-as echo" },
     { "path": "verdict", "op": "exists", "description": "step 2: per-claim verification verdict" },
     { "path": "report.citations", "op": "exists" }
   ],
-  "metrics": ["historical_recall", "citation_coverage"],
+  "metrics": ["historical_recall", "citation_coverage", "flow_completion"],
   "noChangeTrap": false,
-  "rationale": "The challenge's hardest case: recall must be byte-verbatim AND verification must be honest about what changed, what held, and what could not be checked.",
+  "rationale": "The flow recalls the original episode and verifies the volatile claim without rewriting it.",
   "slice": 8
 }

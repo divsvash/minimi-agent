@@ -75,6 +75,11 @@ export function formatReport(report: EvalReport): string {
   lines.push(`candidate path contribution:     ${pct(m.pathContribution)}`);
   lines.push(`verdict accuracy:                ${pct(m.verdictAccuracy)}`);
   lines.push(`false no-change (critical):      ${m.falseNoChangeViolations} (must be 0)`);
+  lines.push(`planner fallback cases:          ${pct(m.plannerFallbackRate)}`);
+  lines.push(`plan validity:                   ${pct(m.planValidity)}`);
+  lines.push(`flow completion:                 ${pct(m.flowCompletion)}`);
+  lines.push(`evidence continuity:             ${pct(m.evidenceContinuity)}`);
+  lines.push(`fan-out limits:                  ${pct(m.fanoutLimit)}`);
   lines.push(`citation coverage:             ${pct(m.citationCoverage)}`);
   lines.push(`false-unchanged violations:    ${m.falseUnchangedViolations} (must be 0)`);
   lines.push(`false merges (critical):       ${m.falseMergeViolations} (must be 0)`);

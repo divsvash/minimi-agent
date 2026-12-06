@@ -190,6 +190,46 @@ export const NormalizedStructuredValueSchema = z.discriminatedUnion("kind", [
 export const ObservationValueSchema = z.union([NormalizedScalarSchema, NormalizedStructuredValueSchema]);
 export type NormalizedValue = z.infer<typeof ObservationValueSchema>;
 
+/* ------------------------------------------------------------------ *
+ * Slice 8: bounded reasoning plans (ADR-007 amendment)
+ * ------------------------------------------------------------------ */
+
+export const QueryClassSchema = z.enum(["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"]);
+export type QueryClass = z.infer<typeof QueryClassSchema>;
+
+/** Closed operation set. The LLM cannot invent a tool or step kind. */
+export const PlanOperationSchema = z.enum([
+  "episode_recall", "statement_recall", "hybrid_retrieve",
+  "entity_resolve", "research", "compare", "synthesize",
+]);
+export type PlanOperation = z.infer<typeof PlanOperationSchema>;
+
+export const PlanStepSchema = z.object({
+  id: z.string().regex(/^step-[a-z0-9-]+$/),
+  op: PlanOperationSchema,
+  dependsOn: z.array(z.string()).default([]),
+  input: z.record(z.unknown()).default({}),
+});
+export type PlanStep = z.infer<typeof PlanStepSchema>;
+
+export const RetrievalPlanSchema = z.object({
+  planHash: z.string().min(1),
+  question: z.string().min(1),
+  class: QueryClassSchema,
+  source: z.enum(["router", "llm", "fallback"]),
+  tz: z.string().min(1).default("UTC"),
+  asOfValid: nullableIso.optional(),
+  asOfTx: nullableIso.optional(),
+  entities: z.array(z.string()).default([]),
+  predicates: z.array(z.string()).default([]),
+  hops: z.number().int().min(1).max(2).default(1),
+  timeRange: z.object({ date: z.string().min(1), tz: z.string().min(1) }).optional(),
+  needsVerification: z.boolean().default(false),
+  steps: z.array(PlanStepSchema).max(8),
+  fallbackAttempts: z.number().int().min(0).max(2).default(0),
+});
+export type RetrievalPlan = z.infer<typeof RetrievalPlanSchema>;
+
 export const ObservationSchema = z.object({
   id: z.string().min(1),
   /** sha256 over canonical subject|attribute|dims|url|dates|value (obs-norm/1, §9). */
@@ -613,6 +653,58 @@ export const GroundedAnswerSchema = z.object({
   insufficientEvidence: z.boolean(),
 });
 export type GroundedAnswer = z.infer<typeof GroundedAnswerSchema>;
+
+/* ------------------------------------------------------------------ *
+ * Slice 8: immutable historical answers
+ * ------------------------------------------------------------------ */
+
+export const AnswerRecordSchema = z.object({
+  id: z.string().min(1),
+  question: z.string().min(1),
+  answeredAt: isoDateTime,
+  /** Original grounded answer — never edited by later verification. */
+  answer: GroundedAnswerSchema,
+  /** Episode/statement/evidence/observation/capture ids that supported it. */
+  evidenceRefs: z.array(z.string()),
+  planHash: z.string().min(1),
+  planSource: z.enum(["router", "llm", "fallback"]),
+  asOfValid: nullableIso.optional(),
+  asOfTx: nullableIso.optional(),
+});
+export type AnswerRecord = z.infer<typeof AnswerRecordSchema>;
+
+/** Canonical flat flow output. Older SUT envelopes are adapted into this shape. */
+export const FlowResultSchema = z.object({
+  question: z.string(),
+  class: QueryClassSchema,
+  planHash: z.string(),
+  planSource: z.enum(["router", "llm", "fallback"]),
+  claims: z.array(GroundedClaimSchema),
+  evidence: z.array(z.string()),
+  recalled: z.object({
+    interpretedAs: z.object({ date: z.string(), tz: z.string(), fromUtc: z.string(), toUtc: z.string() }).nullable(),
+    episodes: z.array(z.string()),
+  }).nullable(),
+  verdict: z.string().nullable(),
+  reason: z.string().nullable(),
+  perClaimStatuses: z.array(z.object({
+    claim: z.string(), verdict: z.string(), reason: z.string().nullable(), evidenceIds: z.array(z.string()),
+  })),
+  report: z.object({
+    baseline: z.object({ value: z.unknown() }),
+    current: z.object({ value: z.unknown() }),
+    citations: z.array(z.string()),
+  }),
+  sources: z.array(z.string()),
+  conflicts: z.array(z.string()),
+  answer: GroundedAnswerSchema.nullable(),
+  evidenceRefs: z.array(z.string()),
+  steps: z.array(z.object({
+    stepId: z.string(), op: z.string(), status: z.string(), error: z.string().nullable(),
+  })),
+  partial: z.boolean(),
+});
+export type FlowResult = z.infer<typeof FlowResultSchema>;
 
 export const ResolvedEvidenceSchema = z.object({
   statementId: z.string().min(1),

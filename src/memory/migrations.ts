@@ -70,4 +70,11 @@ export const MIGRATIONS: { id: string; cypher: string[] }[] = [
       "CREATE INDEX capture_job IF NOT EXISTS FOR (c:Capture) ON (c.jobId)",
     ],
   },
+  {
+    id: "0008_answer_records",
+    cypher: [
+      "CREATE CONSTRAINT answer_id IF NOT EXISTS FOR (a:Answer) REQUIRE a.id IS UNIQUE",
+      "CREATE INDEX answer_question_key IF NOT EXISTS FOR (a:Answer) ON (a.questionKey)",
+    ],
+  },
 ];

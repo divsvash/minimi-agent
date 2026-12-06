@@ -7,6 +7,7 @@ import { entityResolutionHandler } from "./entityResolutionSut.js";
 import { temporalCorrectionHandler } from "./temporalCorrectionSut.js";
 import { retrievalHandler } from "./retrievalSut.js";
 import { researchHandler } from "./researchSut.js";
+import { reasoningHandler } from "./reasoningSut.js";
 import type { SutRegistry } from "./harness.js";
 
 /**
@@ -91,4 +92,10 @@ export const sutRegistry: SutRegistry = {
    * REAL normalization, comparison and verdict engines decide the outcome.
    */
   "research.observe": researchHandler,
+
+  /**
+   * Slice 8 flows: one shared planner/executor over existing retrieval,
+   * research, temporal and synthesis services. Scripted providers only.
+   */
+  "reasoning.flow": reasoningHandler,
 };

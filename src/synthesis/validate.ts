@@ -133,6 +133,7 @@ export function validateClaims(
       text: claim.text,
       polarity: source.polarity,
       modality: source.modality,
+      epistemicStatus: source.epistemicStatus,
       evidenceIds: valid.map((v) => v.id),
       supported: true,
     });

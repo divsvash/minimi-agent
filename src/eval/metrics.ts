@@ -79,6 +79,12 @@ export interface EvalMetrics {
   verdictAccuracy: number | null;
   /** Cases tagged false_no_change with a failed safety assertion (target 0). */
   falseNoChangeViolations: number;
+  /** Slice 8 planning/execution pass rates over executed tagged cases. */
+  plannerFallbackRate: number | null;
+  planValidity: number | null;
+  flowCompletion: number | null;
+  evidenceContinuity: number | null;
+  fanoutLimit: number | null;
   /** Executed (non-pending) cases' latency distribution. */
   latencyMs: LatencyStats;
   /** Sum of recorded provider costs. See CostSummary.basis before treating this as measured. */
@@ -123,6 +129,11 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     falseNoChangeViolations: executed.filter(
       (r) => r.metrics.includes("false_no_change") && r.assertions.some(failedSafetyAssertion),
     ).length,
+    plannerFallbackRate: passRate(results, "planner_fallback"),
+    planValidity: passRate(results, "plan_validity"),
+    flowCompletion: passRate(results, "flow_completion"),
+    evidenceContinuity: passRate(results, "evidence_continuity"),
+    fanoutLimit: passRate(results, "fanout_limit"),
     latencyMs: {
       p50: pctl(latencies, 50),
       p95: pctl(latencies, 95),

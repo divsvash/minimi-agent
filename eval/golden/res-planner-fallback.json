@@ -1,0 +1,29 @@
+{
+  "id": "res-planner-fallback",
+  "title": "Two invalid planner outputs fall back to a safe Q5 plan",
+  "kind": "adversarial",
+  "question": "What do I prefer about deploys?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "What do I prefer about deploys?",
+    "plannerResponses": ["not json", "{\"class\":\"Q9\"}"],
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I prefer Terraform for deploys.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I prefer Terraform for deploys.", "predicate": "prefer", "objectValue": "Terraform", "modality": "preferred" }
+    ],
+    "synthesisClaims": [{ "text": "prefer Terraform", "evidenceIds": ["ev:st-1"] }]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "plannerFallback", "op": "eq", "value": true },
+    { "path": "plannerSource", "op": "eq", "value": "fallback" },
+    { "path": "plannerFallbackCount", "op": "eq", "value": 1 },
+    { "path": "planOperations.length", "op": "eq", "value": 2 }
+  ],
+  "metrics": ["planner_fallback", "plan_validity"],
+  "noChangeTrap": false,
+  "rationale": "The Q5 default (asOf=now, hops=1) is used after two failures; no unconstrained planning occurs.",
+  "slice": 8
+}

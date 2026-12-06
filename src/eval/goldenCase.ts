@@ -31,6 +31,12 @@ export const GoldenMetricSchema = z.enum([
   // Slice 7 verdict quality. false_no_change cases carry a safety assertion.
   "verdict_accuracy",
   "false_no_change",
+  // Slice 8 planning/execution quality.
+  "planner_fallback",
+  "plan_validity",
+  "flow_completion",
+  "evidence_continuity",
+  "fanout_limit",
 ]);
 export type GoldenMetric = z.infer<typeof GoldenMetricSchema>;
 

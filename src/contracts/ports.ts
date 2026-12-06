@@ -11,7 +11,7 @@ import type {
   Entity, EntityType, Episode, EpisodeRole, Evidence, Job, Observation, Statement,
   MergeEvent, SplitEvent, ResolutionOutcome, ResolutionDecision, ResolutionRequest,
   MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent, GroundedAnswer, ResolvedEvidence,
-  ComparisonOutcome, NormalizedValue, Capture,
+  ComparisonOutcome, NormalizedValue, Capture, AnswerRecord,
 } from "./schemas.js";
 
 export interface EpisodeStore {
@@ -118,6 +118,13 @@ export interface LifecycleStore<TX extends object = object> {
   event(id: string): Promise<LifecycleEvent | null>;
   putEvent(tx: TX, event: LifecycleEvent): Promise<void>;
   edges(): Promise<{ kind: string; from: string; to: string }[]>;
+}
+
+/** Append-only historical answers. A later verification never edits these. */
+export interface AnswerStore<TX extends object = object> {
+  byId(id: string): Promise<AnswerRecord | null>;
+  byQuestion(question: string): Promise<AnswerRecord[]>;
+  insert(tx: TX, record: AnswerRecord): Promise<AnswerRecord>;
 }
 
 export interface ObservationStore<TX extends object = object> {

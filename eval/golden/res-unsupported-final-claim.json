@@ -1,0 +1,26 @@
+{
+  "id": "res-unsupported-final-claim",
+  "title": "Final synthesis rejects an unsupported claim",
+  "kind": "adversarial",
+  "question": "Which CRM did we shortlist?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Which CRM did we shortlist?",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+    ],
+    "synthesisClaims": [{ "text": "renewed the enterprise contract", "evidenceIds": ["ev:st-1"] }]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.uncitedClaims.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["unsupported_claim_rate", "citation_validity"],
+  "noChangeTrap": false,
+  "rationale": "A claim unsupported by the cited source span is rejected rather than presented as an established fact.",
+  "slice": 8
+}

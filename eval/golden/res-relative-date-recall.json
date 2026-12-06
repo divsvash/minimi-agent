@@ -1,0 +1,28 @@
+{
+  "id": "res-relative-date-recall",
+  "title": "Relative calendar date is resolved before episodic recall",
+  "kind": "scenario",
+  "question": "What did I ask on 3 November?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "What did I ask on 3 November?",
+    "tz": "UTC",
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "I asked about Postgres hosting on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "I asked about Postgres hosting on 3 November.", "predicate": "asked_about", "objectValue": "Postgres hosting", "modality": "questioned" }
+    ],
+    "synthesisClaims": [{ "text": "asked about Postgres hosting", "evidenceIds": ["ev:st-1"] }]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "class", "op": "eq", "value": "Q1" },
+    { "path": "recalled", "op": "exists" },
+    { "path": "claims.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["historical_recall", "flow_completion"],
+  "noChangeTrap": false,
+  "rationale": "Q1 routes deterministically through the day-range resolver with no research and no LLM planner call.",
+  "slice": 8
+}
