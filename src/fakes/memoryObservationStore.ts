@@ -7,6 +7,7 @@ import { isMemoryTransaction, type Snapshottable } from "./memoryTransaction.js"
 interface ObservationState {
   byId: Map<string, Observation>;
   byKey: Map<string, Observation>;
+  subjectByObservation: Map<string, string>;
   captures: Map<string, Capture>;
   captureToObservation: Map<string, string>;
   superseded: { from: string; to: string; detectedAt: string; researchRunId: string; reason: string }[];
@@ -17,7 +18,8 @@ interface ObservationState {
 /** Offline twin of the append-only research store, with fence staging. */
 export class InMemoryObservationStore implements ObservationStore<object>, Snapshottable {
   private readonly stateValue: ObservationState = {
-    byId: new Map(), byKey: new Map(), captures: new Map(), captureToObservation: new Map(),
+    byId: new Map(), byKey: new Map(), subjectByObservation: new Map(),
+    captures: new Map(), captureToObservation: new Map(),
     superseded: [], conflicts: [], runs: new Map(),
   };
 
@@ -31,6 +33,7 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
     return {
       byId: cloneMap(this.stateValue.byId),
       byKey: cloneMap(this.stateValue.byKey),
+      subjectByObservation: cloneMap(this.stateValue.subjectByObservation),
       captures: cloneMap(this.stateValue.captures),
       captureToObservation: cloneMap(this.stateValue.captureToObservation),
       superseded: this.stateValue.superseded.map((e) => ({ ...e })),
@@ -47,6 +50,7 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
     };
     replace(this.stateValue.byId, next.byId);
     replace(this.stateValue.byKey, next.byKey);
+    replace(this.stateValue.subjectByObservation, next.subjectByObservation);
     replace(this.stateValue.captures, next.captures);
     replace(this.stateValue.captureToObservation, next.captureToObservation);
     this.stateValue.superseded.length = 0;
@@ -68,6 +72,7 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
 
   async latestFor(subjectId: string, attribute: string, dimensions?: Record<string, string>): Promise<Observation | null> {
     const rows = [...this.stateValue.byId.values()]
+      .filter((o) => this.stateValue.subjectByObservation.get(o.id) === subjectId)
       .filter((o) => o.attribute === attribute)
       .filter((o) => !dimensions || Object.entries(dimensions).every(([k, v]) => o.dimensions[k] === v))
       .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt) || b.id.localeCompare(a.id));
@@ -76,6 +81,7 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
 
   async history(subjectId: string, attribute: string): Promise<Observation[]> {
     return [...this.stateValue.byId.values()]
+      .filter((o) => this.stateValue.subjectByObservation.get(o.id) === subjectId)
       .filter((o) => o.attribute === attribute)
       .sort((a, b) => (a.sourceEffectiveAt ?? a.recordedAt).localeCompare(b.sourceEffectiveAt ?? b.recordedAt))
       .map((o) => structuredClone(o));
@@ -102,6 +108,7 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
     const state = this.state(tx);
     const existing = state.byKey.get(observation.obsKey);
     if (existing) {
+      state.subjectByObservation.set(existing.id, subjectId);
       if (options.captureId) state.captureToObservation.set(options.captureId, existing.id);
       return structuredClone(existing);
     }
@@ -124,8 +131,8 @@ export class InMemoryObservationStore implements ObservationStore<object>, Snaps
       state.conflicts.push({ from: observation.id, to: otherId });
     }
     state.byId.set(observation.id, structuredClone(observation));
+    state.subjectByObservation.set(observation.id, subjectId);
     state.byKey.set(observation.obsKey, structuredClone(observation));
-    void subjectId; // subject linkage is carried by the entity id in obsKey lineage
     return structuredClone(observation);
   }
 

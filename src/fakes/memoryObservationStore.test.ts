@@ -76,6 +76,21 @@ test("supersession requires genuine same-lineage replacement; conflicts are pres
   assert.equal((await store.byId("old"))!.value, 4900, "old observation is never mutated");
 });
 
+test("latestFor and history are scoped to the subject", async () => {
+  const store = new InMemoryObservationStore();
+  await store.insertObservation({}, obs({
+    id: "obs-a", obsKey: "key-a", recordedAt: "2026-11-03T00:00:00.000Z",
+  }), "ent:a");
+  await store.insertObservation({}, obs({
+    id: "obs-b", obsKey: "key-b", recordedAt: "2026-11-19T00:00:00.000Z",
+  }), "ent:b");
+
+  assert.equal((await store.latestFor("ent:a", "pricing.amount"))!.id, "obs-a");
+  assert.equal((await store.latestFor("ent:b", "pricing.amount"))!.id, "obs-b");
+  assert.deepEqual((await store.history("ent:a", "pricing.amount")).map((o) => o.id), ["obs-a"]);
+  assert.deepEqual((await store.history("ent:b", "pricing.amount")).map((o) => o.id), ["obs-b"]);
+});
+
 test("duplicate run replay is idempotent", async () => {
   const store = new InMemoryObservationStore();
   await store.recordRun({}, runOutcome("run-1"));

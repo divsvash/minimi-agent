@@ -45,12 +45,11 @@ export class Neo4jObservationStore implements ObservationStore<ManagedTransactio
   }
 
   async latestFor(subjectId: string, attribute: string, dimensions?: Record<string, string>): Promise<Observation | null> {
-    void subjectId;
     const rows = await this.read<Record<string, unknown>>(
-      `MATCH (o:Observation {attribute:$attribute})
+      `MATCH (o:Observation {subjectId:$subjectId, attribute:$attribute})
        WHERE $dims IS NULL OR ALL(k IN keys($dims) WHERE o.dimensionsJson CONTAINS k)
        RETURN properties(o) AS p ORDER BY o.recordedAt DESC, o.id DESC LIMIT 1`,
-      { attribute, dims: dimensions ?? null },
+      { subjectId, attribute, dims: dimensions ?? null },
     );
     if (!rows[0]) return null;
     const found = toObservation(rows[0]);
@@ -58,10 +57,10 @@ export class Neo4jObservationStore implements ObservationStore<ManagedTransactio
   }
 
   async history(subjectId: string, attribute: string): Promise<Observation[]> {
-    void subjectId;
     const rows = await this.read<Record<string, unknown>>(
-      "MATCH (o:Observation {attribute:$attribute}) RETURN properties(o) AS p ORDER BY o.sourceEffectiveAt, o.id",
-      { attribute },
+      `MATCH (o:Observation {subjectId:$subjectId, attribute:$attribute})
+       RETURN properties(o) AS p ORDER BY o.sourceEffectiveAt, o.id`,
+      { subjectId, attribute },
     );
     return rows.map(toObservation);
   }
