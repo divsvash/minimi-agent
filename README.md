@@ -11,6 +11,8 @@ Slice 3 verification is **offline only**: `npx tsc --noEmit`, `npm run test:unit
 
 **Vector retrieval limitation (explicit):** the production vector leg is **not implemented**. The infrastructure exists (model-pinned `StatementEmbedder`, embedding persistence, a Neo4j native vector index behind `VectorIndex`), but no real embedding model is wired into the application and no index lifecycle is enabled by default. Retrieval reports `vector: production vector leg is not implemented ...` when it is skipped. Eval vector cases use scripted fake vectors and are labelled `vectorBasis: scripted_fake · productionVectorImplemented: false`; they prove plumbing only, not real semantic retrieval.
 
+**Research extraction coverage (explicit):** deterministic structured extraction supports `pricing.amount`, `software.version`, `hosting.cost` and `feature.availability` from JSON-LD/meta markup with required fields (see `SUPPORTED_EXTRACTION_DOMAINS`). Unstructured pages fall back to an injected LLM only for scalar pricing/version values; hosting and feature availability require explicit markup. No price, date, currency or dimension is inferred from free text. Real discovery requires `BRAVE_SEARCH_API_KEY`; without it `/research` returns 503 rather than fabricated results.
+
 Not yet (see architecture.md §11): entity resolution (4) · temporal corrections (5) · hybrid retrieval/synthesis (6) · research subsystem (7) · reasoning flows (8).
 
 ## Prerequisites

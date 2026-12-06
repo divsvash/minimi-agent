@@ -5,6 +5,23 @@ import { ids } from "../core/ids.js";
 import type { NormalizedValue } from "../contracts/schemas.js";
 import { normalizeBillingPeriod, normalizeCurrency, toMinorUnits } from "./normalize.js";
 
+/**
+ * Honest coverage statement. Only these structured representations are
+ * deterministic. Unstructured pages require an injected LLM provider, and even
+ * then only scalar values (pricing.amount / software.version) are produced —
+ * no prices, dates or dimensions are inferred from free text.
+ */
+export const SUPPORTED_EXTRACTION_DOMAINS = {
+  "pricing.amount": "JSON-LD Offer (price, priceCurrency) or product:price meta tags",
+  "software.version": "JSON-LD softwareVersion/version, datePublished, featureList; product:version meta",
+  "hosting.cost": "JSON-LD Offer with explicit provider, plan, billing unit and currency",
+  "feature.availability": "JSON-LD feature, plan and explicit available flag",
+} as const;
+export type SupportedDomain = keyof typeof SUPPORTED_EXTRACTION_DOMAINS;
+
+const isSupported = (attribute: string): attribute is SupportedDomain =>
+  Object.prototype.hasOwnProperty.call(SUPPORTED_EXTRACTION_DOMAINS, attribute);
+
 /** Untrusted model output; validated before anything is persisted. */
 const LLMExtractionSchema = z.object({
   value: z.union([z.string(), z.number(), z.boolean()]),
@@ -13,29 +30,173 @@ const LLMExtractionSchema = z.object({
   dimensions: z.record(z.string()).optional(),
 });
 
-function typedValue(attribute: string, value: string | number | boolean, dimensions: Record<string, string>): NormalizedValue {
-  if (attribute === "pricing.amount") {
-    const currency = normalizeCurrency(dimensions.currency ?? "USD");
-    const billingPeriod = normalizeBillingPeriod(dimensions.billingPeriod ?? "monthly");
+type Obj = Record<string, unknown>;
+
+const text = (value: unknown): string | undefined =>
+  typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+const num = (value: unknown): number | undefined =>
+  typeof value === "number" && Number.isFinite(value) ? value : undefined;
+
+const hashFields = (fields: Record<string, unknown>): Record<string, string> =>
+  Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, ids.sha256(String(value))]));
+
+const jsonLdObjects = (html: string): Obj[] => {
+  const out: Obj[] = [];
+  for (const block of html.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const parsed = JSON.parse(block[1]!) as unknown;
+      const push = (value: unknown): void => {
+        if (Array.isArray(value)) value.forEach(push);
+        else if (value && typeof value === "object") out.push(value as Obj);
+      };
+      const root = parsed as Obj;
+      push(root["@graph"] ?? root);
+      if (root.offers !== undefined) push(root.offers);
+    } catch { /* malformed JSON-LD is not evidence */ }
+  }
+  return out;
+};
+
+const meta = (html: string, names: readonly string[]): string | undefined => {
+  for (const name of names) {
+    const found = new RegExp(
+      `<meta[^>]+(?:property|name)=["']${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'][^>]+content=["']([^"']+)["']`,
+      "i",
+    ).exec(html);
+    if (found) return found[1];
+  }
+  return undefined;
+};
+
+const amountMinor = (value: unknown): number | null => {
+  if (typeof value === "number" && Number.isFinite(value)) return Math.round(value * 100);
+  const raw = text(value);
+  if (!raw) return null;
+  try { return toMinorUnits(raw); } catch { return null; }
+};
+
+function pricing(input: { text: string; dimensions: Record<string, string> }): AttributeExtraction | null {
+  for (const obj of jsonLdObjects(input.text)) {
+    const rawPrice = obj.price ?? obj.lowPrice;
+    const rawCurrency = text(obj.priceCurrency) ?? text(input.dimensions.currency);
+    const minor = amountMinor(rawPrice);
+    if (minor === null || !rawCurrency) continue;
     return {
-      kind: "pricing.amount",
-      amountMinor: typeof value === "number"
-        ? Math.round(value * 100)
-        : toMinorUnits(typeof value === "string" ? value : String(value)),
-      currency, billingPeriod,
-      plan: dimensions.plan ?? "unknown",
-      ...(dimensions.edition ? { edition: dimensions.edition } : {}),
-      ...(dimensions.region ? { region: dimensions.region } : {}),
+      value: {
+        kind: "pricing.amount", amountMinor: minor, currency: normalizeCurrency(rawCurrency),
+        billingPeriod: normalizeBillingPeriod(text(obj.billingDuration) ?? text(input.dimensions.billingPeriod) ?? "monthly"),
+        plan: text(obj.name) ?? text(input.dimensions.plan) ?? "unknown",
+        ...(text(obj.edition) ?? text(input.dimensions.edition)
+          ? { edition: text(obj.edition) ?? text(input.dimensions.edition)! } : {}),
+        ...(text(obj.region) ?? text(input.dimensions.region)
+          ? { region: text(obj.region) ?? text(input.dimensions.region)! } : {}),
+      },
+      rawValue: rawPrice as string | number,
+      confidence: 1,
+      fieldHashes: hashFields({ price: rawPrice!, currency: rawCurrency }),
+      method: "api",
     };
   }
-  if (attribute === "software.version") {
+  const metaPrice = meta(input.text, ["product:price:amount"]);
+  const metaCurrency = meta(input.text, ["product:price:currency"]) ?? text(input.dimensions.currency);
+  const minor = amountMinor(metaPrice);
+  if (metaPrice && metaCurrency && minor !== null) {
     return {
-      kind: "software.version", version: String(value),
-      releasedAt: dimensions.releasedAt ?? null,
+      value: {
+        kind: "pricing.amount", amountMinor: minor, currency: normalizeCurrency(metaCurrency),
+        billingPeriod: normalizeBillingPeriod(text(input.dimensions.billingPeriod) ?? "monthly"),
+        plan: text(input.dimensions.plan) ?? "unknown",
+      },
+      rawValue: metaPrice, confidence: 0.9,
+      fieldHashes: hashFields({ price: metaPrice, currency: metaCurrency }),
+      method: "selector",
+    };
+  }
+  return null;
+}
+
+function version(input: { text: string; dimensions: Record<string, string> }): AttributeExtraction | null {
+  for (const obj of jsonLdObjects(input.text)) {
+    const raw = text(obj.softwareVersion) ?? text(obj.version);
+    if (!raw) continue;
+    const releasedAt = text(obj.datePublished) ?? text(input.dimensions.releasedAt);
+    const features = Array.isArray(obj.featureList)
+      ? obj.featureList.filter((f): f is string => typeof f === "string" && f.trim().length > 0)
+      : [];
+    return {
+      value: {
+        kind: "software.version", version: raw,
+        releasedAt: releasedAt ?? null,
+        ...(text(obj.edition) ?? text(input.dimensions.edition)
+          ? { edition: text(obj.edition) ?? text(input.dimensions.edition)! } : {}),
+        features,
+      },
+      rawValue: raw, confidence: 1,
+      fieldHashes: hashFields({ version: raw, releasedAt: releasedAt ?? "", features: features.join("|") }),
+      method: "api",
+    };
+  }
+  const raw = meta(input.text, ["product:version", "software:version"]);
+  if (!raw) return null;
+  return {
+    value: {
+      kind: "software.version", version: raw,
+      releasedAt: text(input.dimensions.releasedAt) ?? null,
       features: [],
+    },
+    rawValue: raw, confidence: 0.9,
+    fieldHashes: hashFields({ version: raw }),
+    method: "selector",
+  };
+}
+
+function hosting(input: { text: string; dimensions: Record<string, string> }): AttributeExtraction | null {
+  for (const obj of jsonLdObjects(input.text)) {
+    const rawPrice = obj.price ?? obj.lowPrice;
+    const minor = amountMinor(rawPrice);
+    const currency = text(obj.priceCurrency) ?? text(input.dimensions.currency);
+    const provider = text(obj.provider) ?? text(input.dimensions.provider);
+    const plan = text(obj.name) ?? text(obj.instance) ?? text(input.dimensions.plan);
+    const billingUnit = text(obj.billingDuration) ?? text(obj.billingUnit) ?? text(input.dimensions.billingUnit);
+    if (minor === null || !currency || !provider || !plan || !billingUnit) continue;
+    const ram = num(obj.memorySizeGb) ?? num(obj.ramGb);
+    const storage = num(obj.storageGb);
+    return {
+      value: {
+        kind: "hosting.cost", amountMinor: minor, currency: normalizeCurrency(currency),
+        billingUnit: normalizeBillingPeriod(billingUnit), provider, plan,
+        ...(text(obj.cpu) ? { cpu: text(obj.cpu)! } : {}),
+        ...(ram !== undefined ? { ramGb: ram } : {}),
+        ...(storage !== undefined ? { storageGb: storage } : {}),
+        ...(text(obj.region) ?? text(input.dimensions.region)
+          ? { region: text(obj.region) ?? text(input.dimensions.region)! } : {}),
+      },
+      rawValue: rawPrice as string | number, confidence: 1,
+      fieldHashes: hashFields({ price: rawPrice!, currency, provider, plan, billingUnit }),
+      method: "api",
     };
   }
-  return value;
+  return null;
+}
+
+function feature(input: { text: string; dimensions: Record<string, string> }): AttributeExtraction | null {
+  for (const obj of jsonLdObjects(input.text)) {
+    const name = text(obj.feature) ?? text(obj.name);
+    const plan = text(obj.plan) ?? text(input.dimensions.plan);
+    const available = obj.available;
+    if (!name || !plan || typeof available !== "boolean") continue;
+    const qualifications = Array.isArray(obj.qualifications)
+      ? obj.qualifications.filter((q): q is string => typeof q === "string" && q.trim().length > 0)
+      : [];
+    return {
+      value: { kind: "feature.availability", feature: name, plan, available, qualifications },
+      rawValue: `${name}|${plan}|${available}`, confidence: 1,
+      fieldHashes: hashFields({ feature: name, plan, available, qualifications: qualifications.join("|") }),
+      method: "api",
+    };
+  }
+  return null;
 }
 
 /** Deterministic extraction from structured markup first; LLM only as fallback. */
@@ -45,9 +206,14 @@ export class SchemaAttributeExtractor implements AttributeExtractor {
   async extract(input: {
     attribute: string; text: string; url: string; dimensions: Record<string, string>;
   }): Promise<AttributeExtraction> {
+    if (!isSupported(input.attribute)) throw new ValidationError(`unsupported attribute: ${input.attribute}`);
     const structured = this.fromStructuredData(input);
     if (structured) return structured;
     if (!this.options.llm) throw new ValidationError("attribute not extracted");
+    // LLM fallback is scalar-only: structured domains require explicit markup.
+    if (input.attribute === "hosting.cost" || input.attribute === "feature.availability") {
+      throw new ValidationError(`structured markup required for ${input.attribute}`);
+    }
 
     const response = await this.options.llm.complete({
       messages: [
@@ -68,16 +234,21 @@ export class SchemaAttributeExtractor implements AttributeExtractor {
     if (!parsed.success) throw new ValidationError("extraction output failed schema validation", parsed.error.issues);
     const data = parsed.data;
     const dimensions = { ...input.dimensions, ...(data.dimensions ?? {}) };
-    const value = typedValue(input.attribute, data.value, dimensions);
-    const fieldHashes: Record<string, string> = {};
-    for (const [key, field] of Object.entries({ value: data.value, ...dimensions })) {
-      fieldHashes[key] = ids.sha256(String(field));
-    }
+    const rawValue = data.value;
+    const value: NormalizedValue = input.attribute === "pricing.amount"
+      ? {
+        kind: "pricing.amount",
+        amountMinor: typeof rawValue === "number" ? Math.round(rawValue * 100) : toMinorUnits(String(rawValue)),
+        currency: normalizeCurrency(dimensions.currency ?? "USD"),
+        billingPeriod: normalizeBillingPeriod(dimensions.billingPeriod ?? "monthly"),
+        plan: dimensions.plan ?? "unknown",
+      }
+      : { kind: "software.version", version: String(rawValue), releasedAt: null, features: [] };
     return {
       value,
-      rawValue: data.rawValue ?? data.value,
+      rawValue: data.rawValue ?? rawValue,
       confidence: data.confidence,
-      fieldHashes,
+      fieldHashes: hashFields({ value: rawValue, ...dimensions }),
       method: "structured_llm",
     };
   }
@@ -85,37 +256,12 @@ export class SchemaAttributeExtractor implements AttributeExtractor {
   private fromStructuredData(input: {
     attribute: string; text: string; dimensions: Record<string, string>;
   }): AttributeExtraction | null {
-    const blocks = [...input.text.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
-    for (const block of blocks) {
-      try {
-        const data = JSON.parse(block[1]!) as Record<string, unknown>;
-        const offers = (data.offers ?? data["@graph"]) as Record<string, unknown> | Record<string, unknown>[] | undefined;
-        const list = Array.isArray(offers) ? offers : offers ? [offers] : [data];
-        for (const offer of list) {
-          const price = offer.price ?? offer.lowPrice;
-          if (price === undefined) continue;
-          const currency = String(offer.priceCurrency ?? input.dimensions.currency ?? "USD");
-          const dimensions = { ...input.dimensions, currency };
-          const value = typedValue(input.attribute, price as string | number, dimensions);
-          return {
-            value,
-            rawValue: price as string | number,
-            confidence: 1,
-            fieldHashes: { price: ids.sha256(String(price)), currency: ids.sha256(currency) },
-            method: "api",
-          };
-        }
-      } catch { /* malformed JSON-LD is not evidence */ }
+    switch (input.attribute) {
+      case "pricing.amount": return pricing(input);
+      case "software.version": return version(input);
+      case "hosting.cost": return hosting(input);
+      case "feature.availability": return feature(input);
+      default: return null;
     }
-    const metaPrice = /<meta[^>]+(?:property|name)=["']product:price:amount["'][^>]+content=["']([^"']+)["']/i.exec(input.text);
-    if (metaPrice) {
-      const price = metaPrice[1]!;
-      const value = typedValue(input.attribute, price, input.dimensions);
-      return {
-        value, rawValue: price, confidence: 0.9,
-        fieldHashes: { price: ids.sha256(price) }, method: "selector",
-      };
-    }
-    return null;
   }
 }
