@@ -83,9 +83,9 @@ export class Neo4jObservationStore implements ObservationStore<ManagedTransactio
       captureId?: string;
     } = {},
   ): Promise<Observation> {
-    const existing = await this.byObsKey(observation.obsKey);
-    if (existing) return existing;
-
+    // Dedup happens INSIDE the fenced transaction with MERGE on the unique
+    // obsKey. A concurrent identical job resolves to the existing observation
+    // instead of racing a CREATE and failing on the uniqueness constraint.
     if (options.supersededBy) {
       const previous = await this.byId(options.supersededBy.previousId);
       if (!previous) throw new NotFoundError("superseded observation does not exist");
@@ -94,16 +94,20 @@ export class Neo4jObservationStore implements ObservationStore<ManagedTransactio
       }
     }
     const s = observation.source;
-    await tx.run(
-      `CREATE (o:Observation {
-         id:$id, obsKey:$obsKey, sourceId:$sourceId, subjectId:$subjectId,
-         attribute:$attribute, dimensionsJson:$dimensionsJson, valueJson:$valueJson, unit:$unit,
-         sourceEffectiveAt:$effective, sourcePublishedAt:$published, recordedAt:$recorded,
-         sourceUrl:$sourceUrl, sourceTitle:$sourceTitle, sourcePublisher:$sourcePublisher,
-         sourcePublishedAt:$sourcePublished, sourceAccessedAt:$accessed,
-         extractionMethod:$method, extractionConfidence:$confidence, obsNormVersion:$version
-       })
-       WITH o MATCH (e:Entity {id:$subjectId}) MERGE (o)-[:OBSERVES]->(e)`,
+    const { records } = await tx.run(
+      `MERGE (o:Observation {obsKey:$obsKey})
+       ON CREATE SET o.id=$id, o.sourceId=$sourceId, o.subjectId=$subjectId,
+                     o.attribute=$attribute, o.dimensionsJson=$dimensionsJson, o.valueJson=$valueJson,
+                     o.unit=$unit, o.sourceEffectiveAt=$effective, o.sourcePublishedAt=$published,
+                     o.recordedAt=$recorded, o.sourceUrl=$sourceUrl, o.sourceTitle=$sourceTitle,
+                     o.sourcePublisher=$sourcePublisher, o.sourcePublishedAt=$sourcePublished,
+                     o.sourceAccessedAt=$accessed, o.extractionMethod=$method,
+                     o.extractionConfidence=$confidence, o.obsNormVersion=$version
+       WITH o
+       OPTIONAL MATCH (e:Entity {id:$subjectId})
+       WITH o, e
+       FOREACH (_ IN CASE WHEN e IS NULL THEN [] ELSE [1] END | MERGE (o)-[:OBSERVES]->(e))
+       RETURN properties(o) AS p, o.id = $id AS created`,
       {
         id: observation.id, obsKey: observation.obsKey, sourceId: observation.sourceId, subjectId,
         attribute: observation.attribute, dimensionsJson: json(observation.dimensions),
@@ -115,30 +119,35 @@ export class Neo4jObservationStore implements ObservationStore<ManagedTransactio
         confidence: observation.extractionConfidence, version: observation.obsNormVersion,
       },
     );
-    if (options.supersededBy) {
+    const row = records[0]!;
+    const stored = toObservation(row.get("p") as Record<string, unknown>);
+    const created = Boolean(row.get("created"));
+    if (created && options.supersededBy) {
       await tx.run(
         `MATCH (old:Observation {id:$old}), (new:Observation {id:$id})
          MERGE (old)-[:SUPERSEDED_BY {detectedAt:datetime($at), researchRunId:$run, reason:$reason}]->(new)`,
         {
-          old: options.supersededBy.previousId, id: observation.id,
+          old: options.supersededBy.previousId, id: stored.id,
           at: options.supersededBy.detectedAt.toISOString(),
           run: options.supersededBy.researchRunId, reason: options.supersededBy.reason,
         },
       );
     }
-    for (const otherId of options.conflictsWith ?? []) {
-      await tx.run(
-        "MATCH (a:Observation {id:$id}), (b:Observation {id:$other}) MERGE (a)-[:CONFLICTS_WITH]->(b)",
-        { id: observation.id, other: otherId },
-      );
+    if (created) {
+      for (const otherId of options.conflictsWith ?? []) {
+        await tx.run(
+          "MATCH (a:Observation {id:$id}), (b:Observation {id:$other}) MERGE (a)-[:CONFLICTS_WITH]->(b)",
+          { id: stored.id, other: otherId },
+        );
+      }
     }
     if (options.captureId) {
       await tx.run(
         "MATCH (c:Capture {id:$capture}), (o:Observation {id:$id}) MERGE (c)-[:OBSERVED]->(o)",
-        { capture: options.captureId, id: observation.id },
+        { capture: options.captureId, id: stored.id },
       );
     }
-    return observation;
+    return stored;
   }
 
   async recordCapture(tx: ManagedTransaction, capture: Capture, observedObservationId?: string): Promise<void> {

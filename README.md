@@ -3,7 +3,7 @@
 Minimi is a conversational agent built around persistent memory rather than disposable chat history. Its first implementation provides atomic episode ingestion, timezone-aware recall, full-text search and a fenced background job ledger. 
 Start here: **[DESIGN.md](DESIGN.md)** (one page) · full reference: **[docs/architecture.md](docs/architecture.md)** · decisions: **[docs/decisions/](docs/decisions/)**
 
-## Status: Slices 1—2 shipped; Slice 3 implemented and offline-verified (integration run pending approval); Slices 4—11 planned
+## Status: Slices 1–7 implemented and offline-verified (Neo4j integration runs pending approval); Slices 8–11 planned
 
 Working & tested: Episode persistence (verbatim, atomic with outbox job), idempotent ingest (upstream `messageId` preferred; content-addressed fallback), per-session sequence guard with `(sessionId, seq)` uniqueness, day-scoped tz-aware verbatim recall with "interpreted as" echo, synchronous full-text search, the Neo4j job ledger — fenced claiming, fenced output commits, provisional outputs, sweeper, replay reconciler — and, offline, the Slice 3 extraction pipeline (episode → provider → schema-validated candidates → exact-span `Evidence` + `Statement` + mention-scoped `Entity`, committed only inside the job fence).
 
@@ -13,7 +13,7 @@ Slice 3 verification is **offline only**: `npx tsc --noEmit`, `npm run test:unit
 
 **Research extraction coverage (explicit):** deterministic structured extraction supports `pricing.amount`, `software.version`, `hosting.cost` and `feature.availability` from JSON-LD/meta markup with required fields (see `SUPPORTED_EXTRACTION_DOMAINS`). Unstructured pages fall back to an injected LLM only for scalar pricing/version values; hosting and feature availability require explicit markup. No price, date, currency or dimension is inferred from free text. Real discovery requires `BRAVE_SEARCH_API_KEY`; without it `/research` returns 503 rather than fabricated results.
 
-Not yet (see architecture.md §11): entity resolution (4) · temporal corrections (5) · hybrid retrieval/synthesis (6) · research subsystem (7) · reasoning flows (8).
+Slices 4–7 (entity resolution, temporal corrections, hybrid retrieval/synthesis, external research) are implemented and offline-verified. Remaining (see architecture.md §11): reasoning flows (8) · change monitoring (9) · comprehensive evaluation (10) · ops hardening (11).
 
 ## Prerequisites
 - Node ≥ 20 · Docker with compose (image pinned: `neo4j:5.26.0-community` + APOC)

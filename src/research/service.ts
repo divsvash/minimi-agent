@@ -80,6 +80,9 @@ export class ResearchService<TX extends object> {
 
       for (const [index, hit] of results.slice(0, this.deps.config.searchLimit).entries()) {
         const captureId = `cap:${ids.sha256([request.jobId, hit.url, String(index)].join("|"))}`;
+        // One Capture per attempt carries the time THAT attempt ran, not the
+        // time the whole research job started.
+        const fetchedAt = this.clock.now().toISOString();
         let fetched;
         try {
           fetched = await this.deps.fetch.get(hit.url, {
@@ -94,7 +97,7 @@ export class ResearchService<TX extends object> {
             : message.includes("blocked") ? "blocked" : "http_error";
           captures.push({
             capture: {
-              id: captureId, fetchedAt: startedAt, sourceId: resolveSourceId(hit, this.deps.sourceIdentity),
+              id: captureId, fetchedAt, sourceId: resolveSourceId(hit, this.deps.sourceIdentity),
               sourceUrl: canonicalUrl(hit.url), outcome, errorKind: message, jobId: request.jobId,
             },
           });
@@ -114,7 +117,7 @@ export class ResearchService<TX extends object> {
         } catch {
           captures.push({
             capture: {
-              id: captureId, fetchedAt: startedAt, sourceId,
+              id: captureId, fetchedAt, sourceId,
               sourceUrl: canonicalUrl(hit.url), finalUrl: canonicalUrl(fetched.finalUrl),
               outcome: "parse_error", httpStatus: fetched.status, bodyHash: ids.sha256(fetched.body),
               jobId: request.jobId,
@@ -133,7 +136,7 @@ export class ResearchService<TX extends object> {
         const publishedAt = hit.publishedAt ?? dimensions.publishedAt ?? null;
         const source = {
           url: canonicalUrl(hit.url), title: hit.title ?? hit.url, publisher: hit.publisher ?? sourceId,
-          ...(hit.publishedAt ? { publishedAt: hit.publishedAt } : {}), accessedAt: startedAt,
+          ...(hit.publishedAt ? { publishedAt: hit.publishedAt } : {}), accessedAt: fetchedAt,
         };
         const candidate: Observation = {
           id: `obs:${ids.sha256([request.jobId, hit.url, String(index)].join("|"))}`,
@@ -173,7 +176,7 @@ export class ResearchService<TX extends object> {
         }
         captures.push({
           capture: {
-            id: captureId, fetchedAt: startedAt, sourceId,
+            id: captureId, fetchedAt, sourceId,
             sourceUrl: canonicalUrl(hit.url), finalUrl: canonicalUrl(fetched.finalUrl),
             outcome: "ok", httpStatus: fetched.status, bodyHash: ids.sha256(fetched.body),
             extractedFieldHashes: extraction.fieldHashes, jobId: request.jobId,

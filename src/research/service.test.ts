@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fixedClock } from "../core/clock.js";
+import { fixedClock, type Clock } from "../core/clock.js";
 import type { AttributeExtractor, FetchProvider, SearchProvider } from "../contracts/ports.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
 import { InMemoryObservationStore } from "../fakes/memoryObservationStore.js";
@@ -41,8 +41,8 @@ const setup = (
   searchProvider = search(["https://vendor.example/pricing"]),
   fetchProvider = fetchHtml(HTML),
   extractor: AttributeExtractor = new SchemaAttributeExtractor(),
+  clock: Clock = fixedClock(new Date("2026-11-20T00:00:00.000Z")),
 ) => {
-  const clock = fixedClock(new Date("2026-11-20T00:00:00.000Z"));
   const observations = new InMemoryObservationStore();
   const service = new ResearchService({
     search: searchProvider, fetch: fetchProvider,
@@ -135,6 +135,21 @@ test("disagreeing current sources abstain regardless of result order", async () 
       "both lineages are preserved",
     );
   }
+});
+
+test("each fetch attempt records its own fetchedAt, not the job start time", async () => {
+  let tick = Date.parse("2026-11-20T00:00:00.000Z");
+  const clock: Clock = { now: () => new Date((tick += 1000)) };
+  const { service } = setup(
+    search(["https://vendor.example/pricing", "https://vendor.example/team-pricing"]),
+    fetchHtml(HTML),
+    new SchemaAttributeExtractor(),
+    clock,
+  );
+  const prepared = await service.prepare(request);
+  const times = prepared.captures.map((c) => c.capture.fetchedAt);
+  assert.ok(times.length >= 2);
+  assert.equal(new Set(times).size, times.length, "no two attempts share a fetch timestamp");
 });
 
 test("observeUncommitted is explicit: outcome is not persisted", async () => {

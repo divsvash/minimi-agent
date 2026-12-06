@@ -41,6 +41,26 @@ async function count(cypher: string): Promise<number> {
   }
 }
 
+test("concurrent identical inserts resolve to one observation", async () => {
+  const seed = newSession(ctx.driver, "WRITE");
+  try {
+    await seed.run(
+      "MERGE (e:Entity {id:'ent:acme'}) ON CREATE SET e.type='org', e.canonicalName='Acme', e.aliases=[], e.status='active', e.createdAt=datetime(), e.updatedAt=datetime()",
+    );
+  } finally {
+    await seed.close();
+  }
+  const store = new Neo4jObservationStore(ctx.driver);
+  const run = (id: string): Promise<Observation> => {
+    const session = newSession(ctx.driver, "WRITE");
+    return session.executeWrite((tx) => store.insertObservation(tx as ManagedTransaction, observation(id, "key-concurrent", 4900), "ent:acme"))
+      .finally(() => session.close());
+  };
+  const [a, b] = await Promise.all([run("obs-a"), run("obs-b")]);
+  assert.equal(a.id, b.id);
+  assert.equal(await count("MATCH (o:Observation {obsKey:'key-concurrent'}) RETURN count(o) AS n"), 1);
+});
+
 test("Neo4j persists immutable observations and one capture per fetch attempt", async () => {
   const seed = newSession(ctx.driver, "WRITE");
   try {
