@@ -267,6 +267,11 @@ export type ResearchAttempt = {
   accessible?: boolean;
   attributeExtracted?: boolean;
   dimsComparable?: boolean | null;
+  /** Links the attempt to the exact observation and capture it produced. */
+  observationId?: string;
+  captureId?: string;
+  /** Hash of the observation value this attempt actually produced. */
+  valueHash?: string;
   value?: string | number | boolean | null;
   sourceEffectiveAt?: string | null;
   sourcePublishedAt?: string | null;

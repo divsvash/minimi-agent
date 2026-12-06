@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { ResearchAttempt } from "../contracts/ports.js";
 import type { Observation } from "../contracts/schemas.js";
+import { valueHash } from "./normalize.js";
 import {
   decideVerdict, freshEnough, type FreshnessPolicy, type VerdictInput, type VerdictResult,
 } from "./verdict.js";
@@ -36,8 +37,13 @@ const obs = (over: Partial<Observation> = {}): Observation => ({
 const ok: ResearchAttempt = {
   outcome: "ok", url: "https://vendor.example/pricing", sourceId: "vendor.example",
   relevant: true, accessible: true, attributeExtracted: true, dimsComparable: true,
+  observationId: "current", captureId: "cap-1", valueHash: valueHash(4900),
   value: 4900, sourceEffectiveAt: "2026-11-15T00:00:00.000Z", authoritative: true, fresh: true,
 };
+
+const okFor = (value: string | number | boolean, observationId = "current"): ResearchAttempt => ({
+  ...ok, value, valueHash: valueHash(value), observationId,
+});
 
 const input = (over: Partial<VerdictInput> = {}): VerdictInput => ({
   entityResolved: true,
@@ -52,8 +58,8 @@ const input = (over: Partial<VerdictInput> = {}): VerdictInput => ({
 const verdict = (over: Partial<VerdictInput> = {}): VerdictResult => decideVerdict(input(over));
 
 test("genuine price increase and decrease are changed", () => {
-  assert.equal(verdict({ current: obs({ value: 5900 }) }).verdict, "changed");
-  assert.equal(verdict({ current: obs({ value: 3900 }) }).verdict, "changed");
+  assert.equal(verdict({ current: obs({ id: "current", value: 5900 }), attempts: [okFor(5900)] }).verdict, "changed");
+  assert.equal(verdict({ current: obs({ id: "current", value: 3900 }), attempts: [okFor(3900)] }).verdict, "changed");
 });
 
 test("fresh authoritative equal values are verified_unchanged", () => {
@@ -139,9 +145,9 @@ test("conflicting evidence is never verified_unchanged", () => {
   assert.equal(equal.verdict, "no_change_found");
   assert.equal(equal.reason, "conflicting_unresolved");
   const different = verdict({
-    current: obs({ value: 5900 }),
+    current: obs({ id: "current", value: 5900 }),
     conflicts: ["obs-x"],
-    attempts: [{ ...ok, value: 5900 }, { ...ok, conflictWith: "obs-x" }],
+    attempts: [okFor(5900), { ...okFor(5900), conflictWith: "obs-x" }],
   });
   assert.equal(different.verdict, "changed", "a genuine change stands while conflicts are shown");
 });
@@ -161,6 +167,16 @@ test("a first successful observation never becomes changed or verified_unchanged
   assert.equal(result.reason, "no_baseline");
 });
 
+test("authority from an unrelated attempt cannot authorize a different observation", () => {
+  const unrelatedAuthoritative = { ...ok, observationId: "other-observation", valueHash: valueHash(5900) };
+  const nonAuthoritativeCurrent = {
+    ...ok, sourceId: "other.example", authoritative: false, observationId: "current", valueHash: valueHash(4900),
+  };
+  const result = verdict({ attempts: [unrelatedAuthoritative, nonAuthoritativeCurrent] });
+  assert.equal(result.verdict, "no_change_found");
+  assert.equal(result.reason, "source_not_authoritative");
+});
+
 test("duplicate replay of the same verdict input is idempotent", () => {
   assert.deepEqual(verdict(), verdict());
 });
@@ -168,6 +184,13 @@ test("duplicate replay of the same verdict input is idempotent", () => {
 test("a supersession chain compares the predecessor against its successor", () => {
   const baseline = obs({ id: "old", value: 4900, sourceEffectiveAt: "2026-11-01T00:00:00.000Z" });
   const current = obs({ id: "new", value: 5900, sourceEffectiveAt: "2026-11-15T00:00:00.000Z" });
-  assert.equal(verdict({ baseline, current }).verdict, "changed");
-  assert.equal(verdict({ baseline, current: obs({ ...current, value: 4900 }) }).verdict, "verified_unchanged");
+  assert.equal(verdict({ baseline, current, attempts: [okFor(5900, "new")] }).verdict, "changed");
+  assert.equal(
+    verdict({
+      baseline,
+      current: obs({ ...current, value: 4900 }),
+      attempts: [okFor(4900, "new")],
+    }).verdict,
+    "verified_unchanged",
+  );
 });

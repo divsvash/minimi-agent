@@ -1,6 +1,7 @@
 import type { ResearchAttempt, ResearchReason, Verdict } from "../contracts/ports.js";
 import type { ComparisonOutcome, Observation } from "../contracts/schemas.js";
 import { compare } from "./compare.js";
+import { valueHash } from "./normalize.js";
 
 /** Versioned, explicit policy. Authority is never inferred from ranking or confidence. */
 export interface FreshnessPolicy {
@@ -62,7 +63,8 @@ export function decideVerdict(input: VerdictInput): VerdictResult {
     return { verdict: "no_change_found", reason: "attribute_not_extracted" };
   }
 
-  const comparison = compare(input.baseline, input.current);
+  const current = input.current;
+  const comparison = compare(input.baseline, current);
   if (comparison.verdict === "normalization_mismatch") {
     return { verdict: "no_change_found", reason: "normalization_mismatch", comparison };
   }
@@ -70,10 +72,20 @@ export function decideVerdict(input: VerdictInput): VerdictResult {
     return { verdict: "no_change_found", reason: "dimension_mismatch", comparison };
   }
 
-  const authoritative = ok.some(
-    (a) => a.relevant !== false && input.policy.authoritativeSourceIds.includes(a.sourceId ?? ""),
+  // Authority is a property of the evidence selected for THIS comparison, never
+  // of an unrelated successful attempt. The attempt must be linked to the
+  // current observation, have extracted the attribute with comparable dims, and
+  // agree with the value being evaluated.
+  const currentHash = valueHash(current.value);
+  const currentAttempts = ok.filter(
+    (a) => a.observationId === current.id && a.attributeExtracted === true && a.dimsComparable !== false,
   );
-  const fresh = freshEnough(input.current, input.current.attribute, input.policy, input.now);
+  const authoritative = currentAttempts.some(
+    (a) => a.relevant !== false
+      && input.policy.authoritativeSourceIds.includes(a.sourceId ?? "")
+      && (a.valueHash === undefined || a.valueHash === currentHash),
+  );
+  const fresh = freshEnough(current, current.attribute, input.policy, input.now);
   const conflicted = (input.conflicts?.length ?? 0) > 0 || ok.some((a) => Boolean(a.conflictWith));
 
   if (comparison.valueEqual) {

@@ -6,7 +6,7 @@ import type {
 } from "../contracts/ports.js";
 import type { Capture, Observation } from "../contracts/schemas.js";
 import type { ResearchConfig } from "./config.js";
-import { canonicalUrl, normalizeDimensions, obsKey } from "./normalize.js";
+import { canonicalUrl, normalizeDimensions, obsKey, valueHash } from "./normalize.js";
 import { canSupersede } from "./lineage.js";
 import { resolveSourceId, type SourceIdentityConfig } from "./sourceIdentity.js";
 import { decideVerdict, type FreshnessPolicy } from "./verdict.js";
@@ -54,6 +54,14 @@ export class ResearchService<TX extends object> {
     const attempts: ResearchAttempt[] = [];
     const captures: { capture: Capture; observationId?: string }[] = [];
     const observations: { observation: Observation; supersededBy?: string; conflictsWith?: string[] }[] = [];
+    const extracted: {
+      observation: Observation;
+      sourceId: string;
+      captureId: string;
+      authoritative: boolean;
+      dimsComparable: boolean;
+      valueHash: string;
+    }[] = [];
 
     for (const query of queries) {
       let results: { url: string; title?: string; snippet?: string; publisher?: string; publishedAt?: string | null }[];
@@ -148,6 +156,14 @@ export class ResearchService<TX extends object> {
         };
         const existing = await this.deps.observations.byObsKey(candidate.obsKey);
         const current = existing ?? candidate;
+        const extractedHash = valueHash(current.value);
+        const dimsComparable = JSON.stringify(normalizeDimensions(current.dimensions))
+          === JSON.stringify(normalizeDimensions(dimensions));
+        const authoritative = this.deps.policy.authoritativeSourceIds.includes(sourceId);
+        extracted.push({
+          observation: current, sourceId, captureId, authoritative, dimsComparable,
+          valueHash: extractedHash,
+        });
         if (!existing) {
           const supersede = baseline && baseline.sourceId === current.sourceId
             && canSupersede({ previous: baseline, successor: current })
@@ -166,23 +182,40 @@ export class ResearchService<TX extends object> {
         });
         attempts.push({
           query, url: hit.url, sourceId, outcome: "ok", relevant: true, accessible: true,
-          attributeExtracted: true,
+          attributeExtracted: true, dimsComparable,
+          observationId: current.id, captureId, valueHash: extractedHash,
           value: typeof current.value === "object" ? null : current.value,
           sourceEffectiveAt: effectiveAt, sourcePublishedAt: publishedAt,
-          authoritative: true, fresh: false,
+          authoritative, fresh: false,
         });
       }
     }
 
-    const current = observations.at(-1)?.observation
+    // Current evidence is selected by explicit eligibility + source policy,
+    // NEVER by search-result order. An authoritative attempt must belong to the
+    // observation being compared and have extracted comparable dimensions.
+    const eligible = extracted
+      .filter((e) => e.authoritative && e.dimsComparable)
+      .sort((a, b) => a.observation.id.localeCompare(b.observation.id));
+    const current = eligible[0]?.observation
+      ?? extracted.sort((a, b) => a.observation.id.localeCompare(b.observation.id))[0]?.observation
       ?? (await this.deps.observations.latestFor(subjectId, request.attribute, dimensions));
-    const conflicts = observations.flatMap((w) => w.conflictsWith ?? []);
+
+    const conflicts = new Set<string>();
+    for (const w of observations) for (const id of w.conflictsWith ?? []) conflicts.add(id);
+    for (let i = 0; i < eligible.length; i++) {
+      for (let j = i + 1; j < eligible.length; j++) {
+        if (eligible[i]!.sourceId !== eligible[j]!.sourceId || eligible[i]!.valueHash !== eligible[j]!.valueHash) {
+          conflicts.add(eligible[j]!.observation.id);
+        }
+      }
+    }
     const decision = decideVerdict({
       entityResolved: true,
       baseline,
       current: current ?? null,
       attempts,
-      conflicts,
+      conflicts: [...conflicts],
       now: this.clock.now(),
       policy: this.deps.policy,
     });
