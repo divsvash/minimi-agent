@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fixedClock } from "../core/clock.js";
-import type { FetchProvider, SearchProvider } from "../contracts/ports.js";
+import type { AttributeExtractor, FetchProvider, SearchProvider } from "../contracts/ports.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
 import { InMemoryObservationStore } from "../fakes/memoryObservationStore.js";
 import { JobWorker } from "../jobs/worker.js";
@@ -37,12 +37,16 @@ const baseline = {
   extractionMethod: "selector" as const, extractionConfidence: 0.9, obsNormVersion: 1,
 };
 
-const setup = (searchProvider = search(["https://vendor.example/pricing"]), fetchProvider = fetchHtml(HTML)) => {
+const setup = (
+  searchProvider = search(["https://vendor.example/pricing"]),
+  fetchProvider = fetchHtml(HTML),
+  extractor: AttributeExtractor = new SchemaAttributeExtractor(),
+) => {
   const clock = fixedClock(new Date("2026-11-20T00:00:00.000Z"));
   const observations = new InMemoryObservationStore();
   const service = new ResearchService({
     search: searchProvider, fetch: fetchProvider,
-    extractor: new SchemaAttributeExtractor(), observations, clock, config: CONFIG,
+    extractor, observations, clock, config: CONFIG,
     policy: { version: "policy/1", freshnessWindowDays: { "pricing.amount": 30 }, authoritativeSourceIds: ["vendor.example"] },
   });
   return { clock, observations, service };
@@ -93,6 +97,44 @@ test("failed fetch records a capture but no observation", async () => {
   assert.equal(prepared.outcome.reason, "no_successful_attempt");
   await prepared.commit({});
   assert.equal((await observations.history("ent:acme", "pricing.amount")).length, 0);
+});
+
+test("disagreeing current sources abstain regardless of result order", async () => {
+  const disagreeingExtractor: AttributeExtractor = {
+    extract: async ({ url, dimensions }) => {
+      const amountMinor = url.includes("alt") ? 7900 : 5900;
+      return {
+        value: {
+          kind: "pricing.amount", amountMinor,
+          currency: dimensions.currency ?? "USD",
+          billingPeriod: dimensions.billingPeriod ?? "monthly",
+          plan: dimensions.plan ?? "team",
+        },
+        rawValue: amountMinor,
+        confidence: 0.9,
+        fieldHashes: {},
+        method: "api",
+      };
+    },
+  };
+  const urls = ["https://vendor.example/pricing", "https://vendor.example/alt-pricing"];
+
+  for (const ordered of [urls, [...urls].reverse()]) {
+    const { service } = setup(search(ordered), fetchHtml(HTML), disagreeingExtractor);
+    const prepared = await service.prepare(request);
+    assert.equal(prepared.outcome.verdict, "no_change_found");
+    assert.equal(prepared.outcome.reason, "conflicting_unresolved");
+    assert.equal(
+      prepared.outcome.run.attempts.filter((a) => Boolean(a.conflictWith)).length,
+      2,
+      "each disagreeing attempt names the other observation",
+    );
+    assert.equal(
+      new Set(prepared.captures.map((c) => c.observationId)).size,
+      2,
+      "both lineages are preserved",
+    );
+  }
 });
 
 test("observeUncommitted is explicit: outcome is not persisted", async () => {

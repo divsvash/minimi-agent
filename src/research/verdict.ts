@@ -18,6 +18,8 @@ export interface VerdictInput {
   now: Date;
   policy: FreshnessPolicy;
   conflicts?: readonly string[];
+  /** True when eligible CURRENT sources on the same dimensions disagree. */
+  currentConflict?: boolean;
 }
 
 export interface VerdictResult {
@@ -70,6 +72,11 @@ export function decideVerdict(input: VerdictInput): VerdictResult {
   }
   if (comparison.verdict === "dimension_mismatch") {
     return { verdict: "no_change_found", reason: "dimension_mismatch", comparison };
+  }
+  // Disagreeing current sources cannot support a single conclusion. Both are
+  // preserved in the bundle; choosing one by order would be a silent winner.
+  if (input.currentConflict) {
+    return { verdict: "no_change_found", reason: "conflicting_unresolved", comparison };
   }
 
   // Authority is a property of the evidence selected for THIS comparison, never

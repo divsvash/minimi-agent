@@ -203,19 +203,35 @@ export class ResearchService<TX extends object> {
 
     const conflicts = new Set<string>();
     for (const w of observations) for (const id of w.conflictsWith ?? []) conflicts.add(id);
-    for (let i = 0; i < eligible.length; i++) {
-      for (let j = i + 1; j < eligible.length; j++) {
-        if (eligible[i]!.sourceId !== eligible[j]!.sourceId || eligible[i]!.valueHash !== eligible[j]!.valueHash) {
-          conflicts.add(eligible[j]!.observation.id);
-        }
+
+    // Reconcile ALL eligible current observations on matching dimensions as a
+    // set. Disagreeing values in different lineages are preserved, never
+    // averaged or resolved by result order.
+    const dimSignature = (observation: Observation): string =>
+      JSON.stringify(normalizeDimensions(observation.dimensions));
+    const currentSignature = current ? dimSignature(current) : null;
+    const comparableEligible = currentSignature
+      ? eligible.filter((e) => dimSignature(e.observation) === currentSignature)
+      : [];
+    const distinctValues = new Set(comparableEligible.map((e) => e.valueHash));
+    const currentConflict = distinctValues.size > 1;
+    if (currentConflict) {
+      for (const entry of comparableEligible) {
+        const other = comparableEligible.find((e) => e.observation.id !== entry.observation.id);
+        if (!other) continue;
+        conflicts.add(other.observation.id);
+        const attempt = attempts.find((a) => a.observationId === entry.observation.id);
+        if (attempt) attempt.conflictWith = other.observation.id;
       }
     }
+
     const decision = decideVerdict({
       entityResolved: true,
       baseline,
       current: current ?? null,
       attempts,
       conflicts: [...conflicts],
+      currentConflict,
       now: this.clock.now(),
       policy: this.deps.policy,
     });
