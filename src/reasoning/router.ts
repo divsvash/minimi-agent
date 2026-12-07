@@ -45,7 +45,13 @@ function classify(question: string): { class: QueryClass; date?: string; needsVe
 export function stepsFor(c: QueryClass): PlanStep[] {
   switch (c) {
     case "Q1":
-      return [step(1, "episode_recall"), step(2, "synthesize", ["step-1"])];
+      // Verbatim recall plus the grounded statements asserted by those episodes,
+      // so final synthesis can cite real evidence ids.
+      return [
+        step(1, "episode_recall"),
+        step(2, "statement_recall", ["step-1"]),
+        step(3, "synthesize", ["step-1", "step-2"]),
+      ];
     case "Q2":
       return [
         step(1, "episode_recall"),

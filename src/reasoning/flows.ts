@@ -1,4 +1,6 @@
+import { ids } from "../core/ids.js";
 import { dayRangeUtc } from "../core/time.js";
+import type { Clock } from "../core/clock.js";
 import type {
   EvidenceResolver, EvidenceBundle, StatementStore, EpisodeStore, Synthesizer,
 } from "../contracts/ports.js";
@@ -6,6 +8,7 @@ import type {
   AnswerRecord, ComparisonOutcome, FlowResult, Observation, PlanOperation, RetrievalPlan,
 } from "../contracts/schemas.js";
 import { compare } from "../research/compare.js";
+import { resolveDateReference } from "../temporal/dateReference.js";
 import type { ResearchService } from "../research/service.js";
 import type { EntityResolutionService } from "../resolution/service.js";
 import type { RetrievalService } from "../retrieval/service.js";
@@ -19,6 +22,7 @@ export interface FlowDeps<TX extends object> {
   research: ResearchService<TX>;
   synthesizer: Synthesizer;
   evidenceResolver?: EvidenceResolver;
+  clock?: Clock;
 }
 
 export interface FlowContext {
@@ -27,6 +31,7 @@ export interface FlowContext {
   /** Historical baseline from a stored answer, never a rewrite of it. */
   baseline?: Observation | null;
   answerRecord?: AnswerRecord | null;
+  limits?: { maxSteps?: number; maxResearchCalls?: number; deadlineMs?: number };
 }
 
 type ResearchOutcomeLike = {
@@ -49,9 +54,12 @@ export function flowHandlers<TX extends object>(
 ): Record<PlanOperation, StepHandler> {
   const episodeRecall: StepHandler = async (input) => {
     const tz = String(input.tz ?? ctx.tz ?? plan.tz ?? "UTC");
-    const date = typeof input.date === "string" ? input.date : plan.timeRange?.date;
+    const reference = typeof input.date === "string" ? input.date : plan.timeRange?.date;
+    const date = reference
+      ? resolveDateReference(reference, tz, deps.clock?.now() ?? new Date())
+      : null;
     if (!date) return { output: { episodes: [], interpretedAs: null }, evidenceRefs: [] };
-    const { from, to } = dayRangeUtc(/^\d{4}-\d{2}-\d{2}$/.test(date) ? date : date, tz);
+    const { from, to } = dayRangeUtc(date, tz);
     const episodes = await deps.episodes.byOccurredRange(from, to);
     return {
       output: {
@@ -155,7 +163,10 @@ export async function runFlow<TX extends object>(
   deps: FlowDeps<TX>,
   ctx: FlowContext,
 ): Promise<{ execution: ExecutionResult; result: FlowResult }> {
-  const execution = await executePlan(plan, { handlers: flowHandlers(deps, ctx, plan) });
+  const execution = await executePlan(plan, {
+    handlers: flowHandlers(deps, ctx, plan),
+    ...(ctx.limits ?? {}),
+  });
   const answer = (execution.outputs[Object.keys(execution.outputs).find((id) => id.startsWith("step-") && (execution.outputs[id] as { answer?: unknown })?.answer) ?? ""] as { answer?: FlowResult["answer"] } | undefined)?.answer ?? null;
   const recall = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "interpretedAs" in v) as {
     episodes: { id: string }[];
@@ -167,6 +178,21 @@ export async function runFlow<TX extends object>(
   const comparison = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "comparison" in v) as {
     comparison: ComparisonOutcome | null;
   } | undefined;
+
+  const answeredAt = (deps.clock?.now() ?? new Date()).toISOString();
+  const answerRecord = answer
+    ? {
+      id: `ans:${ids.sha256([ctx.question, answeredAt, plan.planHash].join("|"))}`,
+      question: ctx.question,
+      answeredAt,
+      answer,
+      evidenceRefs: [...new Set([...execution.evidenceRefs, ...answer.citations])],
+      planHash: plan.planHash,
+      planSource: plan.source,
+      ...(plan.asOfValid ? { asOfValid: plan.asOfValid } : {}),
+      ...(plan.asOfTx ? { asOfTx: plan.asOfTx } : {}),
+    }
+    : null;
 
   const result: FlowResult = {
     question: ctx.question,
@@ -193,6 +219,7 @@ export async function runFlow<TX extends object>(
     sources: [...new Set(latest?.run.attempts.map((a) => a.url ?? "").filter(Boolean) ?? [])],
     conflicts: answer?.conflicts ?? [],
     answer,
+    answerRecord,
     evidenceRefs: execution.evidenceRefs,
     steps: execution.steps.map((s) => ({
       stepId: s.stepId, op: s.op, status: s.status, error: s.error ?? null,

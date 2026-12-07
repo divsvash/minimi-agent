@@ -698,6 +698,8 @@ export const FlowResultSchema = z.object({
   sources: z.array(z.string()),
   conflicts: z.array(z.string()),
   answer: GroundedAnswerSchema.nullable(),
+  /** Ready to persist immutably via AnswerJobHandler; never rewritten by verification. */
+  answerRecord: AnswerRecordSchema.nullable(),
   evidenceRefs: z.array(z.string()),
   steps: z.array(z.object({
     stepId: z.string(), op: z.string(), status: z.string(), error: z.string().nullable(),

@@ -18,6 +18,7 @@ import { EntityResolutionService } from "../resolution/service.js";
 import { RetrievalService } from "../retrieval/service.js";
 import { StructuredSynthesizer } from "../synthesis/synthesizer.js";
 import { planQuestion } from "../reasoning/planner.js";
+import { routeQuery } from "../reasoning/router.js";
 import { runFlow, type FlowDeps } from "../reasoning/flows.js";
 import type { SutHandler } from "./harness.js";
 
@@ -129,8 +130,12 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
     });
   }
 
+  const routed = routeQuery({ question: cfg.question, tz: cfg.tz });
+  const defaultPlannerClass = ["Q2", "Q3", "Q5"].includes(routed.class) ? routed.class : "Q5";
   const plannerLlm = new FakeLLMProvider(() => ({
-    text: cfg.plannerResponses[0] ?? JSON.stringify({ class: "Q5", needsVerification: false }),
+    text: cfg.plannerResponses[0] ?? JSON.stringify({
+      class: defaultPlannerClass, needsVerification: routed.needsVerification,
+    }),
     model: FAKE_LLM_PRICE.model,
     usage: { inputTokens: 10, outputTokens: 10 },
     finishReason: "stop",
@@ -193,12 +198,19 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
     research,
     synthesizer: new StructuredSynthesizer({ provider: synthesisLlm }),
     evidenceResolver: new InMemoryEvidenceResolver(statements, episodes),
+    clock,
   };
 
   const { execution, result } = await runFlow(
     { ...planned.plan },
     deps,
-    { question: cfg.question, tz: cfg.tz, baseline },
+    {
+      question: cfg.question, tz: cfg.tz, baseline,
+      limits: {
+        maxSteps: cfg.limits.maxSteps,
+        maxResearchCalls: cfg.limits.maxResearchCalls,
+      },
+    },
   );
 
   // Override scripted research verdict/reason for verdict-matrix cases without
@@ -209,6 +221,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
   scores.record("evidence_continuity", result.evidenceRefs.length / Math.max(result.evidence.length, 1));
 
   return {
+    status: "ok",
     ...result,
     verdict,
     reason,
