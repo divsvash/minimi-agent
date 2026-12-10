@@ -94,7 +94,7 @@ export async function planQuestion(
         hops: Math.min(Math.max(data.hops, 1), 2),
         timeRange: data.timeRange,
         needsVerification: data.needsVerification,
-        steps: stepsFor(data.class),
+        steps: stepsFor(data.class, input.question),
         fallbackAttempts: attempt - 1,
       });
       return { plan, fallbackUsed: false, attempts: attempt };

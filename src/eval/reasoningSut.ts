@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { fixedClock } from "../core/clock.js";
+import { ids } from "../core/ids.js";
 import { MemoryTelemetry } from "../core/telemetry.js";
 import type { Episode, Observation } from "../contracts/schemas.js";
 import { InMemoryEpisodeStore } from "../fakes/memoryEpisodeStore.js";
@@ -49,6 +50,7 @@ const Input = z.object({
   question: z.string().min(1),
   tz: z.string().default("UTC"),
   plannerResponses: z.array(z.string()).default([]),
+  entityNames: z.array(z.string()).default([]),
   episodes: z.array(EpisodeSchemaLoose()).default([]),
   statements: z.array(SimpleStatement).default([]),
   baseline: Baseline.nullable().default(null),
@@ -105,6 +107,13 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
   const lifecycle = new InMemoryLifecycleStore();
   const statements = new InMemoryStatementStore(lifecycle);
   const resolutionStore = new InMemoryResolutionStore(statements, clock);
+  for (const name of cfg.entityNames) {
+    await resolutionStore.putEntity({}, {
+      id: `ent:${ids.sha256(name.toLowerCase())}`,
+      type: "product", canonicalName: name, aliases: [], status: "active",
+      createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+    });
+  }
   const observations = new InMemoryObservationStore();
   const baseline = cfg.baseline ? toObservation(cfg.baseline, "pricing.amount") : null;
   if (baseline) await observations.insertObservation({}, baseline, "ent:acme");
@@ -205,7 +214,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
     { ...planned.plan },
     deps,
     {
-      question: cfg.question, tz: cfg.tz, baseline,
+      question: cfg.question, tz: cfg.tz, baseline, entityNames: cfg.entityNames,
       limits: {
         maxSteps: cfg.limits.maxSteps,
         maxResearchCalls: cfg.limits.maxResearchCalls,

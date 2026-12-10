@@ -42,7 +42,13 @@ function classify(question: string): { class: QueryClass; date?: string; needsVe
   return { class: "Q5", needsVerification: false };
 }
 
-export function stepsFor(c: QueryClass): PlanStep[] {
+export function stepsFor(c: QueryClass, question = ""): PlanStep[] {
+  const q = question.toLowerCase();
+  const attributes = [
+    ...(/\b(?:pricing|price|cost|billing)\b/.test(q) ? ["pricing.amount"] : []),
+    ...(/\b(?:release|version|shipped|ship)\b/.test(q) ? ["software.version"] : []),
+  ];
+  const researchAttributes = attributes.length > 0 ? attributes : ["pricing.amount"];
   switch (c) {
     case "Q1":
       // Verbatim recall plus the grounded statements asserted by those episodes,
@@ -64,8 +70,8 @@ export function stepsFor(c: QueryClass): PlanStep[] {
       return [
         step(1, "episode_recall"),
         step(2, "entity_resolve", ["step-1"]),
-        step(3, "research", ["step-2"]),
-        step(4, "compare", ["step-2", "step-3"]),
+        step(3, "research", ["step-2"], { entitiesFromStep: "step-2", attributes: researchAttributes }),
+        step(4, "compare", ["step-2", "step-3"], { fromStep: "step-3" }),
         step(5, "synthesize", ["step-2", "step-4"]),
       ];
     case "Q4":
@@ -95,7 +101,7 @@ export function routeQuery(input: { question: string; tz?: string; now?: Date })
     hops: 1,
     needsVerification: classified.needsVerification,
     ...(classified.date ? { timeRange: { date: classified.date, tz: input.tz ?? "UTC" } } : {}),
-    steps: stepsFor(classified.class),
+    steps: stepsFor(classified.class, input.question),
     fallbackAttempts: 0,
   });
 }

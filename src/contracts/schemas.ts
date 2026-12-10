@@ -700,6 +700,15 @@ export const FlowResultSchema = z.object({
   answer: GroundedAnswerSchema.nullable(),
   /** Ready to persist immutably via AnswerJobHandler; never rewritten by verification. */
   answerRecord: AnswerRecordSchema.nullable(),
+  /** One entry per researched entity/attribute, each with its own evidence. */
+  perEntity: z.array(z.object({
+    entityId: z.string(),
+    attribute: z.string(),
+    verdict: z.string(),
+    reason: z.string().nullable(),
+    comparison: ComparisonOutcomeSchema.nullable(),
+    evidenceRefs: z.array(z.string()),
+  })),
   evidenceRefs: z.array(z.string()),
   steps: z.array(z.object({
     stepId: z.string(), op: z.string(), status: z.string(), error: z.string().nullable(),

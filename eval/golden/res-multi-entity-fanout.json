@@ -1,0 +1,33 @@
+{
+  "id": "res-multi-entity-fanout",
+  "title": "Multi-entity CRM research fans out per entity with separate evidence",
+  "kind": "scenario",
+  "question": "Has pricing changed for these CRMs since 3 November?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Has pricing changed for these CRMs since 3 November?",
+    "entityNames": ["HubSpot", "Attio", "PagerDuty", "Terraform", "ClickHouse"],
+    "limits": { "maxSteps": 8, "maxResearchCalls": 8 },
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+    ],
+    "baseline": { "value": 4900 },
+    "research": { "verdict": "changed", "currentValue": 5900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": []
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "perEntity.length", "op": "eq", "value": 5 },
+    { "path": "perEntity.0.entityId", "op": "exists" },
+    { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
+    { "path": "verdict", "op": "eq", "value": "changed" },
+    { "path": "partial", "op": "eq", "value": false }
+  ],
+  "metrics": ["fanout_limit", "flow_completion", "evidence_continuity"],
+  "noChangeTrap": false,
+  "rationale": "Five resolved entities each get their own research operation and comparison, with per-entity evidence retained; result order does not select a winner.",
+  "slice": 8
+}

@@ -67,6 +67,7 @@
     "res-invalid-tool-rejected.json": "a472e9cb41774f815628bb8701cb2349ac56c929fc7f75fa973bc61b93c1568f",
     "res-missing-attribute.json": "27c2ff70a331b1e317b30a5e85e58e4ece335f4a9b29f35e17cda134ab0fff3f",
     "res-monthly-vs-annual.json": "41e17c3b1731973ec250624f46df7efb5ef80462a9e3ebd843b88af56434ca7d",
+    "res-multi-entity-fanout.json": "f3a921b902798a728ec40d35a8ecb508c292e864716b4da7305f94fd01da3796",
     "res-multiple-sources-agreeing.json": "ccd2d7da55d632502172abbd511a987b6f7d58776e07d1456c4efd599b9bf75c",
     "res-multiple-sources-disagreeing.json": "759d8db91d995b86e9c125bcdf13fcd0c49a8aeb701c5870edf6d4ace9c3f001",
     "res-no-baseline.json": "78da6f72136159bb2a7fa3844eb4267c8e72577f381bdc907d1277fe09480a9f",

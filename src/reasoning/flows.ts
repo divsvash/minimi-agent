@@ -32,6 +32,8 @@ export interface FlowContext {
   baseline?: Observation | null;
   answerRecord?: AnswerRecord | null;
   limits?: { maxSteps?: number; maxResearchCalls?: number; deadlineMs?: number };
+  /** Explicit entity mentions to resolve for fan-out (planner or caller supplied). */
+  entityNames?: string[];
 }
 
 type ResearchOutcomeLike = {
@@ -94,37 +96,81 @@ export function flowHandlers<TX extends object>(
   };
 
   const entityResolve: StepHandler = async (input) => {
-    const names = Array.isArray(input.names) ? input.names as string[] : [];
-    const decisions = await Promise.all(names.map((name) => deps.resolution.resolve({ mention: { name } })));
+    const names = (Array.isArray(input.names) ? input.names as string[] : [])
+      .concat(ctx.entityNames ?? [])
+      .concat(plan.entities);
+    const uniqueNames = [...new Set(names)];
+    const decisions = await Promise.all(uniqueNames.map((name) => deps.resolution.resolve({ mention: { name } })));
     const entities = decisions.flatMap((d) => (d.outcome === "matched" && "entityId" in d ? [d.entityId] : []));
-    return { output: { entities, decisions }, evidenceRefs: entities };
+    const unresolved = uniqueNames.filter((_, i) => decisions[i]!.outcome !== "matched");
+    return { output: { entities, unresolved, decisions }, evidenceRefs: entities };
   };
 
-  const research: StepHandler = async (input) => {
+  const research: StepHandler = async (input, stepCtx) => {
+    const fromStep = typeof input.entitiesFromStep === "string"
+      ? stepCtx.results.get(input.entitiesFromStep) as { entities?: string[] } | undefined
+      : undefined;
     const entity = (input.entity ?? {}) as { name?: string; id?: string };
-    const outcome = await deps.research.observeUncommitted({
-      entity: { name: String(entity.name ?? ctx.question), id: entity.id },
-      attribute: String(input.attribute ?? "pricing.amount"),
-      dimensions: (input.dimensions ?? {}) as Record<string, string>,
-      baseline: (input.baseline as Observation | null | undefined) ?? ctx.baseline ?? null,
-    });
+    const entityIds = fromStep?.entities?.length
+      ? fromStep.entities
+      : [String(entity.id ?? entity.name ?? ctx.question)];
+    const attributes = Array.isArray(input.attributes) && input.attributes.length > 0
+      ? input.attributes.map(String)
+      : [String(input.attribute ?? "pricing.amount")];
+    const budget = Math.max(ctx.limits?.maxResearchCalls ?? 4, 1);
+    const pairs = entityIds.flatMap((entityId) => attributes.map((attribute) => ({ entityId, attribute })))
+      .slice(0, budget);
+    const perEntity = await Promise.all(pairs.map(async ({ entityId, attribute }) => {
+      const outcome = await deps.research.observeUncommitted({
+        entity: { name: entityId, id: entityId },
+        attribute,
+        dimensions: (input.dimensions ?? {}) as Record<string, string>,
+        baseline: (input.baseline as Observation | null | undefined) ?? ctx.baseline ?? null,
+      });
+      const evidenceRefs = outcome.run.attempts.flatMap((a) =>
+        [a.observationId, a.captureId].filter((v): v is string => Boolean(v)));
+      return { entityId, attribute, outcome, evidenceRefs };
+    }));
     return {
-      output: { outcome },
-      evidenceRefs: outcome.run.attempts.flatMap((a) => [a.observationId, a.captureId].filter((v): v is string => Boolean(v))),
+      output: {
+        outcome: perEntity[0]?.outcome ?? null,
+        outcomes: perEntity.map((e) => e.outcome),
+        perEntity,
+      },
+      evidenceRefs: perEntity.flatMap((e) => e.evidenceRefs),
     };
   };
 
   const compareStep: StepHandler = async (_input, stepCtx) => {
-    const researchOutputs = plan.steps
+    const entries = plan.steps
       .filter((s) => s.op === "research")
-      .map((s) => stepCtx.results.get(s.id) as { outcome?: ResearchOutcomeLike } | undefined)
-      .filter((v): v is { outcome: ResearchOutcomeLike } => Boolean(v?.outcome));
-    const latest = researchOutputs.at(-1)?.outcome;
-    if (!latest) return { output: { comparison: null }, evidenceRefs: [] };
-    const baseline = latest.baseline ?? ctx.baseline ?? null;
-    const current = latest.current ?? null;
-    if (!baseline || !current) return { output: { comparison: latest.comparison ?? null }, evidenceRefs: [] };
-    return { output: { comparison: compare(baseline, current) }, evidenceRefs: [] };
+      .flatMap((s) => (stepCtx.results.get(s.id) as {
+        perEntity?: {
+          entityId: string;
+          attribute: string;
+          outcome: ResearchOutcomeLike;
+          evidenceRefs: string[];
+        }[];
+      } | undefined)?.perEntity ?? []);
+    const perEntity = entries.map((entry) => {
+      const baseline = entry.outcome.baseline ?? ctx.baseline ?? null;
+      const current = entry.outcome.current ?? null;
+      const comparison = baseline && current
+        ? compare(baseline, current)
+        : entry.outcome.comparison ?? null;
+      return {
+        entityId: entry.entityId,
+        attribute: entry.attribute,
+        verdict: entry.outcome.verdict,
+        reason: entry.outcome.reason ?? null,
+        comparison,
+        evidenceRefs: entry.evidenceRefs,
+      };
+    });
+    return {
+      output: { comparison: perEntity[0]?.comparison ?? null, perEntity },
+      evidenceRefs: perEntity.flatMap((e) => e.evidenceRefs),
+    };
   };
 
   const synthesize: StepHandler = async (input, stepCtx) => {
@@ -178,6 +224,18 @@ export async function runFlow<TX extends object>(
   const comparison = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "comparison" in v) as {
     comparison: ComparisonOutcome | null;
   } | undefined;
+  // Research and compare steps both carry per-entity results; keep one entry
+  // per entity/attribute (evidence is identical for the two representations).
+  const perEntitySeen = new Set<string>();
+  const perEntity = Object.values(execution.outputs).flatMap((v) => {
+    if (!v || typeof v !== "object" || !("perEntity" in v)) return [];
+    return (v as { perEntity: FlowResult["perEntity"] }).perEntity.filter((entry) => {
+      const key = `${entry.entityId}|${entry.attribute}`;
+      if (perEntitySeen.has(key)) return false;
+      perEntitySeen.add(key);
+      return true;
+    });
+  });
 
   const answeredAt = (deps.clock?.now() ?? new Date()).toISOString();
   const answerRecord = answer
@@ -220,6 +278,7 @@ export async function runFlow<TX extends object>(
     conflicts: answer?.conflicts ?? [],
     answer,
     answerRecord,
+    perEntity,
     evidenceRefs: execution.evidenceRefs,
     steps: execution.steps.map((s) => ({
       stepId: s.stepId, op: s.op, status: s.status, error: s.error ?? null,
