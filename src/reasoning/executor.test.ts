@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { ValidationError } from "../core/errors.js";
 import type { PlanStep } from "../contracts/schemas.js";
 import { executePlan, type ExecutorDeps, type StepHandler } from "./executor.js";
 import { buildPlan } from "./router.js";
@@ -19,6 +20,48 @@ const deps = (handler: StepHandler, over: Partial<ExecutorDeps> = {}): ExecutorD
     entity_resolve: handler, research: handler, compare: handler, synthesize: handler,
   },
   ...over,
+});
+
+test("topological order follows dependencies, not dependency counts", async () => {
+  const order: string[] = [];
+  const p = plan([
+    step(1, "hybrid_retrieve", ["step-3"], { marker: "one" }),
+    step(2, "hybrid_retrieve", [], { marker: "two" }),
+    step(3, "hybrid_retrieve", ["step-2"], { marker: "three" }),
+  ]);
+  const result = await executePlan(p, deps(async (input) => {
+    order.push(String(input.marker));
+    return { output: null, evidenceRefs: [] };
+  }));
+  assert.deepEqual(order, ["two", "three", "one"]);
+  assert.equal(result.partial, false);
+});
+
+test("cycles, unresolved dependencies and duplicate ids are rejected before execution", async () => {
+  let calls = 0;
+  const handler = deps(async () => {
+    calls++;
+    return { output: null, evidenceRefs: [] };
+  });
+  await assert.rejects(
+    () => executePlan(plan([
+      step(1, "hybrid_retrieve", ["step-2"]),
+      step(2, "hybrid_retrieve", ["step-1"]),
+    ]), handler),
+    (err: unknown) => err instanceof ValidationError && err.message.includes("cycle"),
+  );
+  await assert.rejects(
+    () => executePlan(plan([step(1, "hybrid_retrieve", ["step-9"])]), handler),
+    (err: unknown) => err instanceof ValidationError && err.message.includes("unknown step"),
+  );
+  await assert.rejects(
+    () => executePlan(plan([
+      step(1, "hybrid_retrieve", [], { marker: "a" }),
+      step(1, "hybrid_retrieve", [], { marker: "b" }),
+    ]), handler),
+    (err: unknown) => err instanceof ValidationError && err.message.includes("duplicate"),
+  );
+  assert.equal(calls, 0);
 });
 
 test("steps execute in dependency order with validated outputs and provenance", async () => {

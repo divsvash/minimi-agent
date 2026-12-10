@@ -1,6 +1,7 @@
 import { ids } from "../core/ids.js";
+import { ValidationError } from "../core/errors.js";
 import { systemClock, type Clock } from "../core/clock.js";
-import type { PlanOperation, RetrievalPlan } from "../contracts/schemas.js";
+import type { PlanOperation, PlanStep, RetrievalPlan } from "../contracts/schemas.js";
 
 export interface StepContext {
   plan: RetrievalPlan;
@@ -46,6 +47,53 @@ export interface ExecutionResult {
 const unique = (values: string[]) => [...new Set(values)];
 
 /**
+ * Kahn's algorithm with deterministic id tie-breaking. Dependency counts are
+ * NOT a valid ordering for a general DAG: a step with one dependency can sit
+ * before the deeper chain that produces it.
+ */
+export function topologicalOrder(plan: RetrievalPlan): PlanStep[] {
+  const byId = new Map<string, PlanStep>();
+  for (const step of plan.steps) {
+    if (byId.has(step.id)) throw new ValidationError(`duplicate plan step id: ${step.id}`);
+    byId.set(step.id, step);
+  }
+  for (const step of plan.steps) {
+    for (const dep of step.dependsOn) {
+      if (!byId.has(dep)) {
+        throw new ValidationError(`step ${step.id} depends on unknown step ${dep}`);
+      }
+    }
+  }
+
+  const indegree = new Map(plan.steps.map((s) => [s.id, s.dependsOn.length]));
+  const dependents = new Map<string, string[]>();
+  for (const step of plan.steps) {
+    for (const dep of step.dependsOn) {
+      dependents.set(dep, [...(dependents.get(dep) ?? []), step.id]);
+    }
+  }
+
+  const ready = plan.steps.filter((s) => indegree.get(s.id) === 0).map((s) => s.id).sort();
+  const ordered: PlanStep[] = [];
+  while (ready.length > 0) {
+    const id = ready.shift()!;
+    ordered.push(byId.get(id)!);
+    for (const next of (dependents.get(id) ?? []).sort()) {
+      const remaining = indegree.get(next)! - 1;
+      indegree.set(next, remaining);
+      if (remaining === 0) {
+        ready.push(next);
+        ready.sort();
+      }
+    }
+  }
+  if (ordered.length !== plan.steps.length) {
+    throw new ValidationError("plan dependency graph contains a cycle");
+  }
+  return ordered;
+}
+
+/**
  * ONE executor for every flow. Topological, bounded, deduplicated, and
  * provenance-carrying. No autonomous replanning: the plan is immutable here.
  */
@@ -56,7 +104,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
   const maxResearch = Math.min(Math.max(deps.maxResearchCalls ?? 4, 0), 8);
   const deadlineMs = Math.max(deps.deadlineMs ?? 10_000, 1);
 
-  const byId = new Map(plan.steps.map((s) => [s.id, s]));
+  const ordered = topologicalOrder(plan); // validates DAG before any provider call
   const failed = new Set<string>();
   const executed: StepResult[] = [];
   const outputs = new Map<string, unknown>();
@@ -64,12 +112,6 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
   const seen = new Map<string, string>();
   const failures: { stepId: string; error: string }[] = [];
   let researchCalls = 0;
-
-  const ordered = [...plan.steps].sort((a, b) => {
-    const da = a.dependsOn.length;
-    const db = b.dependsOn.length;
-    return da - db || a.id.localeCompare(b.id);
-  });
 
   for (const step of ordered) {
     if (executed.length >= maxSteps) {
@@ -86,7 +128,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
       });
       continue;
     }
-    if (step.dependsOn.some((id) => failed.has(id) || !byId.has(id))) {
+    if (step.dependsOn.some((id) => failed.has(id))) {
       failed.add(step.id);
       executed.push({
         stepId: step.id, op: step.op, status: "skipped", output: null,
