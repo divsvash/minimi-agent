@@ -90,13 +90,41 @@ test("equivalent steps are deduplicated and reuse the first output", async () =>
     ]),
     deps(async () => {
       calls++;
-      return { output: { calls }, evidenceRefs: [] };
+      return { output: { calls }, evidenceRefs: [`ref-${calls}`] };
     }),
   );
   assert.equal(calls, 1);
   const second = result.steps.find((s) => s.stepId === "step-2")!;
   assert.equal(second.dedupedFrom, "step-1");
   assert.deepEqual(second.output, { calls: 1 });
+  assert.deepEqual(second.evidenceRefs, ["ref-1"], "reused steps keep the original provenance");
+});
+
+test("identical static inputs with different dependency outputs are not deduplicated", async () => {
+  let researchCalls = 0;
+  const result = await executePlan(
+    plan([
+      step(1, "entity_resolve", [], { names: ["A"] }),
+      step(2, "entity_resolve", [], { names: ["B"] }),
+      step(3, "research", ["step-1"], { attribute: "pricing.amount" }),
+      step(4, "research", ["step-2"], { attribute: "pricing.amount" }),
+    ]),
+    deps(async (input, ctx) => {
+      if ("names" in input) return { output: { entities: input.names }, evidenceRefs: [] };
+      researchCalls++;
+      return {
+        output: { from: Object.values(ctx.results).find((v) => v && typeof v === "object") },
+        evidenceRefs: [`ref-${researchCalls}`],
+      };
+    }),
+  );
+  assert.equal(researchCalls, 2);
+  const third = result.steps.find((s) => s.stepId === "step-3")!;
+  const fourth = result.steps.find((s) => s.stepId === "step-4")!;
+  assert.equal(third.dedupedFrom, undefined);
+  assert.equal(fourth.dedupedFrom, undefined);
+  assert.deepEqual(third.evidenceRefs, ["ref-1"]);
+  assert.deepEqual(fourth.evidenceRefs, ["ref-2"]);
 });
 
 test("a failed step skips its dependents but independent steps still run", async () => {

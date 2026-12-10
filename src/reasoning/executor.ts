@@ -2,6 +2,7 @@ import { ids } from "../core/ids.js";
 import { ValidationError } from "../core/errors.js";
 import { systemClock, type Clock } from "../core/clock.js";
 import type { PlanOperation, PlanStep, RetrievalPlan } from "../contracts/schemas.js";
+import { canonicalJson } from "../research/normalize.js";
 
 export interface StepContext {
   plan: RetrievalPlan;
@@ -110,6 +111,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
   const outputs = new Map<string, unknown>();
   const refs: string[] = [];
   const seen = new Map<string, string>();
+  const refsByStep = new Map<string, string[]>();
   const failures: { stepId: string; error: string }[] = [];
   let researchCalls = 0;
 
@@ -145,12 +147,30 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
       continue;
     }
 
-    const key = `exec:${step.op}:${ids.sha256(JSON.stringify(step.input))}`;
+    // Effective input = static input + the outputs it depends on + temporal
+    // plan context. Two steps with the same literal input but different
+    // resolved entities/baselines MUST NOT share a cached result.
+    const effectiveInput = canonicalJson({
+      input: step.input,
+      dependencies: step.dependsOn.map((id) => [id, outputs.get(id) ?? null]),
+      context: {
+        class: plan.class,
+        tz: plan.tz,
+        asOfValid: plan.asOfValid ?? null,
+        asOfTx: plan.asOfTx ?? null,
+        entities: plan.entities,
+        predicates: plan.predicates,
+        hops: plan.hops,
+        needsVerification: plan.needsVerification,
+      },
+    });
+    const key = `exec:${step.op}:${ids.sha256(effectiveInput)}`;
     const prior = seen.get(key);
     if (prior) {
+      const inheritedRefs = refsByStep.get(prior) ?? [];
       const result: StepResult = {
         stepId: step.id, op: step.op, status: "ok",
-        output: outputs.get(prior), evidenceRefs: [], dedupedFrom: prior,
+        output: outputs.get(prior), evidenceRefs: [...inheritedRefs], dedupedFrom: prior,
       };
       executed.push(result);
       continue;
@@ -160,6 +180,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
       const outcome = await deps.handlers[step.op](step.input, { plan, results: outputs });
       seen.set(key, step.id);
       outputs.set(step.id, outcome.output);
+      refsByStep.set(step.id, [...outcome.evidenceRefs]);
       refs.push(...outcome.evidenceRefs);
       if (step.op === "research") researchCalls++;
       executed.push({
