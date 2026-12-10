@@ -684,6 +684,12 @@ export const FlowResultSchema = z.object({
   recalled: z.object({
     interpretedAs: z.object({ date: z.string(), tz: z.string(), fromUtc: z.string(), toUtc: z.string() }).nullable(),
     episodes: z.array(z.string()),
+    /** Non-null when a date reference could not be resolved confidently. */
+    ambiguity: z.object({
+      status: z.enum(["ambiguous", "invalid"]),
+      candidates: z.array(z.string()),
+      reason: z.string(),
+    }).nullable().optional(),
   }).nullable(),
   verdict: z.string().nullable(),
   reason: z.string().nullable(),

@@ -138,3 +138,43 @@ test("a research step consumes typed entity ids from its predecessor output", as
     { name: "ent:beta", id: "ent:beta", attribute: "pricing.amount" },
   ], "research consumes the resolver's typed entities output by operation, with no static input pointer or question-text fallback");
 });
+
+test("an unresolved date reference surfaces ambiguity instead of searching a guessed day", async () => {
+  const plan = buildPlan({
+    question: "What did I ask on coming Monday?",
+    class: "Q1",
+    source: "llm",
+    tz: "UTC",
+    entities: [],
+    predicates: [],
+    hops: 1,
+    timeRange: { date: "coming Monday", tz: "UTC" },
+    needsVerification: false,
+    steps: [{ id: "step-1", op: "episode_recall", dependsOn: [], input: {} }],
+    fallbackAttempts: 0,
+  });
+  const handlers = flowHandlers({
+    episodes: {
+      byOccurredRange: async () => { throw new Error("must not search an ambiguous date"); },
+    } as never,
+    statements: {} as never,
+    retrieval: {} as never,
+    resolution: {} as never,
+    research: {} as never,
+    synthesizer: {} as never,
+    clock: fixedClock(new Date("2026-11-04T12:00:00.000Z")),
+  }, { question: plan.question, tz: "UTC" }, plan);
+  const outcome = await handlers.episode_recall(
+    {},
+    { plan, step: plan.steps[0]!, results: new Map<string, unknown>() },
+  );
+  const output = outcome.output as {
+    episodes: unknown[]; interpretedAs: unknown;
+    ambiguity: { status: string; candidates: string[]; reason: string } | null;
+  };
+  assert.deepEqual(output.episodes, []);
+  assert.equal(output.interpretedAs, null);
+  assert.equal(output.ambiguity?.status, "ambiguous");
+  assert.deepEqual(output.ambiguity?.candidates, ["2026-11-02", "2026-11-16"]);
+  assert.deepEqual(outcome.evidenceRefs, []);
+});

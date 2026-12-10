@@ -99,16 +99,28 @@ export function flowHandlers<TX extends object>(
   const episodeRecall: StepHandler = async (input) => {
     const tz = String(input.tz ?? ctx.tz ?? plan.tz ?? "UTC");
     const reference = typeof input.date === "string" ? input.date : plan.timeRange?.date;
-    const date = reference
+    const resolution = reference
       ? resolveDateReference(reference, tz, deps.clock?.now() ?? new Date())
       : null;
-    if (!date) return { output: { episodes: [], interpretedAs: null }, evidenceRefs: [] };
+    const ambiguity = resolution && resolution.status !== "resolved"
+      ? {
+        status: resolution.status,
+        candidates: "candidates" in resolution ? resolution.candidates : [],
+        reason: resolution.reason,
+      }
+      : null;
+    if (!resolution || resolution.status !== "resolved") {
+      // An unresolved reference must never silently become a day search.
+      return { output: { episodes: [], interpretedAs: null, ambiguity }, evidenceRefs: [] };
+    }
+    const date = resolution.date;
     const { from, to } = dayRangeUtc(date, tz);
     const episodes = await deps.episodes.byOccurredRange(from, to);
     return {
       output: {
         episodes,
         interpretedAs: { date, tz, fromUtc: from.toISOString(), toUtc: to.toISOString() },
+        ambiguity: null,
       },
       evidenceRefs: episodes.map((e) => e.id),
     };
@@ -271,7 +283,8 @@ export async function runFlow<TX extends object>(
   const answer = (execution.outputs[Object.keys(execution.outputs).find((id) => id.startsWith("step-") && (execution.outputs[id] as { answer?: unknown })?.answer) ?? ""] as { answer?: FlowResult["answer"] } | undefined)?.answer ?? null;
   const recall = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "interpretedAs" in v) as {
     episodes: { id: string }[];
-    interpretedAs: { date: string; tz: string; fromUtc: string; toUtc: string };
+    interpretedAs: { date: string; tz: string; fromUtc: string; toUtc: string } | null;
+    ambiguity?: { status: "ambiguous" | "invalid"; candidates: string[]; reason: string } | null;
   } | undefined;
   const researchOutputs = Object.values(execution.outputs).flatMap((v) =>
     v && typeof v === "object" && "outcome" in v ? [(v as { outcome: ResearchOutcomeLike }).outcome] : []);
@@ -314,8 +327,12 @@ export async function runFlow<TX extends object>(
     planSource: plan.source,
     claims: answer?.claims ?? [],
     evidence: [...new Set([...execution.evidenceRefs, ...(answer?.citations ?? [])])],
-    recalled: recall?.interpretedAs
-      ? { interpretedAs: recall.interpretedAs, episodes: recall.episodes.map((e) => e.id) }
+    recalled: recall
+      ? {
+        interpretedAs: recall.interpretedAs,
+        episodes: recall.episodes.map((e) => e.id),
+        ...(recall.ambiguity ? { ambiguity: recall.ambiguity } : {}),
+      }
       : null,
     verdict: latest?.verdict ?? null,
     reason: latest?.reason ?? null,
