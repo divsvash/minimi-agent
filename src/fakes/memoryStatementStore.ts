@@ -111,8 +111,10 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
     const events = await this.events();
     const txCutoff = filter.asOfTx ? filter.asOfTx.getTime() : null;
     const ids = filter.ids ? new Set(filter.ids) : null;
+    const episodeIds = filter.episodeIds ? new Set(filter.episodeIds) : null;
     return this.sortedStatements()
       .filter((s) => !ids || ids.has(s.id))
+      .filter((s) => !episodeIds || this.evidenceFor(s.id).some((e) => e.episodeId && episodeIds.has(e.episodeId)))
       .filter((s) => !filter.asOfValid || statementValidAt(s, filter.asOfValid))
       .filter((s) => txCutoff === null || new Date(s.recordedAt).getTime() <= txCutoff)
       .filter((s) => !filter.subjectId || this.subjectFor(s.id, s) === filter.subjectId)

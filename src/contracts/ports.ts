@@ -74,6 +74,8 @@ export interface ActiveAtFilter {
   subjectId?: string;
   /** Additive batch gate for retrieval: filter a bounded candidate id set in one query. */
   ids?: string[];
+  /** Statements supported by evidence from any of these source episodes. */
+  episodeIds?: string[];
   predicate?: string;
   modality?: Statement["modality"];
 }
