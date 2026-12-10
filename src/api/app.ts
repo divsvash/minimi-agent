@@ -4,6 +4,8 @@ import { buildIngestion } from "../ingestion/ingestMessage.js";
 import { dayRangeUtc } from "../core/time.js";
 import { noopTelemetry, MemoryTelemetry } from "../core/telemetry.js";
 import type { ResearchRuntime } from "../research/runtime.js";
+import type { ReasoningRuntime } from "../reasoning/runtime.js";
+import { AnswerRecordSchema } from "../contracts/schemas.js";
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 
 /** Express 4 does not forward rejected async handlers to error middleware — wrap them. */
@@ -40,6 +42,8 @@ export interface AppDeps {
   telemetry?: MemoryTelemetry;
   /** Optional research runtime. Without it (or without a search key) enqueue is refused. */
   research?: ResearchRuntime;
+  /** Immutable answer records + verification lookup. */
+  reasoning?: ReasoningRuntime;
 }
 
 export function createApp(deps: AppDeps) {
@@ -121,6 +125,34 @@ export function createApp(deps: AppDeps) {
     if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
     const result = await research.enqueue(parsed.data);
     res.status(202).json(result);
+  }));
+
+  /** Fenced, immutable answer persistence. */
+  app.post("/answers", ah(async (req, res) => {
+    const reasoning = deps.reasoning;
+    if (!reasoning) return res.status(503).json({ error: "answer runtime not configured" });
+    const parsed = AnswerRecordSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    res.status(202).json(await reasoning.persist(parsed.data));
+  }));
+
+  /** Read the original answer for verification; never edited by later reports. */
+  app.get("/answers/:id", ah(async (req, res) => {
+    const reasoning = deps.reasoning;
+    if (!reasoning) return res.status(503).json({ error: "answer runtime not configured" });
+    const record = await reasoning.byId(String(req.params.id));
+    if (!record) return res.status(404).json({ error: "answer_not_found" });
+    res.json(record);
+  }));
+
+  app.get("/answers", ah(async (req, res) => {
+    const reasoning = deps.reasoning;
+    if (!reasoning) return res.status(503).json({ error: "answer runtime not configured" });
+    const question = String(req.query.question ?? "").trim();
+    if (!question) return res.status(400).json({ error: "question required" });
+    const record = await reasoning.forVerification(question);
+    if (!record) return res.status(404).json({ error: "answer_not_found" });
+    res.json(record);
   }));
 
   /** Dead-letter visibility + manual re-drive (ADR-010). */

@@ -700,6 +700,8 @@ export const FlowResultSchema = z.object({
   answer: GroundedAnswerSchema.nullable(),
   /** Ready to persist immutably via AnswerJobHandler; never rewritten by verification. */
   answerRecord: AnswerRecordSchema.nullable(),
+  /** The immutable original answer read from the store when verifying. */
+  originalAnswer: AnswerRecordSchema.nullable(),
   /** One entry per researched entity/attribute, each with its own evidence. */
   perEntity: z.array(z.object({
     entityId: z.string(),

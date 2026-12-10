@@ -278,6 +278,7 @@ export async function runFlow<TX extends object>(
     conflicts: answer?.conflicts ?? [],
     answer,
     answerRecord,
+    originalAnswer: ctx.answerRecord ?? null,
     perEntity,
     evidenceRefs: execution.evidenceRefs,
     steps: execution.steps.map((s) => ({

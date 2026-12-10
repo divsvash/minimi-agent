@@ -1,6 +1,7 @@
 import type { Driver, ManagedTransaction } from "neo4j-driver";
 import { ids } from "../core/ids.js";
 import type { JobLedger } from "../jobs/ledger.js";
+import type { JobHandler } from "../jobs/worker.js";
 import { JobWorker } from "../jobs/worker.js";
 import { BraveSearchProvider } from "../interfaces/search.js";
 import { HttpFetchProvider } from "../interfaces/fetch.js";
@@ -46,6 +47,7 @@ export function buildResearchRuntime(
   ledger: JobLedger,
   env: NodeJS.ProcessEnv = process.env,
   config: ResearchConfig = researchConfigFromEnv(env),
+  extraHandlers: readonly JobHandler<ManagedTransaction>[] = [],
 ): ResearchRuntime {
   const observations = new Neo4jObservationStore(driver);
   const sourceIdentity: SourceIdentityConfig = {};
@@ -59,7 +61,7 @@ export function buildResearchRuntime(
     policy: policyFromEnv(env),
     sourceIdentity,
   });
-  const worker = new JobWorker<ManagedTransaction>(ledger, [new ResearchJobHandler(service)], {
+  const worker = new JobWorker<ManagedTransaction>(ledger, [new ResearchJobHandler(service), ...extraHandlers], {
     workerId: "research-worker",
     leaseRenewMs: 0,
     idleDelayMs: Number(env.RESEARCH_POLL_MS ?? 5000),

@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createApp } from "./app.js";
 import type { ResearchRuntime } from "../research/runtime.js";
+import type { ReasoningRuntime } from "../reasoning/runtime.js";
 
 const driver = {} as import("neo4j-driver").Driver;
 
-const listen = async (research?: ResearchRuntime) => {
-  const { app } = createApp({ driver, research });
+const listen = async (research?: ResearchRuntime, reasoning?: ReasoningRuntime) => {
+  const { app } = createApp({ driver, research, reasoning });
   const server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
   const port = (server.address() as AddressInfo).port;
@@ -68,5 +69,56 @@ test("a runtime without a search key refuses enqueue explicitly", async () => {
   });
   assert.equal(res.status, 503);
   assert.match(String((await res.json()).reason), /BRAVE_SEARCH_API_KEY/);
+  server.close();
+});
+
+const answer = {
+  id: "ans-1",
+  question: "What did I ask on 3 November?",
+  answeredAt: "2026-11-03T12:00:00.000Z",
+  answer: {
+    status: "answered", partial: false, question: "What did I ask on 3 November?",
+    claims: [{
+      text: "asked about Postgres hosting", modality: "questioned",
+      epistemicStatus: "user_asserted", evidenceIds: ["ev:1"], supported: true,
+    }],
+    uncitedClaims: [], conflicts: [], citations: ["ev:1"], insufficientEvidence: false,
+  },
+  evidenceRefs: ["ep-1", "ev:1"], planHash: "plan:hash", planSource: "router" as const,
+};
+
+test("the API enqueues fenced answer writes and reads the original record back", async () => {
+  const persisted: unknown[] = [];
+  const reasoning = {
+    answers: {} as ReasoningRuntime["answers"],
+    answerHandler: {} as ReasoningRuntime["answerHandler"],
+    persist: async (record: unknown) => {
+      persisted.push(record);
+      return { jobId: "job-answer", idempotencyKey: "answer:ans-1" };
+    },
+    byId: async (id: string) => (id === answer.id ? answer : null),
+    forVerification: async (question: string) =>
+      question === answer.question ? answer : null,
+  } as ReasoningRuntime;
+
+  const { server, url } = await listen(undefined, reasoning);
+  const post = await fetch(`${url}/answers`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify(answer),
+  });
+  assert.equal(post.status, 202);
+  assert.equal((await post.json()).jobId, "job-answer");
+  assert.equal(persisted.length, 1);
+
+  const byId = await fetch(`${url}/answers/ans-1`);
+  assert.equal(byId.status, 200);
+  assert.deepEqual(await byId.json(), answer);
+
+  const byQuestion = await fetch(`${url}/answers?question=${encodeURIComponent(answer.question)}`);
+  assert.equal(byQuestion.status, 200);
+  assert.deepEqual(await byQuestion.json(), answer);
+
+  const missing = await fetch(`${url}/answers/ans-unknown`);
+  assert.equal(missing.status, 404);
   server.close();
 });
