@@ -1,0 +1,140 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fixedClock } from "../core/clock.js";
+import type {
+  ActiveAtFilter, ResearchOutcome, ResolutionDecision, ResolutionRequest, RetrievalQuery,
+} from "../contracts/ports.js";
+import type { PlanStep } from "../contracts/schemas.js";
+import { executePlan } from "./executor.js";
+import { flowHandlers } from "./flows.js";
+import { buildPlan, stepsFor } from "./router.js";
+
+const NOW = "2026-11-03T12:00:00.000Z";
+
+test("validated plan fields become effective inputs for recall and retrieval", async () => {
+  const retrievalCalls: RetrievalQuery[] = [];
+  const filters: ActiveAtFilter[] = [];
+  const mentions: string[] = [];
+  const ranges: { from: Date; to: Date }[] = [];
+  const plan = buildPlan({
+    question: "What was our pricing before 3 November 2026?",
+    class: "Q5",
+    source: "llm",
+    tz: "UTC",
+    asOfValid: "2026-11-01T00:00:00.000Z",
+    asOfTx: "2026-11-02T00:00:00.000Z",
+    entities: ["ent:acme", "Beta"],
+    predicates: ["pricing.amount"],
+    hops: 2,
+    timeRange: { date: "2026-11-03", tz: "UTC" },
+    needsVerification: false,
+    steps: stepsFor("Q5"),
+    fallbackAttempts: 0,
+  });
+  const handlers = flowHandlers({
+    episodes: {
+      byOccurredRange: async (from: Date, to: Date) => { ranges.push({ from, to }); return []; },
+    } as never,
+    statements: {
+      activeAt: async (filter: ActiveAtFilter) => { filters.push(filter); return []; },
+    } as never,
+    retrieval: {
+      retrieve: async (query: RetrievalQuery) => {
+        retrievalCalls.push(query);
+        return {
+          bundle: { statements: [], episodes: [], entities: [], scores: [], planHash: plan.planHash },
+          unavailable: [], excluded: [], episodeHits: [], fusedPaths: [],
+        };
+      },
+    } as never,
+    resolution: {
+      resolve: async (request: ResolutionRequest) => {
+        mentions.push(request.mention.name);
+        return {
+          outcome: "matched", entityId: `ent:${request.mention.name.toLowerCase()}`,
+          resolutionId: "res-stub", candidates: [], rationale: "stub",
+        } satisfies ResolutionDecision;
+      },
+    } as never,
+    research: {} as never,
+    synthesizer: {} as never,
+  }, { question: plan.question, tz: "UTC" }, plan);
+  const stepCtx = { plan, step: plan.steps[0]!, results: new Map<string, unknown>() };
+
+  await handlers.hybrid_retrieve({ text: plan.question }, stepCtx);
+  assert.deepEqual(retrievalCalls[0]!.entities, ["ent:acme", "Beta"]);
+  assert.deepEqual(retrievalCalls[0]!.predicates, ["pricing.amount"]);
+  assert.equal(retrievalCalls[0]!.hops, 2);
+  assert.equal(retrievalCalls[0]!.asOfValid!.toISOString(), "2026-11-01T00:00:00.000Z");
+  assert.equal(retrievalCalls[0]!.asOfTx!.toISOString(), "2026-11-02T00:00:00.000Z");
+
+  await handlers.statement_recall({}, stepCtx);
+  assert.equal(filters[0]!.predicate, "pricing.amount");
+  assert.equal(filters[0]!.asOfTx!.toISOString(), "2026-11-02T00:00:00.000Z");
+
+  await handlers.entity_resolve({}, stepCtx);
+  assert.deepEqual(mentions, ["ent:acme", "Beta"], "plan.entities resolve without static input.names");
+
+  await handlers.episode_recall({}, stepCtx);
+  assert.equal(ranges.length, 1);
+  assert.ok(ranges[0]!.from < ranges[0]!.to, "plan.timeRange drives the episode window");
+});
+
+test("a research step consumes typed entity ids from its predecessor output", async () => {
+  const requests: { name: string; id?: string; attribute: string }[] = [];
+  const steps: PlanStep[] = [
+    { id: "step-1", op: "entity_resolve", dependsOn: [], input: {} },
+    {
+      id: "step-2", op: "research", dependsOn: ["step-1"],
+      input: { attributes: ["pricing.amount"] },
+    },
+  ];
+  const plan = buildPlan({
+    question: "Did pricing change for Acme and Beta?",
+    class: "Q3",
+    source: "llm",
+    tz: "UTC",
+    entities: ["Acme", "Beta"],
+    predicates: [],
+    hops: 1,
+    needsVerification: true,
+    steps,
+    fallbackAttempts: 0,
+  });
+  const outcome = (name: string, attribute: string): ResearchOutcome => ({
+    verdict: "no_change_found",
+    reason: "no_successful_attempt",
+    run: {
+      id: "run-stub", entity: name, attribute, dimensions: {}, queries: [],
+      startedAt: NOW, completedAt: NOW, attempts: [],
+    },
+    persisted: false,
+  });
+  const handlers = flowHandlers({
+    episodes: {} as never,
+    statements: {} as never,
+    retrieval: {} as never,
+    resolution: {
+      resolve: async (request: ResolutionRequest) => ({
+        outcome: "matched", entityId: `ent:${request.mention.name.toLowerCase()}`,
+        resolutionId: "res-stub", candidates: [], rationale: "stub",
+      } satisfies ResolutionDecision),
+    } as never,
+    research: {
+      observeUncommitted: async (request: {
+        entity: { name: string; id?: string }; attribute: string;
+      }) => {
+        requests.push({ name: request.entity.name, id: request.entity.id, attribute: request.attribute });
+        return outcome(request.entity.name, request.attribute);
+      },
+    } as never,
+    synthesizer: {} as never,
+  }, { question: plan.question, tz: "UTC" }, plan);
+
+  const execution = await executePlan(plan, { handlers, clock: fixedClock(new Date(NOW)) });
+  assert.deepEqual(execution.steps.map((s) => s.status), ["ok", "ok"]);
+  assert.deepEqual(requests, [
+    { name: "ent:acme", id: "ent:acme", attribute: "pricing.amount" },
+    { name: "ent:beta", id: "ent:beta", attribute: "pricing.amount" },
+  ], "research consumes the resolver's typed entities output by operation, with no static input pointer or question-text fallback");
+});

@@ -36,6 +36,13 @@ export interface FlowContext {
   entityNames?: string[];
 }
 
+type PerEntityResearch = {
+  entityId: string;
+  attribute: string;
+  outcome: ResearchOutcomeLike;
+  evidenceRefs: string[];
+};
+
 type ResearchOutcomeLike = {
   verdict: string;
   reason?: string;
@@ -47,6 +54,41 @@ type ResearchOutcomeLike = {
 
 const asDate = (value: unknown): Date | undefined =>
   typeof value === "string" ? new Date(value) : value instanceof Date ? value : undefined;
+
+/** Typed access to a predecessor step's validated output. */
+function dependency<T>(results: ReadonlyMap<string, unknown>, stepId: string, key: string): T | undefined {
+  const output = results.get(stepId);
+  if (!output || typeof output !== "object" || !(key in output)) return undefined;
+  return (output as Record<string, unknown>)[key] as T;
+}
+
+/**
+ * Plan-to-execution bridge: validated plan fields become effective step inputs.
+ * Static step.input still wins when it supplies an explicit value.
+ */
+function effectiveInput(
+  raw: Record<string, unknown>,
+  plan: RetrievalPlan,
+  ctx: FlowContext,
+): Record<string, unknown> {
+  const merged = { ...raw };
+  const defaults: Record<string, unknown> = {
+    question: ctx.question,
+    tz: ctx.tz ?? plan.tz,
+    entities: plan.entities,
+    predicates: plan.predicates,
+    names: plan.entities,
+    hops: plan.hops,
+    predicate: plan.predicates[0],
+    asOfValid: plan.asOfValid,
+    asOfTx: plan.asOfTx,
+    date: plan.timeRange?.date,
+  };
+  for (const [key, value] of Object.entries(defaults)) {
+    if (merged[key] === undefined) merged[key] = value;
+  }
+  return merged;
+}
 
 /** One handler set for all five flows — no independent orchestration engines. */
 export function flowHandlers<TX extends object>(
@@ -76,6 +118,7 @@ export function flowHandlers<TX extends object>(
     const statements = await deps.statements.activeAt({
       ids: Array.isArray(input.ids) ? input.ids as string[] : undefined,
       subjectId: typeof input.subjectId === "string" ? input.subjectId : undefined,
+      predicate: typeof input.predicate === "string" ? input.predicate : undefined,
       asOfValid: asDate(input.asOfValid ?? plan.asOfValid),
       asOfTx: asDate(input.asOfTx ?? plan.asOfTx),
     });
@@ -86,6 +129,8 @@ export function flowHandlers<TX extends object>(
     const result = await deps.retrieval.retrieve({
       text: String(input.text ?? ctx.question),
       entities: Array.isArray(input.entities) ? input.entities as string[] : plan.entities,
+      predicates: Array.isArray(input.predicates) ? input.predicates as string[] : plan.predicates,
+      hops: typeof input.hops === "number" ? input.hops : plan.hops,
       asOfValid: asDate(input.asOfValid ?? plan.asOfValid),
       asOfTx: asDate(input.asOfTx ?? plan.asOfTx),
     });
@@ -107,13 +152,27 @@ export function flowHandlers<TX extends object>(
   };
 
   const research: StepHandler = async (input, stepCtx) => {
-    const fromStep = typeof input.entitiesFromStep === "string"
-      ? stepCtx.results.get(input.entitiesFromStep) as { entities?: string[] } | undefined
-      : undefined;
-    const entity = (input.entity ?? {}) as { name?: string; id?: string };
-    const entityIds = fromStep?.entities?.length
-      ? fromStep.entities
-      : [String(entity.id ?? entity.name ?? ctx.question)];
+    // Typed predecessor outputs win: a resolver step's `entities` is consumed
+    // by operation, not by hoping the ids were copied into this step's input.
+    const predecessors = stepCtx.step.dependsOn
+      .flatMap((id) => plan.steps.filter((s) => s.id === id));
+    const resolved = predecessors
+      .filter((s) => s.op === "entity_resolve")
+      .flatMap((s) => dependency<string[]>(stepCtx.results, s.id, "entities") ?? []);
+    const explicitFrom = typeof input.entitiesFromStep === "string"
+      ? dependency<string[]>(stepCtx.results, input.entitiesFromStep, "entities") ?? []
+      : [];
+    const fromStep = [...new Set([...resolved, ...explicitFrom])];
+    const explicit = String((input.entity as { name?: string; id?: string } | undefined)?.id
+      ?? (input.entity as { name?: string; id?: string } | undefined)?.name ?? "");
+    const planned = Array.isArray(input.entities) ? input.entities.map(String) : [];
+    const entityIds = fromStep.length > 0
+      ? fromStep
+      : explicit
+        ? [explicit]
+        : planned.length > 0
+          ? planned
+          : [String(input.question ?? ctx.question)];
     const attributes = Array.isArray(input.attributes) && input.attributes.length > 0
       ? input.attributes.map(String)
       : [String(input.attribute ?? "pricing.amount")];
@@ -142,16 +201,9 @@ export function flowHandlers<TX extends object>(
   };
 
   const compareStep: StepHandler = async (_input, stepCtx) => {
-    const entries = plan.steps
-      .filter((s) => s.op === "research")
-      .flatMap((s) => (stepCtx.results.get(s.id) as {
-        perEntity?: {
-          entityId: string;
-          attribute: string;
-          outcome: ResearchOutcomeLike;
-          evidenceRefs: string[];
-        }[];
-      } | undefined)?.perEntity ?? []);
+    const entries = stepCtx.step.dependsOn
+      .flatMap((id) => plan.steps.filter((s) => s.id === id && s.op === "research"))
+      .flatMap((s) => dependency<PerEntityResearch[]>(stepCtx.results, s.id, "perEntity") ?? []);
     const perEntity = entries.map((entry) => {
       const baseline = entry.outcome.baseline ?? ctx.baseline ?? null;
       const current = entry.outcome.current ?? null;
@@ -175,9 +227,9 @@ export function flowHandlers<TX extends object>(
 
   const synthesize: StepHandler = async (input, stepCtx) => {
     const statements = plan.steps
-      .flatMap((s) => (stepCtx.results.get(s.id) as { statements?: { id: string }[] } | undefined)?.statements ?? []);
+      .flatMap((s) => dependency<{ id: string }[]>(stepCtx.results, s.id, "statements") ?? []);
     const episodes = plan.steps
-      .flatMap((s) => (stepCtx.results.get(s.id) as { episodes?: { id: string }[] } | undefined)?.episodes ?? []);
+      .flatMap((s) => dependency<{ id: string }[]>(stepCtx.results, s.id, "episodes") ?? []);
     const bundle: EvidenceBundle = {
       statements: statements as EvidenceBundle["statements"],
       episodes: episodes as EvidenceBundle["episodes"],
@@ -192,14 +244,17 @@ export function flowHandlers<TX extends object>(
     return { output: { answer }, evidenceRefs: answer.citations };
   };
 
+  const withPlanContext = (handler: StepHandler): StepHandler =>
+    async (raw, stepCtx) => handler(effectiveInput(raw, plan, ctx), stepCtx);
+
   return {
-    episode_recall: episodeRecall,
-    statement_recall: statementRecall,
-    hybrid_retrieve: hybridRetrieve,
-    entity_resolve: entityResolve,
-    research,
-    compare: compareStep,
-    synthesize,
+    episode_recall: withPlanContext(episodeRecall),
+    statement_recall: withPlanContext(statementRecall),
+    hybrid_retrieve: withPlanContext(hybridRetrieve),
+    entity_resolve: withPlanContext(entityResolve),
+    research: withPlanContext(research),
+    compare: withPlanContext(compareStep),
+    synthesize: withPlanContext(synthesize),
   };
 }
 

@@ -6,6 +6,8 @@ import { canonicalJson } from "../research/normalize.js";
 
 export interface StepContext {
   plan: RetrievalPlan;
+  /** The step currently executing, so handlers can read typed predecessor outputs. */
+  step: PlanStep;
   /** Validated outputs of earlier steps, by step id. */
   results: ReadonlyMap<string, unknown>;
 }
@@ -177,7 +179,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
     }
 
     try {
-      const outcome = await deps.handlers[step.op](step.input, { plan, results: outputs });
+      const outcome = await deps.handlers[step.op](step.input, { plan, step, results: outputs });
       seen.set(key, step.id);
       outputs.set(step.id, outcome.output);
       refsByStep.set(step.id, [...outcome.evidenceRefs]);
