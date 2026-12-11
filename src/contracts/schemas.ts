@@ -717,6 +717,7 @@ export const FlowResultSchema = z.object({
   /** One entry per researched entity/attribute, each with its own evidence. */
   perEntity: z.array(z.object({
     entityId: z.string(),
+    entityName: z.string().nullable().optional(),
     attribute: z.string(),
     verdict: z.string(),
     reason: z.string().nullable(),

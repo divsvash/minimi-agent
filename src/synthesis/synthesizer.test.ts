@@ -62,6 +62,40 @@ test("synthesis preserves modality and rejects an unsupported claim", async () =
   assert.deepEqual(out.uncitedClaims, ["signed a contract"]);
 });
 
+test("synthesis includes current research findings, unresolved entities and coverage", async () => {
+  const out = await new StructuredSynthesizer({ provider: provider(JSON.stringify({ claims: [] })) })
+    .synthesize({
+      question: "Did pricing change?",
+      bundle,
+      evidence,
+      research: {
+        perEntity: [{
+          entityId: "ent:hubspot",
+          entityName: "HubSpot",
+          attribute: "pricing.amount",
+          verdict: "changed",
+          baselineValue: 4900,
+          currentValue: { amountMinor: 5900, currency: "USD", billingPeriod: "monthly", plan: "team" },
+          comparisonVerdict: "comparable",
+          evidenceIds: ["obs:1", "cap:1"],
+          sources: ["https://vendor.example/pricing"],
+        }],
+        unresolved: ["Acme"],
+        coverage: {
+          strategy: "cover_shortlist", requiredCalls: 2, executedCalls: 1,
+          truncated: true, skipped: [{ entityId: "Attio", attribute: "pricing.amount" }],
+        },
+      },
+    });
+  assert.equal(out.status, "partial");
+  assert.ok(out.claims.some((c) => c.text.includes("HubSpot pricing.amount changed")));
+  assert.ok(out.claims.some((c) => c.text.includes("current 5900 USD")));
+  assert.ok(out.claims.some((c) => c.epistemicStatus === "externally_verified"));
+  assert.ok(out.citations.includes("obs:1"));
+  assert.ok(out.uncitedClaims.some((t) => t.includes("Unresolved entity mention Acme")));
+  assert.ok(out.uncitedClaims.some((t) => t.includes("Research coverage incomplete")));
+});
+
 test("missing evidence yields an honest insufficient-evidence answer", async () => {
   const out = await new StructuredSynthesizer({ provider: provider("{}") })
     .synthesize({ question: "What happened?", bundle, evidence: [] });

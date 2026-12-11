@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ProviderError } from "../core/errors.js";
 import type { EvidenceBundle, LLMProvider, Synthesizer } from "../contracts/ports.js";
 import { ModalitySchema, type GroundedAnswer, type ResolvedEvidence } from "../contracts/schemas.js";
+import { buildResearchClaims } from "./researchClaims.js";
 import { validateClaims } from "./validate.js";
 
 /** Structured synthesis output. Nothing outside this schema reaches the answer. */
@@ -27,64 +28,83 @@ export class StructuredSynthesizer implements Synthesizer {
     question: string;
     bundle: EvidenceBundle;
     evidence: ResolvedEvidence[];
+    research?: Parameters<Synthesizer["synthesize"]>[0]["research"];
   }): Promise<GroundedAnswer> {
-    const { question, bundle, evidence } = input;
-    const insufficient = (uncitedClaims: string[] = []): GroundedAnswer => ({
+    const { question, bundle, evidence, research } = input;
+    const conflicts = bundle.statements.filter((s) => s.status === "conflicted").map((s) => s.id);
+    const current = research ? buildResearchClaims(research) : {
+      claims: [], uncitedClaims: [], citations: [], truncated: false,
+    };
+    const insufficient = (extra: string[] = []): GroundedAnswer => ({
       status: "insufficient_evidence",
       partial: false,
       question,
       claims: [],
-      uncitedClaims,
-      conflicts: bundle.statements.filter((s) => s.status === "conflicted").map((s) => s.id),
+      uncitedClaims: [...extra, ...current.uncitedClaims],
+      conflicts,
       citations: [],
       insufficientEvidence: true,
     });
 
-    if (evidence.length === 0) return insufficient();
-
-    const prompt = {
-      question,
-      evidence: evidence.map((e) => ({
-        evidenceId: e.evidence.id,
-        statementId: e.statementId,
-        quote: e.quote,
-        episodeId: e.episode.id,
-        exact: e.exact,
-      })),
+    let fromMemory: { claims: GroundedAnswer["claims"]; uncitedClaims: string[]; citations: string[] } = {
+      claims: [], uncitedClaims: [], citations: [],
     };
-    try {
-      const response = await this.options.provider.complete({
-        messages: [
-          {
-            role: "system",
-            content: "Return JSON only: {\"claims\":[{\"text\",\"evidenceIds\":[...]}]}. Every factual claim MUST cite evidence ids supplied to you. Do not invent citations. Preserve modality.",
-          },
-          { role: "user", content: JSON.stringify(prompt) },
-        ],
-        model: this.options.model,
-        temperature: 0,
-        maxTokens: this.options.maxTokens ?? 800,
-      });
-      const parsed = SynthesisOutputSchema.safeParse(JSON.parse(response.text));
-      if (!parsed.success) return insufficient();
-
-      // Conservative structural/lexical validation only — NOT entailment.
-      const validated = validateClaims(parsed.data.claims, evidence, bundle);
-      const claims = validated.claims;
-      if (claims.length === 0) return insufficient(validated.uncitedClaims);
-      return {
-        status: validated.uncitedClaims.length > 0 ? "partial" : "answered",
-        partial: validated.uncitedClaims.length > 0,
+    if (evidence.length > 0) {
+      const prompt = {
         question,
-        claims,
-        uncitedClaims: validated.uncitedClaims,
-        conflicts: bundle.statements.filter((s) => s.status === "conflicted").map((s) => s.id),
-        citations: validated.citations,
-        insufficientEvidence: false,
+        evidence: evidence.map((e) => ({
+          evidenceId: e.evidence.id,
+          statementId: e.statementId,
+          quote: e.quote,
+          episodeId: e.episode.id,
+          exact: e.exact,
+        })),
+        // Current research is converted into cited claims below; include it here
+        // so the language model does not answer from memory alone.
+        research: research ?? null,
       };
-    } catch (err) {
-      if (err instanceof ProviderError) return insufficient();
-      throw err;
+      try {
+        const response = await this.options.provider.complete({
+          messages: [
+            {
+              role: "system",
+              content: "Return JSON only: {\"claims\":[{\"text\",\"evidenceIds\":[...]}]}. Cite only historical evidence ids supplied to you. Current research findings are added separately with their own citations. Preserve modality.",
+            },
+            { role: "user", content: JSON.stringify(prompt) },
+          ],
+          model: this.options.model,
+          temperature: 0,
+          maxTokens: this.options.maxTokens ?? 800,
+        });
+        const parsed = SynthesisOutputSchema.safeParse(JSON.parse(response.text));
+        if (parsed.success) {
+          fromMemory = validateClaims(parsed.data.claims, evidence, bundle);
+        }
+      } catch (err) {
+        if (!(err instanceof ProviderError)) throw err;
+      }
     }
+
+    const seenText = new Set<string>();
+    const claims = [...fromMemory.claims, ...current.claims].filter((claim) => {
+      if (seenText.has(claim.text)) return false;
+      seenText.add(claim.text);
+      return true;
+    });
+    const uncitedClaims = [...fromMemory.uncitedClaims, ...current.uncitedClaims];
+    const citations = [...new Set([...fromMemory.citations, ...current.citations])];
+    if (claims.length === 0) return insufficient(fromMemory.uncitedClaims);
+
+    const incomplete = uncitedClaims.length > 0 || current.truncated;
+    return {
+      status: incomplete ? "partial" : "answered",
+      partial: incomplete,
+      question,
+      claims,
+      uncitedClaims,
+      conflicts,
+      citations,
+      insufficientEvidence: false,
+    };
   }
 }

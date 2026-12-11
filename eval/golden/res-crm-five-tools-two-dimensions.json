@@ -32,6 +32,11 @@
     { "path": "researchCoverage.executedCalls", "op": "eq", "value": 10 },
     { "path": "researchCoverage.truncated", "op": "eq", "value": false },
     { "path": "researchCoverage.skipped.length", "op": "eq", "value": 0 },
+    { "path": "claims.length", "op": "eq", "value": 10 },
+    { "path": "claims.0.text", "op": "includes", "value": "HubSpot pricing.amount" },
+    { "path": "claims.0.text", "op": "includes", "value": "current 5900" },
+    { "path": "claims.0.epistemicStatus", "op": "eq", "value": "externally_verified" },
+    { "path": "answer.status", "op": "eq", "value": "answered" },
     { "path": "partial", "op": "eq", "value": false }
   ],
   "metrics": ["fanout_limit", "flow_completion", "evidence_continuity"],

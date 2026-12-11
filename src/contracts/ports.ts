@@ -259,11 +259,36 @@ export interface EvidenceResolver {
   resolve(statementIds: string[]): Promise<ResolvedEvidence[]>;
 }
 
+/** Current findings the final answer must reflect, not merely side-channel fields. */
+export interface ResearchSynthesisInput {
+  perEntity: {
+    entityId: string;
+    entityName?: string;
+    attribute: string;
+    verdict: string;
+    reason?: string | null;
+    baselineValue?: unknown;
+    currentValue?: unknown;
+    comparisonVerdict?: string | null;
+    evidenceIds: string[];
+    sources: string[];
+  }[];
+  unresolved: string[];
+  coverage: {
+    strategy: "cover_shortlist" | "bounded_partial";
+    requiredCalls: number;
+    executedCalls: number;
+    truncated: boolean;
+    skipped: { entityId: string; attribute: string }[];
+  } | null;
+}
+
 export interface Synthesizer {
   synthesize(input: {
     question: string;
     bundle: EvidenceBundle;
     evidence: ResolvedEvidence[];
+    research?: ResearchSynthesisInput;
   }): Promise<GroundedAnswer>;
 }
 

@@ -2,7 +2,7 @@ import { ids } from "../core/ids.js";
 import { dayRangeUtc } from "../core/time.js";
 import type { Clock } from "../core/clock.js";
 import type {
-  EvidenceResolver, EvidenceBundle, StatementStore, EpisodeStore, Synthesizer,
+  EvidenceResolver, EvidenceBundle, StatementStore, EpisodeStore, Synthesizer, ResearchSynthesisInput,
 } from "../contracts/ports.js";
 import type {
   AnswerRecord, ComparisonOutcome, Episode, FlowResult, Observation, PlanOperation,
@@ -40,6 +40,7 @@ export interface FlowContext {
 
 type PerEntityResearch = {
   entityId: string;
+  entityName: string;
   attribute: string;
   outcome: ResearchOutcomeLike;
   evidenceRefs: string[];
@@ -314,7 +315,15 @@ export function flowHandlers<TX extends object>(
           [a.observationId, a.captureId].filter((v): v is string => Boolean(v))),
         ...sourceStatementIds,
       ])];
-      return { entityId, attribute, outcome, evidenceRefs, sourceStatementIds, context: mention?.context ?? null };
+      return {
+        entityId,
+        entityName: mention?.name ?? entityId,
+        attribute,
+        outcome,
+        evidenceRefs,
+        sourceStatementIds,
+        context: mention?.context ?? null,
+      };
     }));
     return {
       output: {
@@ -339,6 +348,7 @@ export function flowHandlers<TX extends object>(
         : entry.outcome.comparison ?? null;
       return {
         entityId: entry.entityId,
+        entityName: entry.entityName ?? entry.entityId,
         attribute: entry.attribute,
         verdict: entry.outcome.verdict,
         reason: entry.outcome.reason ?? null,
@@ -367,8 +377,33 @@ export function flowHandlers<TX extends object>(
     const resolved = deps.evidenceResolver
       ? await deps.evidenceResolver.resolve(statements.map((s) => s.id))
       : [];
+    const perEntity: ResearchSynthesisInput["perEntity"] = plan.steps
+      .filter((s) => s.op === "research")
+      .flatMap((s) => dependency<PerEntityResearch[]>(stepCtx.results, s.id, "perEntity") ?? [])
+      .map((entry) => ({
+        entityId: entry.entityId,
+        entityName: entry.entityName ?? entry.entityId,
+        attribute: entry.attribute,
+        verdict: entry.outcome.verdict,
+        reason: entry.outcome.reason ?? null,
+        baselineValue: entry.outcome.baseline?.value ?? ctx.baseline?.value ?? null,
+        currentValue: entry.outcome.current?.value ?? null,
+        comparisonVerdict: entry.outcome.comparison?.verdict ?? null,
+        evidenceIds: entry.evidenceRefs,
+        sources: [...new Set(entry.outcome.run.attempts.map((a) => a.url).filter((v): v is string => Boolean(v)))],
+      }));
+    const unresolved = plan.steps
+      .filter((s) => s.op === "entity_resolve")
+      .flatMap((s) => dependency<string[]>(stepCtx.results, s.id, "unresolved") ?? []);
+    const coverage = plan.steps
+      .filter((s) => s.op === "research")
+      .map((s) => dependency<ResearchCoverage>(stepCtx.results, s.id, "researchCoverage"))
+      .find((c): c is ResearchCoverage => Boolean(c)) ?? null;
     const answer = await deps.synthesizer.synthesize({
       question: String(input.question ?? ctx.question), bundle, evidence: resolved,
+      ...(perEntity.length > 0 || unresolved.length > 0 || coverage
+        ? { research: { perEntity, unresolved, coverage } }
+        : {}),
     });
     return { output: { answer }, evidenceRefs: answer.citations };
   };
