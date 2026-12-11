@@ -59,20 +59,24 @@ export function stepsFor(c: QueryClass, question = ""): PlanStep[] {
         step(3, "synthesize", ["step-1", "step-2"]),
       ];
     case "Q2":
+      // Historical entity discovery: semantic episode recall → statements →
+      // resolved entities → independent research → per-entity comparison.
       return [
         step(1, "episode_recall"),
         step(2, "statement_recall", ["step-1"]),
-        step(3, "research", ["step-2"]),
-        step(4, "compare", ["step-2", "step-3"]),
-        step(5, "synthesize", ["step-1", "step-4"]),
+        step(3, "entity_resolve", ["step-2"]),
+        step(4, "research", ["step-3"], { attributes: researchAttributes }),
+        step(5, "compare", ["step-2", "step-4"]),
+        step(6, "synthesize", ["step-1", "step-2", "step-5"]),
       ];
     case "Q3":
       return [
         step(1, "episode_recall"),
-        step(2, "entity_resolve", ["step-1"]),
-        step(3, "research", ["step-2"], { entitiesFromStep: "step-2", attributes: researchAttributes }),
-        step(4, "compare", ["step-2", "step-3"], { fromStep: "step-3" }),
-        step(5, "synthesize", ["step-2", "step-4"]),
+        step(2, "statement_recall", ["step-1"]),
+        step(3, "entity_resolve", ["step-2"]),
+        step(4, "research", ["step-3"], { entitiesFromStep: "step-3", attributes: researchAttributes }),
+        step(5, "compare", ["step-2", "step-4"], { fromStep: "step-4" }),
+        step(6, "synthesize", ["step-2", "step-5"]),
       ];
     case "Q4":
       return [step(1, "statement_recall"), step(2, "synthesize", ["step-1"])];

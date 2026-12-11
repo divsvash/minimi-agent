@@ -122,6 +122,11 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       clauses.push("s.id IN $ids");
       params.ids = filter.ids;
     }
+    if (filter.episodeIds) {
+      if (filter.episodeIds.length === 0) return [];
+      clauses.push("EXISTS { MATCH (s)-[:SUPPORTED_BY]->(ev:Evidence) WHERE ev.episodeId IN $episodeIds }");
+      params.episodeIds = filter.episodeIds;
+    }
     if (filter.subjectId) params.subjectId = filter.subjectId;
     if (filter.predicate) {
       clauses.push("s.predicate = $predicate");

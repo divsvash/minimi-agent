@@ -684,6 +684,7 @@ export const FlowResultSchema = z.object({
   recalled: z.object({
     interpretedAs: z.object({ date: z.string(), tz: z.string(), fromUtc: z.string(), toUtc: z.string() }).nullable(),
     episodes: z.array(z.string()),
+    mode: z.enum(["date", "semantic"]).nullable().optional(),
     /** Non-null when a date reference could not be resolved confidently. */
     ambiguity: z.object({
       status: z.enum(["ambiguous", "invalid"]),
@@ -716,6 +717,9 @@ export const FlowResultSchema = z.object({
     reason: z.string().nullable(),
     comparison: ComparisonOutcomeSchema.nullable(),
     evidenceRefs: z.array(z.string()),
+    /** Source statements that discovered this entity, so attribution survives fan-out. */
+    sourceStatementIds: z.array(z.string()).default([]),
+    context: z.string().nullable().default(null),
   })),
   evidenceRefs: z.array(z.string()),
   steps: z.array(z.object({

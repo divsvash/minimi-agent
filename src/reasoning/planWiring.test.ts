@@ -7,7 +7,7 @@ import type {
 import type { PlanStep } from "../contracts/schemas.js";
 import { executePlan } from "./executor.js";
 import { flowHandlers } from "./flows.js";
-import { buildPlan, stepsFor } from "./router.js";
+import { buildPlan, routeQuery, stepsFor } from "./router.js";
 
 const NOW = "2026-11-03T12:00:00.000Z";
 
@@ -177,4 +177,68 @@ test("an unresolved date reference surfaces ambiguity instead of searching a gue
   assert.equal(output.ambiguity?.status, "ambiguous");
   assert.deepEqual(output.ambiguity?.candidates, ["2026-11-02", "2026-11-16"]);
   assert.deepEqual(outcome.evidenceRefs, []);
+});
+
+test("Q2 discovers shortlisted entities from semantic recall before research", async () => {
+  const question = "Is the shortlist for them still correct?";
+  const plan = routeQuery({ question });
+  assert.equal(plan.class, "Q2");
+  assert.deepEqual(plan.steps.map((s) => s.op), [
+    "episode_recall", "statement_recall", "entity_resolve", "research", "compare", "synthesize",
+  ]);
+
+  const episode = { id: "ep-1", occurredAt: "2026-11-03T10:00:00.000Z", seq: 0 } as never;
+  const statements = ["HubSpot", "Attio"].map((name, i) => ({
+    id: `st-${i + 1}`, predicate: "shortlisted", modality: "shortlisted",
+    objectKind: "literal", objectValue: name, polarity: "positive",
+    predicateQualifier: { context: "CRM shortlist" },
+  }) as never);
+  const researched: string[] = [];
+  const outcome = (name: string): ResearchOutcome => ({
+    verdict: "changed",
+    run: {
+      id: "run-stub", entity: name, attribute: "pricing.amount", dimensions: {}, queries: [],
+      startedAt: NOW, completedAt: NOW, attempts: [],
+    },
+    persisted: false,
+  });
+  const handlers = flowHandlers({
+    episodes: {
+      search: async (term: string) => term === "shortlist" ? [episode] : [],
+    } as never,
+    statements: {
+      activeAt: async (filter: ActiveAtFilter) => {
+        assert.deepEqual(filter.episodeIds, ["ep-1"]);
+        return statements;
+      },
+    } as never,
+    retrieval: {} as never,
+    resolution: {
+      resolve: async (request: ResolutionRequest) => ({
+        outcome: "matched", entityId: `ent:${request.mention.name.toLowerCase()}`,
+        resolutionId: "res-stub", candidates: [], rationale: "stub",
+      } satisfies ResolutionDecision),
+    } as never,
+    research: {
+      observeUncommitted: async (request: { entity: { id?: string; name: string } }) => {
+        researched.push(request.entity.id!);
+        return outcome(request.entity.name);
+      },
+    } as never,
+    synthesizer: {
+      synthesize: async () => ({
+        status: "answered", partial: false, question,
+        claims: [], uncitedClaims: [], conflicts: [], citations: [], insufficientEvidence: false,
+      }),
+    } as never,
+  }, { question }, plan);
+
+  const execution = await executePlan(plan, { handlers, clock: fixedClock(new Date(NOW)) });
+  assert.ok(execution.steps.every((s) => s.status === "ok"), JSON.stringify(execution.failures));
+  assert.deepEqual(researched, ["ent:hubspot", "ent:attio"]);
+  const research = execution.outputs["step-4"] as {
+    perEntity: { entityId: string; sourceStatementIds: string[]; context: string | null }[];
+  };
+  assert.deepEqual(research.perEntity.map((e) => e.sourceStatementIds), [["st-1"], ["st-2"]]);
+  assert.deepEqual(research.perEntity.map((e) => e.context), ["CRM shortlist", "CRM shortlist"]);
 });

@@ -51,6 +51,8 @@ const Input = z.object({
   tz: z.string().default("UTC"),
   plannerResponses: z.array(z.string()).default([]),
   entityNames: z.array(z.string()).default([]),
+  /** Entities already known to the graph, for discovery cases. */
+  entities: z.array(z.string()).default([]),
   episodes: z.array(EpisodeSchemaLoose()).default([]),
   statements: z.array(SimpleStatement).default([]),
   baseline: Baseline.nullable().default(null),
@@ -107,7 +109,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
   const lifecycle = new InMemoryLifecycleStore();
   const statements = new InMemoryStatementStore(lifecycle);
   const resolutionStore = new InMemoryResolutionStore(statements, clock);
-  for (const name of cfg.entityNames) {
+  for (const name of [...new Set([...cfg.entityNames, ...cfg.entities])]) {
     await resolutionStore.putEntity({}, {
       id: `ent:${ids.sha256(name.toLowerCase())}`,
       type: "product", canonicalName: name, aliases: [], status: "active",

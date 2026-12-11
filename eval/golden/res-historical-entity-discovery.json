@@ -1,0 +1,42 @@
+{
+  "id": "res-historical-entity-discovery",
+  "title": "Historical entity discovery resolves 'them' from a previous shortlist",
+  "kind": "scenario",
+  "question": "Is the shortlist for them still correct?",
+  "sut": "reasoning.flow",
+  "input": {
+    "question": "Is the shortlist for them still correct?",
+    "entities": ["HubSpot", "Attio", "PagerDuty", "Terraform", "ClickHouse"],
+    "limits": { "maxSteps": 8, "maxResearchCalls": 8 },
+    "episodes": [
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse for our CRM shortlist on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" },
+      { "id": "st-2", "episodeId": "ep-1", "text": "We shortlisted Attio for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "Attio", "modality": "shortlisted" },
+      { "id": "st-3", "episodeId": "ep-1", "text": "We shortlisted PagerDuty for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "PagerDuty", "modality": "shortlisted" },
+      { "id": "st-4", "episodeId": "ep-1", "text": "We shortlisted Terraform for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "Terraform", "modality": "shortlisted" },
+      { "id": "st-5", "episodeId": "ep-1", "text": "We shortlisted ClickHouse for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "ClickHouse", "modality": "shortlisted" }
+    ],
+    "baseline": { "value": 4900 },
+    "research": { "verdict": "changed", "currentValue": 5900, "sources": ["https://vendor.example/pricing"] },
+    "synthesisClaims": []
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "planOperations", "op": "includes", "value": "entity_resolve" },
+    { "path": "invalidOperations.length", "op": "eq", "value": 0 },
+    { "path": "recalled.episodes.length", "op": "eq", "value": 1 },
+    { "path": "recalled.mode", "op": "eq", "value": "semantic" },
+    { "path": "perEntity.length", "op": "eq", "value": 5 },
+    { "path": "perEntity.0.entityId", "op": "exists" },
+    { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
+    { "path": "perEntity.0.sourceStatementIds.length", "op": "eq", "value": 1 },
+    { "path": "verdict", "op": "eq", "value": "changed" },
+    { "path": "partial", "op": "eq", "value": false }
+  ],
+  "metrics": ["historical_recall", "fanout_limit", "flow_completion", "evidence_continuity"],
+  "noChangeTrap": false,
+  "rationale": "The pronoun is resolved by recovering the shortlist from semantic episode recall and its statements, then resolving each discovered CRM before independent research; per-entity source statement ids keep attribution intact.",
+  "slice": 8
+}

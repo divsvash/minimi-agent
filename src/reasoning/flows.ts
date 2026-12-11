@@ -5,7 +5,8 @@ import type {
   EvidenceResolver, EvidenceBundle, StatementStore, EpisodeStore, Synthesizer,
 } from "../contracts/ports.js";
 import type {
-  AnswerRecord, ComparisonOutcome, FlowResult, Observation, PlanOperation, RetrievalPlan,
+  AnswerRecord, ComparisonOutcome, Episode, FlowResult, Observation, PlanOperation,
+  RetrievalPlan, Statement,
 } from "../contracts/schemas.js";
 import { compare } from "../research/compare.js";
 import { resolveDateReference } from "../temporal/dateReference.js";
@@ -41,6 +42,16 @@ type PerEntityResearch = {
   attribute: string;
   outcome: ResearchOutcomeLike;
   evidenceRefs: string[];
+  sourceStatementIds: string[];
+  context: string | null;
+};
+
+type DiscoveredMention = {
+  name: string;
+  entityId: string | null;
+  outcome: string;
+  statementIds: string[];
+  context: string | null;
 };
 
 type ResearchOutcomeLike = {
@@ -54,6 +65,41 @@ type ResearchOutcomeLike = {
 
 const asDate = (value: unknown): Date | undefined =>
   typeof value === "string" ? new Date(value) : value instanceof Date ? value : undefined;
+
+const EPISODE_STOPWORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "these", "those", "from", "into",
+  "what", "which", "who", "when", "where", "why", "how", "was", "were", "are",
+  "did", "does", "have", "has", "had", "you", "they", "them", "their", "our",
+  "still", "correct", "changed", "change", "changes", "about", "since", "after",
+  "before", "on", "at", "in", "by", "to", "of", "is", "it", "we", "i", "a", "an",
+]);
+
+/** Bounded reference terms for semantic episode recall from a question. */
+function episodeSearchTerms(question: string): string[] {
+  const tokens = [...new Set(question.toLowerCase().match(/[a-z0-9]+/g) ?? [])];
+  return [question, ...tokens.filter((t) => t.length > 2 && !EPISODE_STOPWORDS.has(t))].slice(0, 8);
+}
+
+/** Recover shortlisted entity mentions from the statements supported by recalled episodes. */
+function discoverShortlistMentions(statements: readonly Statement[]): Map<string, { statementIds: string[]; context: string | null }> {
+  const found = new Map<string, { statementIds: string[]; context: string | null }>();
+  const shortlistPredicates = new Set(["shortlisted", "selected", "decided", "preferred", "considered"]);
+  for (const statement of statements) {
+    if (statement.polarity === "negative") continue;
+    if (statement.modality !== "shortlisted" && !shortlistPredicates.has(statement.predicate)) continue;
+    const name = statement.objectKind === "entity"
+      ? statement.objectValue ?? statement.objectId
+      : statement.objectValue;
+    if (typeof name !== "string" || !name.trim()) continue;
+    if (/^(we|you|they|our|their|team|sales team)$/i.test(name.trim())) continue;
+    const key = name.trim();
+    const current = found.get(key) ?? { statementIds: [], context: null };
+    current.statementIds.push(statement.id);
+    current.context = statement.predicateQualifier?.context ?? statement.predicate;
+    found.set(key, current);
+  }
+  return found;
+}
 
 /** Typed access to a predecessor step's validated output. */
 function dependency<T>(results: ReadonlyMap<string, unknown>, stepId: string, key: string): T | undefined {
@@ -99,19 +145,34 @@ export function flowHandlers<TX extends object>(
   const episodeRecall: StepHandler = async (input) => {
     const tz = String(input.tz ?? ctx.tz ?? plan.tz ?? "UTC");
     const reference = typeof input.date === "string" ? input.date : plan.timeRange?.date;
-    const resolution = reference
-      ? resolveDateReference(reference, tz, deps.clock?.now() ?? new Date())
-      : null;
-    const ambiguity = resolution && resolution.status !== "resolved"
+    if (!reference) {
+      // No calendar reference: retrieve the historical conversation semantically
+      // from the question and its references, not from an invented date window.
+      const terms = episodeSearchTerms(String(input.text ?? ctx.question));
+      const batches = await Promise.all(terms.map((term) => deps.episodes.search(term)));
+      const byId = new Map<string, Episode>();
+      for (const batch of batches) {
+        for (const episode of batch) byId.set(episode.id, episode);
+      }
+      const episodes = [...byId.values()]
+        .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.seq - b.seq)
+        .slice(0, 8);
+      return {
+        output: { episodes, interpretedAs: null, mode: "semantic", ambiguity: null },
+        evidenceRefs: episodes.map((e) => e.id),
+      };
+    }
+    const resolution = resolveDateReference(reference, tz, deps.clock?.now() ?? new Date());
+    const ambiguity = resolution.status !== "resolved"
       ? {
         status: resolution.status,
         candidates: "candidates" in resolution ? resolution.candidates : [],
         reason: resolution.reason,
       }
       : null;
-    if (!resolution || resolution.status !== "resolved") {
+    if (resolution.status !== "resolved") {
       // An unresolved reference must never silently become a day search.
-      return { output: { episodes: [], interpretedAs: null, ambiguity }, evidenceRefs: [] };
+      return { output: { episodes: [], interpretedAs: null, mode: "date", ambiguity }, evidenceRefs: [] };
     }
     const date = resolution.date;
     const { from, to } = dayRangeUtc(date, tz);
@@ -120,15 +181,20 @@ export function flowHandlers<TX extends object>(
       output: {
         episodes,
         interpretedAs: { date, tz, fromUtc: from.toISOString(), toUtc: to.toISOString() },
+        mode: "date",
         ambiguity: null,
       },
       evidenceRefs: episodes.map((e) => e.id),
     };
   };
 
-  const statementRecall: StepHandler = async (input) => {
+  const statementRecall: StepHandler = async (input, stepCtx) => {
+    const episodeIds = stepCtx.step.dependsOn
+      .flatMap((id) => plan.steps.filter((s) => s.id === id && s.op === "episode_recall"))
+      .flatMap((s) => dependency<Episode[]>(stepCtx.results, s.id, "episodes")?.map((e) => e.id) ?? []);
     const statements = await deps.statements.activeAt({
       ids: Array.isArray(input.ids) ? input.ids as string[] : undefined,
+      episodeIds: episodeIds.length > 0 ? [...new Set(episodeIds)] : undefined,
       subjectId: typeof input.subjectId === "string" ? input.subjectId : undefined,
       predicate: typeof input.predicate === "string" ? input.predicate : undefined,
       asOfValid: asDate(input.asOfValid ?? plan.asOfValid),
@@ -152,15 +218,33 @@ export function flowHandlers<TX extends object>(
     };
   };
 
-  const entityResolve: StepHandler = async (input) => {
-    const names = (Array.isArray(input.names) ? input.names as string[] : [])
-      .concat(ctx.entityNames ?? [])
-      .concat(plan.entities);
-    const uniqueNames = [...new Set(names)];
-    const decisions = await Promise.all(uniqueNames.map((name) => deps.resolution.resolve({ mention: { name } })));
-    const entities = decisions.flatMap((d) => (d.outcome === "matched" && "entityId" in d ? [d.entityId] : []));
-    const unresolved = uniqueNames.filter((_, i) => decisions[i]!.outcome !== "matched");
-    return { output: { entities, unresolved, decisions }, evidenceRefs: entities };
+  const entityResolve: StepHandler = async (input, stepCtx) => {
+    const sourceStatements = stepCtx.step.dependsOn
+      .flatMap((id) => plan.steps.filter((s) => s.id === id && s.op === "statement_recall"))
+      .flatMap((s) => dependency<Statement[]>(stepCtx.results, s.id, "statements") ?? []);
+    const discovered = discoverShortlistMentions(sourceStatements);
+    const names = [...new Set([
+      ...(Array.isArray(input.names) ? input.names.map(String) : []),
+      ...(ctx.entityNames ?? []),
+      ...plan.entities,
+      ...discovered.keys(),
+    ])];
+    const decisions = await Promise.all(names.map((name) => deps.resolution.resolve({ mention: { name } })));
+    const mentions: DiscoveredMention[] = names.map((name, index) => {
+      const decision = decisions[index]!;
+      const source = discovered.get(name);
+      return {
+        name,
+        entityId: decision.outcome === "matched" && "entityId" in decision ? decision.entityId : null,
+        outcome: decision.outcome,
+        statementIds: source?.statementIds ?? [],
+        context: source?.context ?? null,
+      };
+    });
+    const entities = [...new Set(mentions.flatMap((m) => m.entityId ? [m.entityId] : []))];
+    const unresolved = mentions.filter((m) => !m.entityId).map((m) => m.name);
+    const evidenceRefs = [...new Set([...entities, ...mentions.flatMap((m) => m.statementIds)])];
+    return { output: { entities, unresolved, mentions, decisions }, evidenceRefs };
   };
 
   const research: StepHandler = async (input, stepCtx) => {
@@ -171,6 +255,10 @@ export function flowHandlers<TX extends object>(
     const resolved = predecessors
       .filter((s) => s.op === "entity_resolve")
       .flatMap((s) => dependency<string[]>(stepCtx.results, s.id, "entities") ?? []);
+    const mentions = predecessors
+      .filter((s) => s.op === "entity_resolve")
+      .flatMap((s) => dependency<DiscoveredMention[]>(stepCtx.results, s.id, "mentions") ?? []);
+    const mentionByEntity = new Map(mentions.filter((m) => m.entityId).map((m) => [m.entityId!, m]));
     const explicitFrom = typeof input.entitiesFromStep === "string"
       ? dependency<string[]>(stepCtx.results, input.entitiesFromStep, "entities") ?? []
       : [];
@@ -198,9 +286,14 @@ export function flowHandlers<TX extends object>(
         dimensions: (input.dimensions ?? {}) as Record<string, string>,
         baseline: (input.baseline as Observation | null | undefined) ?? ctx.baseline ?? null,
       });
-      const evidenceRefs = outcome.run.attempts.flatMap((a) =>
-        [a.observationId, a.captureId].filter((v): v is string => Boolean(v)));
-      return { entityId, attribute, outcome, evidenceRefs };
+      const mention = mentionByEntity.get(entityId);
+      const sourceStatementIds = mention?.statementIds ?? [];
+      const evidenceRefs = [...new Set([
+        ...outcome.run.attempts.flatMap((a) =>
+          [a.observationId, a.captureId].filter((v): v is string => Boolean(v))),
+        ...sourceStatementIds,
+      ])];
+      return { entityId, attribute, outcome, evidenceRefs, sourceStatementIds, context: mention?.context ?? null };
     }));
     return {
       output: {
@@ -229,6 +322,8 @@ export function flowHandlers<TX extends object>(
         reason: entry.outcome.reason ?? null,
         comparison,
         evidenceRefs: entry.evidenceRefs,
+        sourceStatementIds: entry.sourceStatementIds ?? [],
+        context: entry.context ?? null,
       };
     });
     return {
@@ -284,6 +379,7 @@ export async function runFlow<TX extends object>(
   const recall = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "interpretedAs" in v) as {
     episodes: { id: string }[];
     interpretedAs: { date: string; tz: string; fromUtc: string; toUtc: string } | null;
+    mode?: "date" | "semantic";
     ambiguity?: { status: "ambiguous" | "invalid"; candidates: string[]; reason: string } | null;
   } | undefined;
   const researchOutputs = Object.values(execution.outputs).flatMap((v) =>
@@ -331,6 +427,7 @@ export async function runFlow<TX extends object>(
       ? {
         interpretedAs: recall.interpretedAs,
         episodes: recall.episodes.map((e) => e.id),
+        ...(recall.mode ? { mode: recall.mode } : {}),
         ...(recall.ambiguity ? { ambiguity: recall.ambiguity } : {}),
       }
       : null,

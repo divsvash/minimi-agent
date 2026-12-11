@@ -63,6 +63,7 @@
     "res-extraction-failure.json": "a529d70d98bb2135d15202044308a8e6560c27b12a6cd69c7c5aae25ba41235f",
     "res-fetch-date-newer-than-effective.json": "58d50d346d4ecabe92809a9b143468a5c8fec268e35e72dc9cb5a078da8372bd",
     "res-fetch-timeout.json": "9bfe5df7de59ca9c39a851ee789368a1ac32b69aca0c0c0fbde3143f6520a87b",
+    "res-historical-entity-discovery.json": "57069878295777f1a3f3d659f563f6eb403dcdb94e48fb842a0a09d9df510775",
     "res-http-failure.json": "68c90266940308c617048d81cab4032cb8bb4c8ec12a8118a13fa1cbb94e1eab",
     "res-invalid-tool-rejected.json": "a472e9cb41774f815628bb8701cb2349ac56c929fc7f75fa973bc61b93c1568f",
     "res-missing-attribute.json": "27c2ff70a331b1e317b30a5e85e58e4ece335f4a9b29f35e17cda134ab0fff3f",
