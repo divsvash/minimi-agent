@@ -20,7 +20,7 @@ async function main() {
   const answerPersistence = buildAnswerPersistence(driver);
   const research = buildResearchRuntime(driver, ledger, process.env, undefined, [answerPersistence.answerHandler]);
   const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence);
-  const { app } = createApp({ driver, research, reasoning });
+  const { app } = createApp({ driver, research, reasoning, ledger });
 
   // In-process sweeper: requeues expired running jobs, reaps invisible provisionals.
   // Fences — not the sweeper — are the correctness mechanism (ADR-010); this is hygiene.

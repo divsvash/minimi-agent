@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AnswerRecord } from "../contracts/schemas.js";
-import type { StatementWrite } from "../contracts/ports.js";
+import type { ResearchOutcome, StatementWrite } from "../contracts/ports.js";
 import { fixedClock } from "../core/clock.js";
 import { InMemoryEpisodeStore } from "../fakes/memoryEpisodeStore.js";
 import { InMemoryEvidenceResolver } from "../fakes/memoryEvidenceResolver.js";
@@ -134,4 +134,57 @@ test("a question runs the full flow and persists the produced answer record", as
   assert.ok(stored, "the answer is durable after the fenced worker commits");
   assert.deepEqual(stored!.answer, outcome.result.answerRecord!.answer);
   assert.equal(stored!.question, question);
+});
+
+test("a verification request cannot use an answer job that is still pending", async () => {
+  const question = "Is the shortlist still correct?";
+  const now = new Date("2026-11-20T12:00:00.000Z");
+  const answers = new InMemoryAnswerStore();
+  const ledger = new InMemoryJobLedger();
+  const worker = new JobWorker<object>(ledger, [new AnswerJobHandler(answers)], {
+    workerId: "answer-worker", leaseRenewMs: 0, idleDelayMs: 0,
+  });
+  const outcome = (): ResearchOutcome => ({
+    verdict: "no_change_found", reason: "no_successful_attempt",
+    run: {
+      id: "run-stub", entity: "unknown", attribute: "pricing.amount", dimensions: {},
+      queries: [], startedAt: now.toISOString(), completedAt: now.toISOString(), attempts: [],
+    },
+    persisted: false,
+  });
+  const flowDeps = {
+    episodes: { byOccurredRange: async () => [], search: async () => [] } as never,
+    statements: { activeAt: async () => [] } as never,
+    retrieval: {} as never,
+    resolution: { resolve: async () => ({ outcome: "new_entity" }) } as never,
+    research: { observeUncommitted: async () => outcome() } as never,
+    synthesizer: {
+      synthesize: async ({ question: q }: { question: string }) => ({
+        status: "insufficient_evidence", partial: false, question: q,
+        claims: [], uncitedClaims: [], conflicts: [], citations: [], insufficientEvidence: true,
+      }),
+    } as never,
+    clock: fixedClock(now),
+  } as never;
+  const reasoning = buildReasoningRuntime(
+    {} as never,
+    ledger as never,
+    {} as never,
+    { answers: answers as never, answerHandler: new AnswerJobHandler(answers) as never },
+    { clock: fixedClock(now), flowDeps },
+  );
+
+  const first = await reasoning.answerQuestion({ question });
+  assert.equal(first.plan.class, "Q2");
+  assert.equal(first.originalAnswerSource, "none");
+  assert.equal(first.result.originalAnswer, null);
+  assert.equal(first.persistence?.status, "queued");
+  assert.equal(first.persistence?.durable, false);
+  assert.equal(await answers.byId(first.persistence!.answerId), null, "not readable before the worker commits");
+  assert.equal(await worker.runOnce(), "completed");
+  assert.ok(await answers.byId(first.persistence!.answerId));
+
+  const followUp = await reasoning.answerQuestion({ question });
+  assert.equal(followUp.originalAnswerSource, "answer_store");
+  assert.equal(followUp.result.originalAnswer?.id, first.persistence!.answerId);
 });

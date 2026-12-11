@@ -442,6 +442,17 @@ export class JobLedger {
     return { requeued, provisionalsReaped };
   }
 
+  /** Read-only job status; used to explain that an enqueued answer is not yet durable. */
+  async jobById(id: string): Promise<Job | null> {
+    const session = newSession(this.driver, "READ");
+    try {
+      const { records } = await session.run("MATCH (j:Job {id: $id}) RETURN j", { id });
+      return records[0] ? toJob(records[0]) : null;
+    } finally {
+      await session.close();
+    }
+  }
+
   async deadJobs(): Promise<Job[]> {
     const session = newSession(this.driver, "READ");
     try {

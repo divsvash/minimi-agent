@@ -5,6 +5,7 @@ import { dayRangeUtc } from "../core/time.js";
 import { noopTelemetry, MemoryTelemetry } from "../core/telemetry.js";
 import type { ResearchRuntime } from "../research/runtime.js";
 import type { ReasoningRuntime } from "../reasoning/runtime.js";
+import type { JobLedger } from "../jobs/ledger.js";
 import { AnswerRecordSchema } from "../contracts/schemas.js";
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 
@@ -56,12 +57,15 @@ export interface AppDeps {
   research?: ResearchRuntime;
   /** Immutable answer records + verification lookup. */
   reasoning?: ReasoningRuntime;
+  /** Shared ledger; when supplied, job status is exposed for enqueued answers. */
+  ledger?: JobLedger;
 }
 
 export function createApp(deps: AppDeps) {
   const telemetry = deps.telemetry ?? noopTelemetry;
   const { driver } = deps;
-  const { ingestion, ledger, episodes } = buildIngestion(driver);
+  const { ingestion, episodes, ledger: ingestionLedger } = buildIngestion(driver);
+  const ledger = deps.ledger ?? ingestionLedger;
 
   const app = express();
   app.use(express.json({ limit: "256kb" }));
@@ -180,6 +184,27 @@ export function createApp(deps: AppDeps) {
   /** Dead-letter visibility + manual re-drive (ADR-010). */
   app.get("/jobs/dead", ah(async (_req, res) => {
     res.json({ jobs: await ledger.deadJobs() });
+  }));
+  /** Job status + whether its answer is actually readable, before claiming durability. */
+  app.get("/jobs/:id", ah(async (req, res) => {
+    const job = await ledger.jobById(req.params.id as string);
+    if (!job) return res.status(404).json({ error: "job_not_found" });
+    let answerId: string | null = null;
+    if (job.kind === "answer") {
+      try {
+        const payload = JSON.parse(job.payloadJson) as { record?: { id?: string } };
+        answerId = payload.record?.id ?? null;
+      } catch {
+        answerId = null;
+      }
+    }
+    const readable = answerId && deps.reasoning
+      ? Boolean(await deps.reasoning.byId(answerId))
+      : null;
+    res.json({
+      id: job.id, kind: job.kind, status: job.status,
+      attempts: job.attempts, answerId, answerReadable: readable,
+    });
   }));
   app.post("/jobs/:id/redrive", ah(async (req, res) => {
     await ledger.redrive(String(req.params.id));

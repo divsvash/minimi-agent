@@ -44,8 +44,16 @@ export interface AnswerQuestionResult {
   question: string;
   plan: RetrievalPlan;
   result: FlowResult;
-  /** The record enqueued through the fenced ledger; null if synthesis produced no answer. */
-  persistence: { jobId: string; idempotencyKey: string; answerId: string } | null;
+  /** Queued receipt — the answer is NOT durable until the fenced worker commits. */
+  persistence: {
+    jobId: string;
+    idempotencyKey: string;
+    answerId: string;
+    status: "queued";
+    durable: false;
+  } | null;
+  /** Only a committed answer_store record is eligible as a verification baseline. */
+  originalAnswerSource: "answer_store" | "none";
   plannerFallback: boolean;
   plannerAttempts: number;
   /** False when using deterministic fallback only; never presented as a real model. */
@@ -149,7 +157,10 @@ export function buildReasoningRuntime(
         question,
         plan: planned.plan,
         result,
-        persistence: job ? { ...job, answerId: record!.id } : null,
+        persistence: job
+          ? { ...job, answerId: record!.id, status: "queued" as const, durable: false as const }
+          : null,
+        originalAnswerSource: original ? "answer_store" : "none",
         plannerFallback: planned.fallbackUsed,
         plannerAttempts: planned.attempts,
         llmConfigured,

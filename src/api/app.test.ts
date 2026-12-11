@@ -4,11 +4,12 @@ import type { AddressInfo } from "node:net";
 import { createApp } from "./app.js";
 import type { ResearchRuntime } from "../research/runtime.js";
 import type { ReasoningRuntime } from "../reasoning/runtime.js";
+import type { JobLedger } from "../jobs/ledger.js";
 
 const driver = {} as import("neo4j-driver").Driver;
 
-const listen = async (research?: ResearchRuntime, reasoning?: ReasoningRuntime) => {
-  const { app } = createApp({ driver, research, reasoning });
+const listen = async (research?: ResearchRuntime, reasoning?: ReasoningRuntime, ledger?: JobLedger) => {
+  const { app } = createApp({ driver, research, reasoning, ledger });
   const server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
   const port = (server.address() as AddressInfo).port;
@@ -138,7 +139,11 @@ test("the chat endpoint runs the flow and returns fenced answer persistence", as
         question: "What did I ask on 3 November?",
         plan: { steps: [] },
         result: { answerRecord: answer },
-        persistence: { jobId: "job-answer", idempotencyKey: "answer:ans-1", answerId: answer.id },
+        persistence: {
+          jobId: "job-answer", idempotencyKey: "answer:ans-1", answerId: answer.id,
+          status: "queued" as const, durable: false as const,
+        },
+        originalAnswerSource: "none" as const,
         plannerFallback: false, plannerAttempts: 0, llmConfigured: false,
       };
     },
@@ -149,8 +154,14 @@ test("the chat endpoint runs the flow and returns fenced answer persistence", as
     body: JSON.stringify({ question: "What did I ask on 3 November?" }),
   });
   assert.equal(res.status, 200);
-  const body = await res.json() as { persistence: { answerId: string } };
+  const body = await res.json() as {
+    persistence: { answerId: string; status: string; durable: boolean };
+    originalAnswerSource: string;
+  };
   assert.equal(body.persistence.answerId, answer.id);
+  assert.equal(body.persistence.status, "queued");
+  assert.equal(body.persistence.durable, false);
+  assert.equal(body.originalAnswerSource, "none");
   assert.deepEqual(seen, [{ question: "What did I ask on 3 November?", tz: "UTC" }]);
 
   const bad = await fetch(`${url}/chat`, {
@@ -158,5 +169,47 @@ test("the chat endpoint runs the flow and returns fenced answer persistence", as
     body: JSON.stringify({ question: "" }),
   });
   assert.equal(bad.status, 400);
+  server.close();
+});
+
+test("a queued answer job is not readable until its fenced write commits", async () => {
+  let durable = false;
+  const reasoning = {
+    answers: {} as ReasoningRuntime["answers"],
+    answerHandler: {} as ReasoningRuntime["answerHandler"],
+    persist: async () => ({ jobId: "job-answer", idempotencyKey: "answer:ans-1" }),
+    byId: async () => durable ? answer : null,
+    forVerification: async () => durable ? answer : null,
+    answerQuestion: async () => ({ persistence: null }),
+  } as unknown as ReasoningRuntime;
+  const ledger = {
+    jobById: async () => ({
+      id: "job-answer", kind: "answer", status: durable ? "completed" : "pending",
+      attempts: 0, payloadJson: JSON.stringify({ record: answer }),
+    }),
+    deadJobs: async () => [],
+    redrive: async () => {},
+  } as unknown as JobLedger;
+  const { server, url } = await listen(undefined, reasoning, ledger);
+
+  const pendingJob = await (await fetch(`${url}/jobs/job-answer`)).json() as {
+    status: string; answerReadable: boolean;
+  };
+  assert.equal(pendingJob.status, "pending");
+  assert.equal(pendingJob.answerReadable, false);
+  assert.equal((await fetch(`${url}/answers/ans-1`)).status, 404);
+  assert.equal(
+    (await fetch(`${url}/answers?question=${encodeURIComponent(answer.question)}`)).status,
+    404,
+    "verification lookup must not expose a queued answer",
+  );
+
+  durable = true;
+  const committedJob = await (await fetch(`${url}/jobs/job-answer`)).json() as {
+    status: string; answerReadable: boolean;
+  };
+  assert.equal(committedJob.status, "completed");
+  assert.equal(committedJob.answerReadable, true);
+  assert.equal((await fetch(`${url}/answers/ans-1`)).status, 200);
   server.close();
 });
