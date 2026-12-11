@@ -14,7 +14,8 @@ export function buildPlan(args: Omit<RetrievalPlan, "planHash">): RetrievalPlan 
     plan.question, plan.class, plan.source, plan.tz,
     plan.asOfValid ?? null, plan.asOfTx ?? null,
     plan.entities, plan.predicates, plan.hops,
-    plan.timeRange ?? null, plan.needsVerification, plan.steps,
+    plan.timeRange ?? null, plan.needsVerification,
+    plan.researchBudget ?? null, plan.steps,
   ]));
   return { ...plan, planHash };
 }
@@ -46,7 +47,7 @@ export function stepsFor(c: QueryClass, question = ""): PlanStep[] {
   const q = question.toLowerCase();
   const attributes = [
     ...(/\b(?:pricing|price|cost|billing)\b/.test(q) ? ["pricing.amount"] : []),
-    ...(/\b(?:release|version|shipped|ship)\b/.test(q) ? ["software.version"] : []),
+    ...(/\b(?:release|releases|version|versions|shipped|ship)\b/.test(q) ? ["software.version"] : []),
   ];
   const researchAttributes = attributes.length > 0 ? attributes : ["pricing.amount"];
   switch (c) {
@@ -104,6 +105,9 @@ export function routeQuery(input: { question: string; tz?: string; now?: Date })
     predicates: [],
     hops: 1,
     needsVerification: classified.needsVerification,
+    researchBudget: classified.class === "Q2" || classified.class === "Q3" || classified.class === "Q6"
+      ? { maxCalls: 12, strategy: "cover_shortlist" }
+      : { maxCalls: 0, strategy: "bounded_partial" },
     ...(classified.date ? { timeRange: { date: classified.date, tz: input.tz ?? "UTC" } } : {}),
     steps: stepsFor(classified.class, input.question),
     fallbackAttempts: 0,

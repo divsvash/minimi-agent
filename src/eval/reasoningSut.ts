@@ -62,7 +62,7 @@ const Input = z.object({
   })).default([]),
   limits: z.object({
     maxSteps: z.number().int().min(1).max(8).default(8),
-    maxResearchCalls: z.number().int().min(0).max(8).default(4),
+    maxResearchCalls: z.number().int().min(0).max(12).default(10),
   }).default({}),
 });
 

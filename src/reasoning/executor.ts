@@ -3,6 +3,7 @@ import { ValidationError } from "../core/errors.js";
 import { systemClock, type Clock } from "../core/clock.js";
 import type { PlanOperation, PlanStep, RetrievalPlan } from "../contracts/schemas.js";
 import { canonicalJson } from "../research/normalize.js";
+import { clampResearchBudget } from "./budgets.js";
 
 export interface StepContext {
   plan: RetrievalPlan;
@@ -104,7 +105,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
   const clock = deps.clock ?? systemClock;
   const started = clock.now().getTime();
   const maxSteps = Math.min(Math.max(deps.maxSteps ?? 8, 1), 8);
-  const maxResearch = Math.min(Math.max(deps.maxResearchCalls ?? 4, 0), 8);
+  const maxResearch = clampResearchBudget(deps.maxResearchCalls);
   const deadlineMs = Math.max(deps.deadlineMs ?? 10_000, 1);
 
   const ordered = topologicalOrder(plan); // validates DAG before any provider call
@@ -164,6 +165,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
         predicates: plan.predicates,
         hops: plan.hops,
         needsVerification: plan.needsVerification,
+        researchBudget: plan.researchBudget ?? null,
       },
     });
     const key = `exec:${step.op}:${ids.sha256(effectiveInput)}`;

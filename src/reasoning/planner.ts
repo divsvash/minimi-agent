@@ -94,6 +94,7 @@ export async function planQuestion(
         hops: Math.min(Math.max(data.hops, 1), 2),
         timeRange: data.timeRange,
         needsVerification: data.needsVerification,
+        researchBudget: { maxCalls: 12, strategy: "cover_shortlist" },
         steps: stepsFor(data.class, input.question),
         fallbackAttempts: attempt - 1,
       });
@@ -113,6 +114,7 @@ export async function planQuestion(
       predicates: [],
       hops: 1,
       needsVerification: false,
+      researchBudget: { maxCalls: 0, strategy: "bounded_partial" },
       timeRange: undefined,
       steps: stepsFor("Q5"),
       fallbackAttempts: attempts,

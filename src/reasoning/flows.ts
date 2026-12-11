@@ -14,6 +14,7 @@ import type { ResearchService } from "../research/service.js";
 import type { EntityResolutionService } from "../resolution/service.js";
 import type { RetrievalService } from "../retrieval/service.js";
 import { executePlan, type ExecutionResult, type StepHandler } from "./executor.js";
+import { clampResearchBudget } from "./budgets.js";
 
 export interface FlowDeps<TX extends object> {
   episodes: EpisodeStore;
@@ -44,6 +45,14 @@ type PerEntityResearch = {
   evidenceRefs: string[];
   sourceStatementIds: string[];
   context: string | null;
+};
+
+type ResearchCoverage = {
+  strategy: "cover_shortlist" | "bounded_partial";
+  requiredCalls: number;
+  executedCalls: number;
+  truncated: boolean;
+  skipped: { entityId: string; attribute: string }[];
 };
 
 type DiscoveredMention = {
@@ -276,9 +285,21 @@ export function flowHandlers<TX extends object>(
     const attributes = Array.isArray(input.attributes) && input.attributes.length > 0
       ? input.attributes.map(String)
       : [String(input.attribute ?? "pricing.amount")];
-    const budget = Math.max(ctx.limits?.maxResearchCalls ?? 4, 1);
-    const pairs = entityIds.flatMap((entityId) => attributes.map((attribute) => ({ entityId, attribute })))
-      .slice(0, budget);
+    const strategy = plan.researchBudget?.strategy ?? "bounded_partial";
+    const budget = Math.min(
+      plan.researchBudget?.maxCalls ?? 10,
+      clampResearchBudget(ctx.limits?.maxResearchCalls),
+    );
+    const required = entityIds.flatMap((entityId) => attributes.map((attribute) => ({ entityId, attribute })));
+    const pairs = required.slice(0, budget);
+    const skipped = required.slice(budget);
+    const coverage: ResearchCoverage = {
+      strategy,
+      requiredCalls: required.length,
+      executedCalls: pairs.length,
+      truncated: skipped.length > 0,
+      skipped,
+    };
     const perEntity = await Promise.all(pairs.map(async ({ entityId, attribute }) => {
       const outcome = await deps.research.observeUncommitted({
         entity: { name: entityId, id: entityId },
@@ -300,6 +321,7 @@ export function flowHandlers<TX extends object>(
         outcome: perEntity[0]?.outcome ?? null,
         outcomes: perEntity.map((e) => e.outcome),
         perEntity,
+        researchCoverage: coverage,
       },
       evidenceRefs: perEntity.flatMap((e) => e.evidenceRefs),
     };
@@ -385,6 +407,16 @@ export async function runFlow<TX extends object>(
   const researchOutputs = Object.values(execution.outputs).flatMap((v) =>
     v && typeof v === "object" && "outcome" in v ? [(v as { outcome: ResearchOutcomeLike }).outcome] : []);
   const latest = researchOutputs.at(-1);
+  const coverageOutput = Object.values(execution.outputs).find((v) =>
+    v && typeof v === "object" && "researchCoverage" in v) as { researchCoverage: ResearchCoverage } | undefined;
+  const researchCoverage: ResearchCoverage | null = coverageOutput?.researchCoverage ?? (
+    execution.steps.some((s) => s.op === "research" && s.status === "skipped")
+      ? {
+        strategy: plan.researchBudget?.strategy ?? "bounded_partial",
+        requiredCalls: 0, executedCalls: 0, truncated: true, skipped: [],
+      }
+      : null
+  );
   const comparison = Object.values(execution.outputs).find((v) => v && typeof v === "object" && "comparison" in v) as {
     comparison: ComparisonOutcome | null;
   } | undefined;
@@ -449,11 +481,12 @@ export async function runFlow<TX extends object>(
     answerRecord,
     originalAnswer: ctx.answerRecord ?? null,
     perEntity,
+    researchCoverage,
     evidenceRefs: execution.evidenceRefs,
     steps: execution.steps.map((s) => ({
       stepId: s.stepId, op: s.op, status: s.status, error: s.error ?? null,
     })),
-    partial: execution.partial,
+    partial: execution.partial || Boolean(researchCoverage?.truncated),
   };
   return { execution, result };
 }

@@ -31,7 +31,7 @@ const ChatRequestSchema = z.object({
   entityNames: z.array(z.string().min(1).max(200)).max(16).optional(),
   limits: z.object({
     maxSteps: z.number().int().min(1).max(8).optional(),
-    maxResearchCalls: z.number().int().min(0).max(8).optional(),
+    maxResearchCalls: z.number().int().min(0).max(12).optional(),
     deadlineMs: z.number().int().min(1).max(60_000).optional(),
   }).optional(),
 });

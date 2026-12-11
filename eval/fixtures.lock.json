@@ -56,6 +56,7 @@
     "res-blocked-source.json": "8c754362f85af326da7ec9469cd0a69bb84e2160c11bd833caaad48f390a84cb",
     "res-budget-limits.json": "1296f175bc601912693425ae7299c0486eb0fec68e78ad31f9692b1ea1cb5a18",
     "res-conflicting-sources.json": "8c2e418a240f04c8c9cae5a91311fdb84a1455586419076eadbbfcba73c6b6ca",
+    "res-crm-five-tools-two-dimensions.json": "a0ce014bca2191203df87c4ec47955b9601fbb566b00a328f6c29bc0509d64c6",
     "res-crm-pricing-challenge.json": "4efe2ea9d503941e4faa5b913e2934352c24d17b7f4c181205e210caf72b6487",
     "res-currency-mismatch.json": "23cd73f602bd3134d21eaddf1d88d1f4355c6508c81939b61119cde8cc4e022e",
     "res-duplicate-replay.json": "a43827b9c09478a724e90553eb3827075d130cca5894b3b4530cb7d8e2f14cb1",

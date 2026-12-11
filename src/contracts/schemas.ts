@@ -225,6 +225,11 @@ export const RetrievalPlanSchema = z.object({
   hops: z.number().int().min(1).max(2).default(1),
   timeRange: z.object({ date: z.string().min(1), tz: z.string().min(1) }).optional(),
   needsVerification: z.boolean().default(false),
+  /** Explicit bounded fan-out strategy; research calls are bounded independently of DAG steps. */
+  researchBudget: z.object({
+    maxCalls: z.number().int().min(0).max(12),
+    strategy: z.enum(["cover_shortlist", "bounded_partial"]),
+  }).optional(),
   steps: z.array(PlanStepSchema).max(8),
   fallbackAttempts: z.number().int().min(0).max(2).default(0),
 });
@@ -721,6 +726,14 @@ export const FlowResultSchema = z.object({
     sourceStatementIds: z.array(z.string()).default([]),
     context: z.string().nullable().default(null),
   })),
+  /** Explicit coverage of the bounded fan-out; truncated checks are named, never implied complete. */
+  researchCoverage: z.object({
+    strategy: z.enum(["cover_shortlist", "bounded_partial"]),
+    requiredCalls: z.number().int().min(0),
+    executedCalls: z.number().int().min(0),
+    truncated: z.boolean(),
+    skipped: z.array(z.object({ entityId: z.string(), attribute: z.string() })),
+  }).nullable(),
   evidenceRefs: z.array(z.string()),
   steps: z.array(z.object({
     stepId: z.string(), op: z.string(), status: z.string(), error: z.string().nullable(),

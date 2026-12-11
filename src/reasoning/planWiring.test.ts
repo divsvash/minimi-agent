@@ -242,3 +242,99 @@ test("Q2 discovers shortlisted entities from semantic recall before research", a
   assert.deepEqual(research.perEntity.map((e) => e.sourceStatementIds), [["st-1"], ["st-2"]]);
   assert.deepEqual(research.perEntity.map((e) => e.context), ["CRM shortlist", "CRM shortlist"]);
 });
+
+const coverageScenario = (maxResearchCalls?: number) => {
+  const plan = buildPlan({
+    question: "Did pricing and releases change for five CRMs?",
+    class: "Q3",
+    source: "llm",
+    tz: "UTC",
+    entities: [],
+    predicates: [],
+    hops: 1,
+    needsVerification: true,
+    researchBudget: { maxCalls: 12, strategy: "cover_shortlist" },
+    steps: [{ id: "step-1", op: "research", dependsOn: [], input: {} }],
+    fallbackAttempts: 0,
+  });
+  const calls: string[] = [];
+  const outcome = (name: string, attribute: string): ResearchOutcome => ({
+    verdict: "changed",
+    run: {
+      id: "run-stub", entity: name, attribute, dimensions: {}, queries: [],
+      startedAt: NOW, completedAt: NOW, attempts: [],
+    },
+    persisted: false,
+  });
+  const handlers = flowHandlers({
+    episodes: {} as never,
+    statements: {} as never,
+    retrieval: {} as never,
+    resolution: {} as never,
+    research: {
+      observeUncommitted: async (request: { entity: { id?: string }; attribute: string }) => {
+        calls.push(`${request.entity.id}:${request.attribute}`);
+        return outcome(request.entity.id!, request.attribute);
+      },
+    } as never,
+    synthesizer: {} as never,
+  }, { question: plan.question, tz: "UTC", limits: maxResearchCalls === undefined ? undefined : { maxResearchCalls } }, plan);
+  return {
+    plan,
+    calls,
+    handlers,
+    stepCtx: {
+      plan,
+      step: plan.steps[0]!,
+      results: new Map<string, unknown>(),
+    },
+  };
+};
+
+test("the default bounded budget covers five entities × two attributes", async () => {
+  const { calls, handlers, stepCtx } = coverageScenario();
+  const executed = await handlers.research(
+    {
+      entitiesFromStep: "resolved",
+      attributes: ["pricing.amount", "software.version"],
+    },
+    {
+      ...stepCtx,
+      results: new Map([["resolved", {
+        entities: ["ent:hubspot", "ent:attio", "ent:pagerduty", "ent:terraform", "ent:clickhouse"],
+      }]]),
+    },
+  );
+  const coverage = (executed.output as { researchCoverage: { requiredCalls: number; executedCalls: number; truncated: boolean } }).researchCoverage;
+  assert.equal(coverage.requiredCalls, 10);
+  assert.equal(coverage.executedCalls, 10);
+  assert.equal(coverage.truncated, false);
+  assert.equal(calls.length, 10);
+});
+
+test("a smaller explicit budget reports truncated coverage instead of full coverage", async () => {
+  const { calls, handlers, stepCtx } = coverageScenario(8);
+  const executed = await handlers.research(
+    {
+      entitiesFromStep: "resolved",
+      attributes: ["pricing.amount", "software.version"],
+    },
+    {
+      ...stepCtx,
+      results: new Map([["resolved", {
+        entities: ["ent:hubspot", "ent:attio", "ent:pagerduty", "ent:terraform", "ent:clickhouse"],
+      }]]),
+    },
+  );
+  const coverage = (executed.output as {
+    researchCoverage: {
+      requiredCalls: number; executedCalls: number; truncated: boolean;
+      skipped: { entityId: string; attribute: string }[];
+    };
+  }).researchCoverage;
+  assert.equal(coverage.requiredCalls, 10);
+  assert.equal(coverage.executedCalls, 8);
+  assert.equal(coverage.truncated, true);
+  assert.equal(coverage.skipped.length, 2);
+  assert.equal(calls.length, 8);
+});
