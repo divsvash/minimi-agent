@@ -24,6 +24,18 @@ const IngestSchema = z.object({
   source: z.enum(["chat", "api", "import"]).default("chat"),
 });
 
+/** A question goes through planning, execution and fenced answer persistence. */
+const ChatRequestSchema = z.object({
+  question: z.string().min(1).max(2000),
+  tz: z.string().min(1).max(100).default("UTC"),
+  entityNames: z.array(z.string().min(1).max(200)).max(16).optional(),
+  limits: z.object({
+    maxSteps: z.number().int().min(1).max(8).optional(),
+    maxResearchCalls: z.number().int().min(0).max(8).optional(),
+    deadlineMs: z.number().int().min(1).max(60_000).optional(),
+  }).optional(),
+});
+
 /** Controlled research enqueue: no client-supplied URLs or crawling targets. */
 const ResearchRequestSchema = z.object({
   entity: z.object({
@@ -127,7 +139,17 @@ export function createApp(deps: AppDeps) {
     res.status(202).json(result);
   }));
 
-  /** Fenced, immutable answer persistence. */
+  /** Question → plan → execution → grounded answer → fenced durable record. */
+  app.post("/chat", ah(async (req, res) => {
+    const reasoning = deps.reasoning;
+    if (!reasoning) return res.status(503).json({ error: "reasoning runtime not configured" });
+    const parsed = ChatRequestSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const outcome = await reasoning.answerQuestion(parsed.data);
+    res.json(outcome);
+  }));
+
+  /** Fenced, immutable answer persistence for manual/imported records. */
   app.post("/answers", ah(async (req, res) => {
     const reasoning = deps.reasoning;
     if (!reasoning) return res.status(503).json({ error: "answer runtime not configured" });

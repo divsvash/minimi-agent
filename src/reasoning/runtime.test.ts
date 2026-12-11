@@ -1,10 +1,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AnswerRecord } from "../contracts/schemas.js";
+import type { StatementWrite } from "../contracts/ports.js";
+import { fixedClock } from "../core/clock.js";
+import { InMemoryEpisodeStore } from "../fakes/memoryEpisodeStore.js";
+import { InMemoryEvidenceResolver } from "../fakes/memoryEvidenceResolver.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
+import { InMemoryLifecycleStore } from "../fakes/memoryLifecycleStore.js";
 import { InMemoryAnswerStore } from "../fakes/memoryAnswerStore.js";
+import { InMemoryStatementStore } from "../fakes/memoryStatementStore.js";
+import { FakeLLMProvider } from "../fakes/providers.js";
 import { JobWorker } from "../jobs/worker.js";
+import { StructuredSynthesizer } from "../synthesis/synthesizer.js";
 import { AnswerJobHandler } from "./answerJobHandler.js";
+import { buildReasoningRuntime } from "./runtime.js";
 
 const record = (id: string, question: string): AnswerRecord => ({
   id, question, answeredAt: "2026-11-03T12:00:00.000Z",
@@ -60,4 +69,69 @@ test("repeated requests keep one record; distinct answers are not collapsed", as
   assert.deepEqual(await answers.byId("ans-2"), second);
   const found = await answers.byQuestion(first.question);
   assert.equal(found.length, 1, "the original answer stays retrievable for verification");
+});
+
+test("a question runs the full flow and persists the produced answer record", async () => {
+  const question = "Which CRMs did we shortlist?";
+  const now = new Date("2026-11-20T12:00:00.000Z");
+  const answers = new InMemoryAnswerStore();
+  const ledger = new InMemoryJobLedger();
+  const worker = new JobWorker<object>(ledger, [new AnswerJobHandler(answers)], {
+    workerId: "answer-worker", leaseRenewMs: 0, idleDelayMs: 0,
+  });
+
+  const episodes = new InMemoryEpisodeStore();
+  episodes.seed([{
+    id: "ep-1", externalId: "ext-1", sessionId: "s", seq: 0, role: "user",
+    text: "We shortlisted HubSpot on 3 November.", occurredAt: "2026-11-03T10:00:00.000Z",
+    precision: "second", tz: "UTC", source: "chat", createdAt: "2026-11-03T10:00:00.000Z",
+  }]);
+  const write: StatementWrite = {
+    statement: {
+      id: "stmt-1", subjectId: "ent:we", predicate: "shortlisted", objectKind: "literal",
+      objectValue: "HubSpot", polarity: "positive", modality: "shortlisted", assertedBy: "user",
+      epistemicStatus: "user_asserted", confidence: 0.9, validFrom: null, validTo: null,
+      timePrecision: "unknown", validity: "open_ended", recordedAt: "2026-11-03T10:00:00.000Z",
+    },
+    evidence: [{
+      id: "ev:stmt-1", kind: "episode_span", episodeId: "ep-1", messageExternalId: "ext-1",
+      spanStart: 0, spanEnd: 28, quote: "We shortlisted HubSpot on 3 November.",
+    }],
+    entities: [{
+      id: "ent:we", type: "concept", canonicalName: "We", aliases: [], status: "active",
+      createdAt: "2026-11-03T10:00:00.000Z", updatedAt: "2026-11-03T10:00:00.000Z",
+    }],
+  };
+  const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
+  await statements.insert({}, write);
+  const llm = new FakeLLMProvider(() => ({
+    text: JSON.stringify({ claims: [{ text: "shortlisted HubSpot", evidenceIds: ["ev:stmt-1"] }] }),
+    model: "fake-synthesis", usage: { inputTokens: 10, outputTokens: 10 }, finishReason: "stop",
+  }));
+  const flowDeps = {
+    episodes,
+    statements,
+    retrieval: {} as never,
+    resolution: {} as never,
+    research: {} as never,
+    synthesizer: new StructuredSynthesizer({ provider: llm }),
+    evidenceResolver: new InMemoryEvidenceResolver(statements, episodes),
+    clock: fixedClock(now),
+  } as never;
+  const reasoning = buildReasoningRuntime(
+    {} as never,
+    ledger as never,
+    {} as never,
+    { answers: answers as never, answerHandler: new AnswerJobHandler(answers) as never },
+    { clock: fixedClock(now), flowDeps },
+  );
+
+  const outcome = await reasoning.answerQuestion({ question });
+  assert.equal(outcome.plan.class, "Q4");
+  assert.ok(outcome.persistence, "the produced answer was enqueued for persistence");
+  assert.equal(await worker.runOnce(), "completed");
+  const stored = await answers.byId(outcome.persistence.answerId);
+  assert.ok(stored, "the answer is durable after the fenced worker commits");
+  assert.deepEqual(stored!.answer, outcome.result.answerRecord!.answer);
+  assert.equal(stored!.question, question);
 });

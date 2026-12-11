@@ -3,7 +3,7 @@ import { migrate } from "./memory/migrate.js";
 import { JobLedger } from "./jobs/ledger.js";
 import { createDriver, neo4jConfigFromEnv } from "./interfaces/neo4j.js";
 import { buildResearchRuntime } from "./research/runtime.js";
-import { buildReasoningRuntime } from "./reasoning/runtime.js";
+import { buildAnswerPersistence, buildReasoningRuntime } from "./reasoning/runtime.js";
 
 async function main() {
   // ONE shared driver for the whole process — created here, closed on shutdown.
@@ -15,8 +15,11 @@ async function main() {
     leaseSeconds: Number(process.env.JOB_LEASE_SECONDS ?? 120),
     sweepIntervalMs: 30_000,
   });
-  const reasoning = buildReasoningRuntime(driver, ledger);
-  const research = buildResearchRuntime(driver, ledger, process.env, undefined, [reasoning.answerHandler]);
+  // Answer persistence is built first so the same fenced worker serves both
+  // research and answer jobs, and the reasoning runtime can enqueue answers.
+  const answerPersistence = buildAnswerPersistence(driver);
+  const research = buildResearchRuntime(driver, ledger, process.env, undefined, [answerPersistence.answerHandler]);
+  const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence);
   const { app } = createApp({ driver, research, reasoning });
 
   // In-process sweeper: requeues expired running jobs, reaps invisible provisionals.

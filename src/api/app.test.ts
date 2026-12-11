@@ -99,7 +99,8 @@ test("the API enqueues fenced answer writes and reads the original record back",
     byId: async (id: string) => (id === answer.id ? answer : null),
     forVerification: async (question: string) =>
       question === answer.question ? answer : null,
-  } as ReasoningRuntime;
+    answerQuestion: async (input: unknown) => ({ input, persistence: null }),
+  } as unknown as ReasoningRuntime;
 
   const { server, url } = await listen(undefined, reasoning);
   const post = await fetch(`${url}/answers`, {
@@ -120,5 +121,42 @@ test("the API enqueues fenced answer writes and reads the original record back",
 
   const missing = await fetch(`${url}/answers/ans-unknown`);
   assert.equal(missing.status, 404);
+  server.close();
+});
+
+test("the chat endpoint runs the flow and returns fenced answer persistence", async () => {
+  const seen: unknown[] = [];
+  const reasoning = {
+    answers: {} as ReasoningRuntime["answers"],
+    answerHandler: {} as ReasoningRuntime["answerHandler"],
+    persist: async () => ({ jobId: "job-answer", idempotencyKey: "answer:ans-1" }),
+    byId: async () => answer,
+    forVerification: async () => answer,
+    answerQuestion: async (input: unknown) => {
+      seen.push(input);
+      return {
+        question: "What did I ask on 3 November?",
+        plan: { steps: [] },
+        result: { answerRecord: answer },
+        persistence: { jobId: "job-answer", idempotencyKey: "answer:ans-1", answerId: answer.id },
+        plannerFallback: false, plannerAttempts: 0, llmConfigured: false,
+      };
+    },
+  } as unknown as ReasoningRuntime;
+  const { server, url } = await listen(undefined, reasoning);
+  const res = await fetch(`${url}/chat`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "What did I ask on 3 November?" }),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json() as { persistence: { answerId: string } };
+  assert.equal(body.persistence.answerId, answer.id);
+  assert.deepEqual(seen, [{ question: "What did I ask on 3 November?", tz: "UTC" }]);
+
+  const bad = await fetch(`${url}/chat`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "" }),
+  });
+  assert.equal(bad.status, 400);
   server.close();
 });
