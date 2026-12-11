@@ -26,6 +26,7 @@
     { "path": "status", "op": "eq", "value": "ok" },
     { "path": "planOperations", "op": "includes", "value": "entity_resolve" },
     { "path": "perEntity.length", "op": "eq", "value": 10 },
+    { "path": "perEntity.0.entityName", "op": "eq", "value": "HubSpot" },
     { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
     { "path": "perEntity.1.attribute", "op": "eq", "value": "software.version" },
     { "path": "researchCoverage.requiredCalls", "op": "eq", "value": 10 },

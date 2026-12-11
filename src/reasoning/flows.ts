@@ -269,20 +269,31 @@ export function flowHandlers<TX extends object>(
       .filter((s) => s.op === "entity_resolve")
       .flatMap((s) => dependency<DiscoveredMention[]>(stepCtx.results, s.id, "mentions") ?? []);
     const mentionByEntity = new Map(mentions.filter((m) => m.entityId).map((m) => [m.entityId!, m]));
+    // Keep the canonical mention name for discovery; the graph id is only an
+    // identity pointer and must never become a provider search term.
+    const nameById = new Map<string, string>();
+    for (const mention of mentions) {
+      if (mention.entityId) nameById.set(mention.entityId, mention.name);
+    }
+    const explicitEntity = (input.entity ?? {}) as { name?: string; id?: string };
+    const explicitId = String(explicitEntity.id ?? explicitEntity.name ?? "");
+    const explicitName = String(explicitEntity.name ?? explicitEntity.id ?? "");
+    if (explicitId) nameById.set(explicitId, explicitName);
     const explicitFrom = typeof input.entitiesFromStep === "string"
       ? dependency<string[]>(stepCtx.results, input.entitiesFromStep, "entities") ?? []
       : [];
     const fromStep = [...new Set([...resolved, ...explicitFrom])];
-    const explicit = String((input.entity as { name?: string; id?: string } | undefined)?.id
-      ?? (input.entity as { name?: string; id?: string } | undefined)?.name ?? "");
     const planned = Array.isArray(input.entities) ? input.entities.map(String) : [];
+    for (const name of planned) nameById.set(name, name);
+    const fallback = String(input.question ?? ctx.question);
+    nameById.set(fallback, fallback);
     const entityIds = fromStep.length > 0
       ? fromStep
-      : explicit
-        ? [explicit]
+      : explicitId
+        ? [explicitId]
         : planned.length > 0
           ? planned
-          : [String(input.question ?? ctx.question)];
+          : [fallback];
     const attributes = Array.isArray(input.attributes) && input.attributes.length > 0
       ? input.attributes.map(String)
       : [String(input.attribute ?? "pricing.amount")];
@@ -291,7 +302,11 @@ export function flowHandlers<TX extends object>(
       plan.researchBudget?.maxCalls ?? 10,
       clampResearchBudget(ctx.limits?.maxResearchCalls),
     );
-    const required = entityIds.flatMap((entityId) => attributes.map((attribute) => ({ entityId, attribute })));
+    const required = entityIds.flatMap((entityId) => attributes.map((attribute) => ({
+      entityId,
+      entityName: nameById.get(entityId) ?? entityId,
+      attribute,
+    })));
     const pairs = required.slice(0, budget);
     const skipped = required.slice(budget);
     const coverage: ResearchCoverage = {
@@ -301,9 +316,9 @@ export function flowHandlers<TX extends object>(
       truncated: skipped.length > 0,
       skipped,
     };
-    const perEntity = await Promise.all(pairs.map(async ({ entityId, attribute }) => {
+    const perEntity = await Promise.all(pairs.map(async ({ entityId, entityName, attribute }) => {
       const outcome = await deps.research.observeUncommitted({
-        entity: { name: entityId, id: entityId },
+        entity: { name: entityName, id: entityId },
         attribute,
         dimensions: (input.dimensions ?? {}) as Record<string, string>,
         baseline: (input.baseline as Observation | null | undefined) ?? ctx.baseline ?? null,
@@ -317,7 +332,7 @@ export function flowHandlers<TX extends object>(
       ])];
       return {
         entityId,
-        entityName: mention?.name ?? entityId,
+        entityName,
         attribute,
         outcome,
         evidenceRefs,

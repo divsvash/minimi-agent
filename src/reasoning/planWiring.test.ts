@@ -134,9 +134,9 @@ test("a research step consumes typed entity ids from its predecessor output", as
   const execution = await executePlan(plan, { handlers, clock: fixedClock(new Date(NOW)) });
   assert.deepEqual(execution.steps.map((s) => s.status), ["ok", "ok"]);
   assert.deepEqual(requests, [
-    { name: "ent:acme", id: "ent:acme", attribute: "pricing.amount" },
-    { name: "ent:beta", id: "ent:beta", attribute: "pricing.amount" },
-  ], "research consumes the resolver's typed entities output by operation, with no static input pointer or question-text fallback");
+    { name: "Acme", id: "ent:acme", attribute: "pricing.amount" },
+    { name: "Beta", id: "ent:beta", attribute: "pricing.amount" },
+  ], "research uses the canonical mention name for discovery and the graph id only as identity");
 });
 
 test("an unresolved date reference surfaces ambiguity instead of searching a guessed day", async () => {
@@ -194,6 +194,7 @@ test("Q2 discovers shortlisted entities from semantic recall before research", a
     predicateQualifier: { context: "CRM shortlist" },
   }) as never);
   const researched: string[] = [];
+  const researchedNames: string[] = [];
   const outcome = (name: string): ResearchOutcome => ({
     verdict: "changed",
     run: {
@@ -222,6 +223,7 @@ test("Q2 discovers shortlisted entities from semantic recall before research", a
     research: {
       observeUncommitted: async (request: { entity: { id?: string; name: string } }) => {
         researched.push(request.entity.id!);
+        researchedNames.push(request.entity.name);
         return outcome(request.entity.name);
       },
     } as never,
@@ -236,6 +238,7 @@ test("Q2 discovers shortlisted entities from semantic recall before research", a
   const execution = await executePlan(plan, { handlers, clock: fixedClock(new Date(NOW)) });
   assert.ok(execution.steps.every((s) => s.status === "ok"), JSON.stringify(execution.failures));
   assert.deepEqual(researched, ["ent:hubspot", "ent:attio"]);
+  assert.deepEqual(researchedNames, ["HubSpot", "Attio"]);
   const research = execution.outputs["step-4"] as {
     perEntity: { entityId: string; sourceStatementIds: string[]; context: string | null }[];
   };
