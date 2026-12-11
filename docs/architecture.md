@@ -2,7 +2,7 @@
 
 Minimi is a conversational agent with persistent, temporal, and relational memory. This document is the authoritative architecture reference. Decisions are recorded as ADRs in `docs/decisions/` (ADR-001 … ADR-012); each records context, decision, rejected alternatives, and consequences — not merely a restatement of this document.
 
-Status: **Slices 1–2 shipped and verified; Slice 3 implemented and offline-verified** (extraction → statements; real-Neo4j integration run pending explicit approval — see §11 and README). Slices 4–11 are planned, not built. This document and the ADRs remain the source of truth for design.
+Status: **Slices 1–8 implemented and offline-verified** (real-Neo4j integration runs pending explicit approval; one Slice 5 eval case intentionally pending). Slice 8 adds bounded reasoning flows, historical entity discovery, per-entity research fan-out and append-only answer records; see §11 for the remaining Slice 9–11 scope and README for current limits (no production vector leg, no real-provider evaluation). This document and the ADRs remain the source of truth for design.
 
 ---
 

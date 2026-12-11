@@ -2,7 +2,7 @@
   "name": "minimi",
   "version": "0.1.0",
   "private": true,
-  "description": "Minimi — conversational agent with persistent, temporal, relational memory. Slices 1–2 shipped; Slice 3 extraction implemented and offline-verified (integration run pending approval).",
+  "description": "Minimi — conversational agent with persistent, temporal, relational memory. Slices 1–8 implemented and offline-verified (Neo4j integration runs pending approval); Slice 8 adds bounded reasoning flows and immutable answer records.",
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
