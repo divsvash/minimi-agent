@@ -123,8 +123,11 @@ function toObservation(b: z.infer<typeof Baseline>, attribute: string): Observat
 }
 
 const entityIdFor = (name: string): string => `ent:${ids.sha256(name.toLowerCase())}`;
-const scriptUrl = (script: z.infer<typeof ScriptedObservation>): string =>
-  `https://vendor.example/${encodeURIComponent(script.entity)}/${script.attribute}`;
+/** Declared sources ARE the discovery URLs; the generated URL is only a fallback. */
+const scriptUrls = (script: z.infer<typeof ScriptedObservation>): string[] =>
+  script.sources.length > 0
+    ? script.sources
+    : [`https://vendor.example/${encodeURIComponent(script.entity)}/${script.attribute}`];
 const attributeToken = (attribute: string): string =>
   attribute === "pricing.amount" ? "pricing" : attribute === "software.version" ? "release" : attribute;
 
@@ -227,7 +230,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
   const searchUrls = cfg.research.sources.length > 0
     ? cfg.research.sources
     : ["https://vendor.example/pricing"];
-  const scriptForUrl = (url: string) => cfg.observations.find((script) => scriptUrl(script) === url);
+  const scriptForUrl = (url: string) => cfg.observations.find((script) => scriptUrls(script).includes(url));
   const research = new ResearchService({
     search: {
       search: async (query: string) => {
@@ -240,12 +243,12 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
         return cfg.observations
           .filter((script) => q.includes(script.entity.toLowerCase())
             && (q.includes(script.attribute) || q.includes(attributeToken(script.attribute))))
-          .map((script) => ({
-            url: scriptUrl(script),
+          .flatMap((script) => scriptUrls(script).map((url) => ({
+            url,
             title: `${script.entity} ${script.attribute}`,
             publisher: "vendor.example",
             publishedAt: "2026-11-15T00:00:00.000Z",
-          }));
+          })));
       },
     },
     fetch: {
@@ -269,7 +272,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
             rawValue: cfg.research.currentValue, confidence: 0.9, fieldHashes: {}, method: "structured_llm" as const,
           };
         }
-        const script = cfg.observations.find((s) => scriptUrl(s) === input.url && s.attribute === input.attribute);
+        const script = cfg.observations.find((s) => scriptUrls(s).includes(input.url) && s.attribute === input.attribute);
         if (!script || script.current === null) {
           throw new ValidationError(`attribute not extracted: ${input.attribute}`);
         }
@@ -344,7 +347,7 @@ export const reasoningHandler: SutHandler = async (input, usage, scores) => {
       current: { value: cfg.research.currentValue },
     },
     sources: cfg.observations.length > 0
-      ? [...new Set(cfg.observations.flatMap((s) => s.sources.length > 0 ? s.sources : [scriptUrl(s)]))]
+      ? [...new Set(cfg.observations.flatMap(scriptUrls))]
       : searchUrls,
     plannerFallback: planned.fallbackUsed,
     plannerAttempts: planned.attempts,

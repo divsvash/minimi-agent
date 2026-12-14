@@ -104,6 +104,7 @@
     { "path": "claims.length", "op": "eq", "value": 10 },
     { "path": "claims.0.text", "op": "includes", "value": "HubSpot pricing.amount changed" },
     { "path": "claims.0.text", "op": "includes", "value": "current 5900 USD monthly team" },
+    { "path": "claims.0.text", "op": "includes", "value": "https://vendor.example/hubspot/pricing" },
     { "path": "claims.0.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.0.supported", "op": "eq", "value": true },
     { "path": "claims.0.evidenceIds.length", "op": "gte", "value": 1 },
@@ -157,6 +158,8 @@
 
     { "path": "claims.9.text", "op": "includes", "value": "Zoho CRM software.version verified_unchanged" },
     { "path": "claims.9.text", "op": "includes", "value": "current 7.1.0" },
+    { "path": "claims.9.text", "op": "includes", "value": "https://vendor.example/zoho/releases" },
+    { "path": "sources.length", "op": "eq", "value": 10 },
     { "path": "claims.9.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.9.supported", "op": "eq", "value": true },
     { "path": "claims.9.evidenceIds.length", "op": "gte", "value": 1 },
