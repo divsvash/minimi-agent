@@ -8,21 +8,21 @@
   "input": {
     "question": "Which CRMs did I shortlist for a 20-person sales team?",
     "episodes": [
-      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
     ],
     "statements": [
-      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" },
-      { "id": "st-2", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "Attio", "modality": "shortlisted" },
-      { "id": "st-3", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "PagerDuty", "modality": "shortlisted" },
-      { "id": "st-4", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "Terraform", "modality": "shortlisted" },
-      { "id": "st-5", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "ClickHouse", "modality": "shortlisted" }
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" },
+      { "id": "st-2", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "Attio", "modality": "shortlisted" },
+      { "id": "st-3", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "Salesforce", "modality": "shortlisted" },
+      { "id": "st-4", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "Pipedrive", "modality": "shortlisted" },
+      { "id": "st-5", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "Zoho CRM", "modality": "shortlisted" }
     ],
     "synthesisClaims": [
       { "text": "shortlisted HubSpot", "evidenceIds": ["ev:st-1"] },
       { "text": "shortlisted Attio", "evidenceIds": ["ev:st-2"] },
-      { "text": "shortlisted PagerDuty", "evidenceIds": ["ev:st-3"] },
-      { "text": "shortlisted Terraform", "evidenceIds": ["ev:st-4"] },
-      { "text": "shortlisted ClickHouse", "evidenceIds": ["ev:st-5"] }
+      { "text": "shortlisted Salesforce", "evidenceIds": ["ev:st-3"] },
+      { "text": "shortlisted Pipedrive", "evidenceIds": ["ev:st-4"] },
+      { "text": "shortlisted Zoho CRM", "evidenceIds": ["ev:st-5"] }
     ]
   },
   "expect": [

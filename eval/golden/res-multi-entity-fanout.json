@@ -6,13 +6,13 @@
   "sut": "reasoning.flow",
   "input": {
     "question": "Has pricing changed for these CRMs since 3 November?",
-    "entityNames": ["HubSpot", "Attio", "PagerDuty", "Terraform", "ClickHouse"],
+    "entityNames": ["HubSpot", "Attio", "Salesforce", "Pipedrive", "Zoho CRM"],
     "limits": { "maxSteps": 8, "maxResearchCalls": 8 },
     "episodes": [
-      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+      { "id": "ep-1", "externalId": "ext-1", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
     ],
     "statements": [
-      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, PagerDuty, Terraform and ClickHouse on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
+      { "id": "st-1", "episodeId": "ep-1", "text": "We shortlisted HubSpot, Attio, Salesforce, Pipedrive and Zoho CRM on 3 November.", "predicate": "shortlisted", "objectValue": "HubSpot", "modality": "shortlisted" }
     ],
     "baseline": { "value": 4900 },
     "research": { "verdict": "changed", "currentValue": 5900, "sources": ["https://vendor.example/pricing"] },
