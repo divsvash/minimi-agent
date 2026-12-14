@@ -38,7 +38,8 @@ npm run dev          # runs migrations, serves on :3000, starts the sweeper
 - `POST /answers` — manual/imported record enqueue only; not the agent answer path.
 - `GET /answers/:id` · `GET /answers?question=…` → original immutable answer for verification.
 - `GET /research/status` · `POST /research` `{entity, attribute, dimensions?}` → fenced research enqueue (requires `BRAVE_SEARCH_API_KEY`).
-- `GET /health` · `GET /jobs/dead` · `POST /jobs/:id/redrive`
+- `GET /health` · `GET /jobs/dead` · `GET /jobs/:id` (job status and whether its answer is actually readable) · `POST /jobs/:id/redrive`
+- `/chat` returns a **queued** receipt (`durable: false`); `GET /answers/:id` only succeeds after the fenced worker commits. A follow-up verification request uses only a committed answer from the answer store, never a pending job.
 
 ## Tests
 ```bash

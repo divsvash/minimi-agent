@@ -171,7 +171,14 @@ test("a verification request cannot use an answer job that is still pending", as
     ledger as never,
     {} as never,
     { answers: answers as never, answerHandler: new AnswerJobHandler(answers) as never },
-    { clock: fixedClock(now), flowDeps },
+    {
+      clock: fixedClock(now),
+      flowDeps,
+      llm: new FakeLLMProvider(() => ({
+        text: JSON.stringify({ class: "Q2", needsVerification: true }),
+        model: "fake-planner", usage: { inputTokens: 10, outputTokens: 10 }, finishReason: "stop",
+      })),
+    },
   );
 
   const first = await reasoning.answerQuestion({ question });
