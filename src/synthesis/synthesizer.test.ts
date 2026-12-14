@@ -96,6 +96,36 @@ test("synthesis includes current research findings, unresolved entities and cove
   assert.ok(out.uncitedClaims.some((t) => t.includes("Research coverage incomplete")));
 });
 
+test("an unestablished comparison is an uncertain claim, not a verified finding", async () => {
+  const out = await new StructuredSynthesizer({ provider: provider(JSON.stringify({ claims: [] })) })
+    .synthesize({
+      question: "Did the release change?",
+      bundle,
+      evidence,
+      research: {
+        perEntity: [{
+          entityId: "ent:pipedrive",
+          entityName: "Pipedrive",
+          attribute: "software.version",
+          verdict: "no_change_found",
+          baselineValue: { kind: "software.version", version: "1.9.0", releasedAt: "2026-09-20T00:00:00.000Z", features: [] },
+          currentValue: null,
+          comparisonVerdict: null,
+          evidenceIds: ["st-4"],
+          sources: ["https://vendor.example/pipedrive/releases"],
+        }],
+        unresolved: [],
+        coverage: null,
+      },
+    });
+  const claim = out.claims[0]!;
+  assert.match(claim.text, /Pipedrive software.version: could not establish a change \(no_change_found\)/);
+  assert.equal(claim.modality, "uncertain");
+  assert.equal(claim.epistemicStatus, "model_inferred");
+  assert.equal(claim.supported, false);
+  assert.deepEqual(claim.evidenceIds, ["st-4"]);
+});
+
 test("missing evidence yields an honest insufficient-evidence answer", async () => {
   const out = await new StructuredSynthesizer({ provider: provider("{}") })
     .synthesize({ question: "What happened?", bundle, evidence: [] });

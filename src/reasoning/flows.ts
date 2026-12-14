@@ -316,12 +316,15 @@ export function flowHandlers<TX extends object>(
       truncated: skipped.length > 0,
       skipped,
     };
+    const baselineFromContext = (input.baseline as Observation | null | undefined) ?? ctx.baseline;
     const perEntity = await Promise.all(pairs.map(async ({ entityId, entityName, attribute }) => {
       const outcome = await deps.research.observeUncommitted({
         entity: { name: entityName, id: entityId },
         attribute,
         dimensions: (input.dimensions ?? {}) as Record<string, string>,
-        baseline: (input.baseline as Observation | null | undefined) ?? ctx.baseline ?? null,
+        // undefined lets ResearchService read the per-entity baseline from the
+        // store; explicit null still means "no baseline" for verification cases.
+        ...(baselineFromContext !== undefined ? { baseline: baselineFromContext } : {}),
       });
       const mention = mentionByEntity.get(entityId);
       const sourceStatementIds = mention?.statementIds ?? [];

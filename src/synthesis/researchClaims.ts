@@ -7,10 +7,11 @@ const format = (value: unknown): string => {
   if (typeof value !== "object") return String(value);
   const record = value as Record<string, unknown>;
   const parts = [
-    record.amountMinor ?? record.value ?? record.number,
+    record.version ?? record.amountMinor ?? record.value ?? record.number,
     record.currency,
     record.billingPeriod,
     record.plan,
+    record.releasedAt,
   ].filter((p) => p !== undefined && p !== null && p !== "");
   return parts.length > 0 ? parts.map(String).join(" ") : JSON.stringify(value);
 };
@@ -39,12 +40,16 @@ export function buildResearchClaims(input: ResearchSynthesisInput): {
       ...entry.sources,
     ].filter(Boolean).join(" ");
     const name = entry.entityName ?? entry.entityId;
-    const text = `${name} ${entry.attribute} ${entry.verdict}${details ? `: ${details}` : ""}`;
+    const inconclusive = entry.verdict === "insufficient_evidence" || entry.verdict === "no_change_found";
+    const text = inconclusive
+      ? `${name} ${entry.attribute}: could not establish a change (${entry.verdict})`
+      : `${name} ${entry.attribute} ${entry.verdict}${details ? `: ${details}` : ""}`;
     const evidenceText = [
       name,
       entry.entityId,
       entry.attribute.replace(/[._-]+/g, " "),
       entry.verdict,
+      inconclusive ? "could not establish a change" : "",
       details,
       ...entry.evidenceIds,
     ].join(" ");
@@ -56,10 +61,10 @@ export function buildResearchClaims(input: ResearchSynthesisInput): {
     claims.push({
       text,
       polarity: "positive",
-      modality: "asserted",
-      epistemicStatus: "externally_verified",
+      modality: inconclusive ? "uncertain" : "asserted",
+      epistemicStatus: inconclusive ? "model_inferred" : "externally_verified",
       evidenceIds,
-      supported: true,
+      supported: !inconclusive,
     });
     for (const id of evidenceIds) if (!citations.includes(id)) citations.push(id);
   }

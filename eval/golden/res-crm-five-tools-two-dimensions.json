@@ -1,6 +1,6 @@
 {
   "id": "res-crm-five-tools-two-dimensions",
-  "title": "Five shortlisted CRMs × pricing/releases needs ten bounded research checks",
+  "title": "Five credible CRMs × pricing/releases: per-vendor evidence, no shared result",
   "kind": "scenario",
   "question": "Did pricing and releases change for the five CRMs on our shortlist?",
   "sut": "reasoning.flow",
@@ -18,78 +18,154 @@
       { "id": "st-4", "episodeId": "ep-1", "text": "We shortlisted Pipedrive for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "Pipedrive", "modality": "shortlisted" },
       { "id": "st-5", "episodeId": "ep-1", "text": "We shortlisted Zoho CRM for the CRM shortlist.", "predicate": "shortlisted", "objectValue": "Zoho CRM", "modality": "shortlisted" }
     ],
-    "baseline": { "value": 4900 },
-    "research": { "verdict": "changed", "currentValue": 5900, "sources": ["https://vendor.example/pricing"] },
+    "observations": [
+      {
+        "entity": "HubSpot",
+        "attribute": "pricing.amount",
+        "baseline": { "value": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "pricing.amount", "amountMinor": 5900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "sources": ["https://vendor.example/hubspot/pricing"]
+      },
+      {
+        "entity": "HubSpot",
+        "attribute": "software.version",
+        "baseline": { "value": { "kind": "software.version", "version": "3.2.1", "releasedAt": "2026-09-01T00:00:00.000Z", "features": [] }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "software.version", "version": "3.4.0", "releasedAt": "2026-11-12T00:00:00.000Z", "features": [] },
+        "sources": ["https://vendor.example/hubspot/releases"]
+      },
+      {
+        "entity": "Attio",
+        "attribute": "pricing.amount",
+        "baseline": { "value": { "kind": "pricing.amount", "amountMinor": 2900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "pricing.amount", "amountMinor": 2900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "sources": ["https://vendor.example/attio/pricing"]
+      },
+      {
+        "entity": "Attio",
+        "attribute": "software.version",
+        "baseline": { "value": { "kind": "software.version", "version": "2.1.0", "releasedAt": "2026-09-10T00:00:00.000Z", "features": [] }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "software.version", "version": "2.2.0", "releasedAt": "2026-11-11T00:00:00.000Z", "features": [] },
+        "sources": ["https://vendor.example/attio/releases"]
+      },
+      {
+        "entity": "Salesforce",
+        "attribute": "pricing.amount",
+        "baseline": { "value": { "kind": "pricing.amount", "amountMinor": 25000, "currency": "USD", "billingPeriod": "monthly", "plan": "enterprise" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "pricing.amount", "amountMinor": 27500, "currency": "USD", "billingPeriod": "monthly", "plan": "enterprise" },
+        "sources": ["https://vendor.example/salesforce/pricing"]
+      },
+      {
+        "entity": "Salesforce",
+        "attribute": "software.version",
+        "baseline": { "value": { "kind": "software.version", "version": "58.0", "releasedAt": "2026-08-01T00:00:00.000Z", "features": [] }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "software.version", "version": "59.0", "releasedAt": "2026-11-05T00:00:00.000Z", "features": [] },
+        "sources": ["https://vendor.example/salesforce/releases"]
+      },
+      {
+        "entity": "Pipedrive",
+        "attribute": "pricing.amount",
+        "baseline": { "value": { "kind": "pricing.amount", "amountMinor": 1999, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "pricing.amount", "amountMinor": 1999, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "sources": ["https://vendor.example/pipedrive/pricing"]
+      },
+      {
+        "entity": "Pipedrive",
+        "attribute": "software.version",
+        "baseline": { "value": { "kind": "software.version", "version": "1.9.0", "releasedAt": "2026-09-20T00:00:00.000Z", "features": [] }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": null,
+        "sources": ["https://vendor.example/pipedrive/releases"]
+      },
+      {
+        "entity": "Zoho CRM",
+        "attribute": "pricing.amount",
+        "baseline": { "value": { "kind": "pricing.amount", "amountMinor": 1200, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "pricing.amount", "amountMinor": 1400, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "sources": ["https://vendor.example/zoho/pricing"]
+      },
+      {
+        "entity": "Zoho CRM",
+        "attribute": "software.version",
+        "baseline": { "value": { "kind": "software.version", "version": "7.1.0", "releasedAt": "2026-09-15T00:00:00.000Z", "features": [] }, "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+        "current": { "kind": "software.version", "version": "7.1.0", "releasedAt": "2026-09-15T00:00:00.000Z", "features": [] },
+        "sources": ["https://vendor.example/zoho/releases"]
+      }
+    ],
     "synthesisClaims": []
   },
   "expect": [
     { "path": "status", "op": "eq", "value": "ok" },
     { "path": "planOperations", "op": "includes", "value": "entity_resolve" },
     { "path": "perEntity.length", "op": "eq", "value": 10 },
-    { "path": "perEntity.0.entityName", "op": "eq", "value": "HubSpot" },
-    { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
-    { "path": "perEntity.1.attribute", "op": "eq", "value": "software.version" },
     { "path": "researchCoverage.requiredCalls", "op": "eq", "value": 10 },
     { "path": "researchCoverage.executedCalls", "op": "eq", "value": 10 },
     { "path": "researchCoverage.truncated", "op": "eq", "value": false },
     { "path": "researchCoverage.skipped.length", "op": "eq", "value": 0 },
+
     { "path": "claims.length", "op": "eq", "value": 10 },
-    { "path": "claims.0.text", "op": "includes", "value": "HubSpot pricing.amount" },
-    { "path": "claims.0.text", "op": "includes", "value": "current 5900" },
+    { "path": "claims.0.text", "op": "includes", "value": "HubSpot pricing.amount changed" },
+    { "path": "claims.0.text", "op": "includes", "value": "current 5900 USD monthly team" },
     { "path": "claims.0.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.0.supported", "op": "eq", "value": true },
     { "path": "claims.0.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.1.text", "op": "includes", "value": "HubSpot software.version" },
-    { "path": "claims.1.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.1.text", "op": "includes", "value": "HubSpot software.version changed" },
+    { "path": "claims.1.text", "op": "includes", "value": "current 3.4.0" },
     { "path": "claims.1.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.1.supported", "op": "eq", "value": true },
     { "path": "claims.1.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.2.text", "op": "includes", "value": "Attio pricing.amount" },
-    { "path": "claims.2.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.2.text", "op": "includes", "value": "Attio pricing.amount verified_unchanged" },
+    { "path": "claims.2.text", "op": "includes", "value": "current 2900 USD monthly team" },
     { "path": "claims.2.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.2.supported", "op": "eq", "value": true },
     { "path": "claims.2.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.3.text", "op": "includes", "value": "Attio software.version" },
-    { "path": "claims.3.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.3.text", "op": "includes", "value": "Attio software.version changed" },
+    { "path": "claims.3.text", "op": "includes", "value": "current 2.2.0" },
     { "path": "claims.3.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.3.supported", "op": "eq", "value": true },
     { "path": "claims.3.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.4.text", "op": "includes", "value": "Salesforce pricing.amount" },
-    { "path": "claims.4.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.4.text", "op": "includes", "value": "Salesforce pricing.amount changed" },
+    { "path": "claims.4.text", "op": "includes", "value": "current 27500 USD monthly enterprise" },
     { "path": "claims.4.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.4.supported", "op": "eq", "value": true },
     { "path": "claims.4.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.5.text", "op": "includes", "value": "Salesforce software.version" },
-    { "path": "claims.5.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.5.text", "op": "includes", "value": "Salesforce software.version changed" },
+    { "path": "claims.5.text", "op": "includes", "value": "current 59.0" },
     { "path": "claims.5.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.5.supported", "op": "eq", "value": true },
     { "path": "claims.5.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.6.text", "op": "includes", "value": "Pipedrive pricing.amount" },
-    { "path": "claims.6.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.6.text", "op": "includes", "value": "Pipedrive pricing.amount verified_unchanged" },
+    { "path": "claims.6.text", "op": "includes", "value": "current 1999 USD monthly team" },
     { "path": "claims.6.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.6.supported", "op": "eq", "value": true },
     { "path": "claims.6.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.7.text", "op": "includes", "value": "Pipedrive software.version" },
-    { "path": "claims.7.text", "op": "includes", "value": "current 5900" },
-    { "path": "claims.7.epistemicStatus", "op": "eq", "value": "externally_verified" },
-    { "path": "claims.7.supported", "op": "eq", "value": true },
-    { "path": "claims.7.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.8.text", "op": "includes", "value": "Zoho CRM pricing.amount" },
-    { "path": "claims.8.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.7.text", "op": "includes", "value": "Pipedrive software.version: could not establish a change (no_change_found)" },
+    { "path": "claims.7.modality", "op": "eq", "value": "uncertain" },
+    { "path": "claims.7.epistemicStatus", "op": "eq", "value": "model_inferred" },
+    { "path": "claims.7.supported", "op": "eq", "value": false },
+
+    { "path": "claims.8.text", "op": "includes", "value": "Zoho CRM pricing.amount changed" },
+    { "path": "claims.8.text", "op": "includes", "value": "current 1400 USD monthly team" },
     { "path": "claims.8.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.8.supported", "op": "eq", "value": true },
     { "path": "claims.8.evidenceIds.length", "op": "gte", "value": 1 },
-    { "path": "claims.9.text", "op": "includes", "value": "Zoho CRM software.version" },
-    { "path": "claims.9.text", "op": "includes", "value": "current 5900" },
+
+    { "path": "claims.9.text", "op": "includes", "value": "Zoho CRM software.version verified_unchanged" },
+    { "path": "claims.9.text", "op": "includes", "value": "current 7.1.0" },
     { "path": "claims.9.epistemicStatus", "op": "eq", "value": "externally_verified" },
     { "path": "claims.9.supported", "op": "eq", "value": true },
     { "path": "claims.9.evidenceIds.length", "op": "gte", "value": 1 },
+
     { "path": "answer.claims.length", "op": "eq", "value": 10 },
-    { "path": "answer.status", "op": "eq", "value": "answered" },
-    { "path": "partial", "op": "eq", "value": false }
+    { "path": "answer.status", "op": "eq", "value": "answered" }
   ],
   "metrics": ["fanout_limit", "flow_completion", "evidence_continuity"],
   "noChangeTrap": false,
-  "rationale": "The bounded plan must cover five discovered CRMs × two attributes = ten checks; truncation would be reported explicitly rather than implying every tool and dimension was researched.",
+  "rationale": "Each of five credible CRMs has its own pricing and release baseline/current observation; nine established comparisons are verified with their own values and evidence, and the unsupported Pipedrive release check is surfaced as no_change_found/uncertain rather than a manufactured verified claim.",
   "slice": 8
 }
