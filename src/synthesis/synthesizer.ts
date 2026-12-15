@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ProviderError } from "../core/errors.js";
 import type { EvidenceBundle, LLMProvider, Synthesizer } from "../contracts/ports.js";
 import { ModalitySchema, type GroundedAnswer, type ResolvedEvidence } from "../contracts/schemas.js";
+import { buildMonitorClaims } from "./monitorClaims.js";
 import { buildResearchClaims } from "./researchClaims.js";
 import { validateClaims } from "./validate.js";
 
@@ -29,11 +30,15 @@ export class StructuredSynthesizer implements Synthesizer {
     bundle: EvidenceBundle;
     evidence: ResolvedEvidence[];
     research?: Parameters<Synthesizer["synthesize"]>[0]["research"];
+    monitor?: Parameters<Synthesizer["synthesize"]>[0]["monitor"];
   }): Promise<GroundedAnswer> {
-    const { question, bundle, evidence, research } = input;
+    const { question, bundle, evidence, research, monitor } = input;
     const conflicts = bundle.statements.filter((s) => s.status === "conflicted").map((s) => s.id);
     const current = research ? buildResearchClaims(research) : {
       claims: [], uncitedClaims: [], citations: [], truncated: false,
+    };
+    const monitored = monitor ? buildMonitorClaims(monitor) : {
+      claims: [], citations: [], partialReasons: [],
     };
     const insufficient = (extra: string[] = []): GroundedAnswer => ({
       status: "insufficient_evidence",
@@ -86,18 +91,20 @@ export class StructuredSynthesizer implements Synthesizer {
     }
 
     const seenText = new Set<string>();
-    const claims = [...fromMemory.claims, ...current.claims].filter((claim) => {
+    const claims = [...fromMemory.claims, ...current.claims, ...monitored.claims].filter((claim) => {
       if (seenText.has(claim.text)) return false;
       seenText.add(claim.text);
       return true;
     });
     const uncitedClaims = [...fromMemory.uncitedClaims, ...current.uncitedClaims];
-    const citations = [...new Set([...fromMemory.citations, ...current.citations])];
+    const citations = [...new Set([...fromMemory.citations, ...current.citations, ...monitored.citations])];
     if (claims.length === 0) return insufficient(fromMemory.uncitedClaims);
 
     const incomplete = uncitedClaims.length > 0
       || current.truncated
-      || current.claims.some((claim) => !claim.supported);
+      || current.claims.some((claim) => !claim.supported)
+      || monitored.partialReasons.length > 0
+      || monitored.claims.some((claim) => !claim.supported);
     return {
       status: incomplete ? "partial" : "answered",
       partial: incomplete,

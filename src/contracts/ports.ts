@@ -326,12 +326,32 @@ export interface ResearchSynthesisInput {
   } | null;
 }
 
+/** Only monitor facts relevant to the current question are injected. */
+export interface MonitorEvidenceInput {
+  facts: {
+    monitorId: string;
+    subjectId: string;
+    attribute: string;
+    dimensions: Record<string, string>;
+    classification: string;
+    verdict: string | null;
+    reason: string | null;
+    certainty: string;
+    uncertaintyReasons: string[];
+    evidenceRefs: string[];
+    priorRefs: string[];
+    policyVersion: string;
+    checkedAt: string | null;
+  }[];
+}
+
 export interface Synthesizer {
   synthesize(input: {
     question: string;
     bundle: EvidenceBundle;
     evidence: ResolvedEvidence[];
     research?: ResearchSynthesisInput;
+    monitor?: MonitorEvidenceInput;
   }): Promise<GroundedAnswer>;
 }
 

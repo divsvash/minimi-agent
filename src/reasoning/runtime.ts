@@ -6,6 +6,7 @@ import { noopTelemetry, type Telemetry } from "../core/telemetry.js";
 import type { JobLedger } from "../jobs/ledger.js";
 import type { LLMProvider } from "../contracts/ports.js";
 import type { AnswerRecord, FlowResult, RetrievalPlan } from "../contracts/schemas.js";
+import type { MonitoringRuntime } from "../monitoring/runtime.js";
 import { Neo4jAnswerStore } from "../memory/answerStore.js";
 import { EpisodeStore as RawEpisodeStore } from "../memory/episodeStore.js";
 import { Neo4jEpisodePort } from "../memory/episodePort.js";
@@ -75,6 +76,8 @@ export interface ReasoningRuntimeOptions {
   clock?: Clock;
   telemetry?: Telemetry;
   model?: string;
+  /** Only question-relevant monitor outcomes are injected into synthesis. */
+  monitoring?: MonitoringRuntime<ManagedTransaction>;
   /** Offline seam for verifying the full question → durable record path. */
   flowDeps?: FlowDeps<ManagedTransaction>;
 }
@@ -144,12 +147,16 @@ export function buildReasoningRuntime(
       const original = planned.plan.needsVerification
         ? ((await answers.byQuestion(question))[0] ?? null)
         : null;
+      const monitor = options.monitoring
+        ? await options.monitoring.monitorEvidence(question)
+        : undefined;
       const { result } = await runFlow(planned.plan, deps, {
         question,
         tz,
         ...(input.entityNames ? { entityNames: input.entityNames } : {}),
         ...(input.limits ? { limits: input.limits } : {}),
         ...(original ? { answerRecord: original } : {}),
+        ...(monitor && monitor.facts.length > 0 ? { monitor } : {}),
       });
       const record = result.answerRecord;
       const job = record ? await persist(record) : null;

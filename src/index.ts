@@ -24,7 +24,6 @@ async function main() {
   // research and answer jobs, and the reasoning runtime can enqueue answers.
   const answerPersistence = buildAnswerPersistence(driver);
   const research = buildResearchRuntime(driver, ledger, process.env, undefined, [answerPersistence.answerHandler]);
-  const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence);
 
   // Slice 9: monitor scheduling/revalidation share the same worker and ledger.
   const monitoring = buildMonitoringRuntime({
@@ -35,8 +34,11 @@ async function main() {
     ledger,
   });
   research.worker.register(...monitoring.handlers);
+  // Durable restart recovery: enqueue wake-ups for already-due monitors.
+  void monitoring.enqueueDue().catch((err) => console.error("monitor due scan failed", err));
 
-  const { app } = createApp({ driver, research, reasoning, ledger });
+  const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence, { monitoring });
+  const { app } = createApp({ driver, research, reasoning, ledger, monitoring });
 
   // In-process sweeper: requeues expired running jobs, reaps invisible provisionals.
   // Fences — not the sweeper — are the correctness mechanism (ADR-010); this is hygiene.

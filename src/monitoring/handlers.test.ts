@@ -59,6 +59,28 @@ const runPayload = (monitorId: string, revision = 1) => JSON.stringify({
   overdueMs: 30 * 60 * 1000, missedCadences: 0, backfillSkipped: false,
 });
 
+const runFor = (monitorId: string, revision = 1) => ({
+  key: `monitor-run:${monitorId}:${revision}:${DUE}:${END}`,
+  id: `mnr:${monitorId}:${revision}`, monitorId, revision,
+  windowStart: DUE, windowEnd: END, jobId: "job-1",
+  classification: "baseline_established" as const,
+  verdict: null, reason: null, certainty: "established" as const,
+  uncertaintyReasons: [],
+  facts: [{
+    key: factKey(SUBJECT.entityId, ATTRIBUTE, DIMENSIONS),
+    subjectId: SUBJECT.entityId, attribute: ATTRIBUTE, dimensions: DIMENSIONS,
+    initialization: "baseline_established" as const,
+    classification: "baseline_established" as const,
+    verdict: null, reason: null, comparison: null, certainty: "established" as const,
+    uncertaintyReasons: [], baselineRefs: [], currentRefs: ["obs:1"],
+    evidenceRefs: ["obs:1"], researchRunId: "run:1",
+  }],
+  conflicts: [],
+  coverage: { requiredChecks: 1, executedChecks: 1, truncated: false, skipped: [] },
+  overdueMs: 0, missedCadences: 0, backfillSkipped: false, failure: null,
+  startedAt: DUE, completedAt: END, createdAt: END,
+});
+
 function depsFor(
   ledger: InMemoryJobLedger,
   monitors: InMemoryMonitorStore,
@@ -167,6 +189,65 @@ test("a terminal worker failure becomes inspectable history without research out
   assert.equal(run.failure?.code, "terminal_job_failure");
   assert.equal(run.facts.length, 0);
   assert.deepEqual((await monitors.byId(definition.id))!.facts, state.facts);
+});
+
+test("freshness is scoped to one monitored fact and monitor evidence is question-scoped", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const runtime = buildMonitoringRuntime(depsFor(ledger, monitors));
+  const { definition } = await runtime.create({
+    subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
+    intent: "watch HubSpot pricing", baselineRefs: {},
+    schedule: {
+      kind: "interval" as const, intervalMs: 60 * 60 * 1000,
+      tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z",
+    },
+    policy: {
+      version: "policy/7", freshnessWindowDays: { "pricing.amount": 30 },
+      authoritativeSourceIds: ["vendor.example"],
+    },
+  }, NOW);
+  await monitors.insertRun({}, runFor(definition.id));
+
+  const freshness = await runtime.freshness({
+    subjectId: SUBJECT.entityId, attribute: ATTRIBUTE, dimensions: DIMENSIONS,
+  });
+  assert.equal(freshness?.monitorId, definition.id);
+  assert.equal(freshness?.policyVersion, "policy/7");
+  assert.deepEqual(freshness?.evidenceRefs, ["obs:1"]);
+  assert.equal(await runtime.freshness({
+    subjectId: "ent:other", attribute: ATTRIBUTE, dimensions: DIMENSIONS,
+  }), null);
+
+  const evidence = await runtime.monitorEvidence("Did HubSpot pricing change?");
+  assert.equal(evidence.facts.length, 1);
+  assert.equal((await runtime.monitorEvidence("Did Attio pricing change?")).facts.length, 0);
+});
+
+test("lifecycle commands preserve prior revisions and inspectable history", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const runtime = buildMonitoringRuntime(depsFor(ledger, monitors));
+  const { definition } = await runtime.create({
+    subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
+    intent: "watch HubSpot pricing", baselineRefs: {},
+    schedule: {
+      kind: "interval" as const, intervalMs: 60 * 60 * 1000,
+      tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z",
+    },
+    policy: {
+      version: "policy/1", freshnessWindowDays: { "pricing.amount": 30 },
+      authoritativeSourceIds: ["vendor.example"],
+    },
+  }, NOW);
+  await monitors.insertRun({}, runFor(definition.id));
+  const revised = await runtime.revise(definition.id, { intent: "watch pricing closely" }, new Date(END));
+  assert.equal(revised.state.revision, 2);
+  assert.deepEqual(await monitors.revision(definition.id, 1), definition);
+  assert.equal((await runtime.history(definition.id)).length, 1);
+
+  assert.equal((await runtime.transition(definition.id, "paused", new Date(END))).status, "paused");
+  assert.equal((await runtime.transition(definition.id, "cancelled", new Date(END))).status, "cancelled");
 });
 
 test("the durable due scan is idempotent", async () => {

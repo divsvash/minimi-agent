@@ -126,6 +126,39 @@ test("an unestablished comparison is an uncertain claim, not a verified finding"
   assert.deepEqual(claim.evidenceIds, ["st-4"]);
 });
 
+test("monitor evidence produces scoped claims and uncertainty", async () => {
+  const out = await new StructuredSynthesizer({ provider: provider(JSON.stringify({ claims: [] })) })
+    .synthesize({
+      question: "Is HubSpot pricing still supported?",
+      bundle,
+      evidence,
+      monitor: {
+        facts: [
+          {
+            monitorId: "mon-1", subjectId: "ent:hubspot", attribute: "pricing.amount",
+            dimensions: { plan: "team" }, classification: "verified_unchanged",
+            verdict: "verified_unchanged", reason: null, certainty: "established",
+            uncertaintyReasons: [], evidenceRefs: ["obs:1"], priorRefs: ["obs:base"],
+            policyVersion: "policy/1", checkedAt: "2026-11-20T00:00:00.000Z",
+          },
+          {
+            monitorId: "mon-2", subjectId: "ent:attio", attribute: "software.version",
+            dimensions: {}, classification: "no_change_found",
+            verdict: "no_change_found", reason: "stale_source", certainty: "uncertain",
+            uncertaintyReasons: ["stale_source"], evidenceRefs: ["obs:2"], priorRefs: [],
+            policyVersion: "policy/1", checkedAt: "2026-11-19T00:00:00.000Z",
+          },
+        ],
+      },
+    });
+  assert.equal(out.status, "partial");
+  assert.ok(out.claims.some((c) => c.text.includes("ent:hubspot pricing.amount: verified_unchanged")
+    && c.epistemicStatus === "externally_verified" && c.supported));
+  assert.ok(out.claims.some((c) => c.text.includes("stale_source")
+    && c.modality === "uncertain" && !c.supported));
+  assert.ok(out.citations.includes("obs:1"));
+});
+
 test("missing evidence yields an honest insufficient-evidence answer", async () => {
   const out = await new StructuredSynthesizer({ provider: provider("{}") })
     .synthesize({ question: "What happened?", bundle, evidence: [] });

@@ -3,6 +3,7 @@ import { dayRangeUtc } from "../core/time.js";
 import type { Clock } from "../core/clock.js";
 import type {
   EvidenceResolver, EvidenceBundle, StatementStore, EpisodeStore, Synthesizer, ResearchSynthesisInput,
+  MonitorEvidenceInput,
 } from "../contracts/ports.js";
 import type {
   AnswerRecord, ComparisonOutcome, Episode, FlowResult, Observation, PlanOperation,
@@ -36,6 +37,8 @@ export interface FlowContext {
   limits?: { maxSteps?: number; maxResearchCalls?: number; deadlineMs?: number };
   /** Explicit entity mentions to resolve for fan-out (planner or caller supplied). */
   entityNames?: string[];
+  /** Relevant monitor outcomes only — never every monitor in the system. */
+  monitor?: MonitorEvidenceInput;
 }
 
 type PerEntityResearch = {
@@ -422,6 +425,7 @@ export function flowHandlers<TX extends object>(
       ...(perEntity.length > 0 || unresolved.length > 0 || coverage
         ? { research: { perEntity, unresolved, coverage } }
         : {}),
+      ...(ctx.monitor ? { monitor: ctx.monitor } : {}),
     });
     return { output: { answer }, evidenceRefs: answer.citations };
   };

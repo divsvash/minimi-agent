@@ -5,11 +5,17 @@ import { createApp } from "./app.js";
 import type { ResearchRuntime } from "../research/runtime.js";
 import type { ReasoningRuntime } from "../reasoning/runtime.js";
 import type { JobLedger } from "../jobs/ledger.js";
+import type { MonitoringRuntime } from "../monitoring/runtime.js";
 
 const driver = {} as import("neo4j-driver").Driver;
 
-const listen = async (research?: ResearchRuntime, reasoning?: ReasoningRuntime, ledger?: JobLedger) => {
-  const { app } = createApp({ driver, research, reasoning, ledger });
+const listen = async (
+  research?: ResearchRuntime,
+  reasoning?: ReasoningRuntime,
+  ledger?: JobLedger,
+  monitoring?: MonitoringRuntime<object>,
+) => {
+  const { app } = createApp({ driver, research, reasoning, ledger, monitoring: monitoring as never });
   const server = app.listen(0);
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
   const port = (server.address() as AddressInfo).port;
@@ -211,5 +217,74 @@ test("a queued answer job is not readable until its fenced write commits", async
   assert.equal(committedJob.status, "completed");
   assert.equal(committedJob.answerReadable, true);
   assert.equal((await fetch(`${url}/answers/ans-1`)).status, 200);
+  server.close();
+});
+
+test("monitor endpoints expose lifecycle, history and scoped freshness", async () => {
+  const state = {
+    id: "mon-1", revision: 1, status: "active", nextDueAt: "2026-11-01T01:00:00.000Z",
+    createdAt: "2026-11-01T00:00:00.000Z", facts: [],
+  };
+  const definition = {
+    id: "mon-1", revision: 1, kind: "created", supersedes: null,
+    subjects: [{ entityId: "ent:hubspot", canonicalName: "HubSpot", type: "product" }],
+    attributes: ["pricing.amount"], dimensions: { plan: "team" },
+    intent: "watch HubSpot pricing",
+    schedule: { kind: "interval", intervalMs: 3600000, tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z" },
+    policy: { version: "policy/1", freshnessWindowDays: { "pricing.amount": 30 }, authoritativeSourceIds: ["vendor.example"] },
+    baselineRefs: {}, createdAt: "2026-11-01T00:00:00.000Z",
+  };
+  const monitoring = {
+    monitors: { revision: async () => definition },
+    handlers: [], enqueueDue: async () => 0,
+    create: async () => ({ definition, state }),
+    get: async () => state,
+    list: async () => [state],
+    revise: async () => ({ definition: { ...definition, revision: 2 }, state: { ...state, revision: 2 } }),
+    transition: async () => ({ ...state, status: "paused" }),
+    latest: async () => null,
+    history: async () => [],
+    changes: async () => [{ id: "run-1", classification: "confirmed_change" }],
+    freshness: async (query: { subjectId: string }) => query.subjectId === "ent:hubspot"
+      ? {
+        monitorId: "mon-1", subjectId: "ent:hubspot", attribute: "pricing.amount",
+        dimensions: { plan: "team" }, policyVersion: "policy/1",
+        lastCheckedAt: "2026-11-01T01:30:00.000Z", classification: "verified_unchanged",
+        certainty: "established", evidenceRefs: ["obs:1"], priorRefs: ["obs:base"], reasons: [],
+      }
+      : null,
+    monitorEvidence: async () => ({ facts: [] }),
+  } as unknown as MonitoringRuntime<object>;
+  const { server, url } = await listen(undefined, undefined, undefined, monitoring);
+
+  const created = await fetch(`${url}/monitors`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      subjects: definition.subjects, attributes: definition.attributes,
+      dimensions: definition.dimensions, intent: definition.intent,
+      schedule: definition.schedule, policy: definition.policy,
+    }),
+  });
+  assert.equal(created.status, 201);
+  assert.equal(((await created.json()) as { definition: { id: string } }).definition.id, "mon-1");
+
+  assert.equal(((await (await fetch(`${url}/monitors`)).json()) as { monitors: unknown[] }).monitors.length, 1);
+  assert.equal(((await (await fetch(`${url}/monitors/mon-1`)).json()) as { definition: { id: string } }).definition.id, "mon-1");
+  assert.equal((await fetch(`${url}/monitors?status=bogus`)).status, 400);
+
+  const paused = await fetch(`${url}/monitors/mon-1/pause`, { method: "POST" });
+  assert.equal(paused.status, 200);
+  assert.equal(((await paused.json()) as { state: { status: string } }).state.status, "paused");
+
+  const changes = await (await fetch(`${url}/monitors/mon-1/changes`)).json() as { changes: unknown[] };
+  assert.equal(changes.changes.length, 1);
+  assert.equal((await fetch(`${url}/monitors/mon-1/latest`)).status, 404);
+
+  const fresh = await fetch(
+    `${url}/freshness?subjectId=ent%3Ahubspot&attribute=pricing.amount&dimensions=${encodeURIComponent(JSON.stringify({ plan: "team" }))}`,
+  );
+  assert.equal(fresh.status, 200);
+  assert.equal(((await fresh.json()) as { classification: string }).classification, "verified_unchanged");
+  assert.equal((await fetch(`${url}/freshness?subjectId=ent%3Aother&attribute=pricing.amount`)).status, 404);
   server.close();
 });

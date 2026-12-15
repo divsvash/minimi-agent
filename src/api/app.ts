@@ -6,7 +6,10 @@ import { noopTelemetry, MemoryTelemetry } from "../core/telemetry.js";
 import type { ResearchRuntime } from "../research/runtime.js";
 import type { ReasoningRuntime } from "../reasoning/runtime.js";
 import type { JobLedger } from "../jobs/ledger.js";
-import { AnswerRecordSchema } from "../contracts/schemas.js";
+import {
+  AnswerRecordSchema, MonitorDefinitionSchema,
+} from "../contracts/schemas.js";
+import type { MonitoringRuntime } from "../monitoring/runtime.js";
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 
 /** Express 4 does not forward rejected async handlers to error middleware — wrap them. */
@@ -50,6 +53,26 @@ const ResearchRequestSchema = z.object({
   ).default({}),
 });
 
+const MonitorCreateSchema = MonitorDefinitionSchema
+  .omit({ revision: true, kind: true, supersedes: true, createdAt: true })
+  .extend({ id: z.string().min(1).max(200).optional() });
+
+const MonitorReviseSchema = MonitorCreateSchema.partial();
+
+const MonitorFreshnessQuerySchema = z.object({
+  monitorId: z.string().min(1).optional(),
+  subjectId: z.string().min(1),
+  attribute: z.string().min(1),
+  dimensions: z.string().max(2000).optional(),
+});
+
+const parseDimensions = (raw: string | undefined) => {
+  if (!raw) return {};
+  const parsed = JSON.parse(raw) as unknown;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("dimensions must be a JSON object");
+  return Object.fromEntries(Object.entries(parsed).map(([k, v]) => [k, String(v)]));
+};
+
 export interface AppDeps {
   driver: import("neo4j-driver").Driver; // ONE shared driver — created in index.ts, closed on shutdown
   telemetry?: MemoryTelemetry;
@@ -59,6 +82,8 @@ export interface AppDeps {
   reasoning?: ReasoningRuntime;
   /** Shared ledger; when supplied, job status is exposed for enqueued answers. */
   ledger?: JobLedger;
+  /** Slice 9 monitor lifecycle, history and scoped freshness. */
+  monitoring?: MonitoringRuntime<import("neo4j-driver").ManagedTransaction>;
 }
 
 export function createApp(deps: AppDeps) {
@@ -179,6 +204,85 @@ export function createApp(deps: AppDeps) {
     const record = await reasoning.forVerification(question);
     if (!record) return res.status(404).json({ error: "answer_not_found" });
     res.json(record);
+  }));
+
+  /** Slice 9: durable monitor lifecycle, history and scoped freshness. */
+  app.post("/monitors", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    const parsed = MonitorCreateSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    res.status(201).json(await monitoring.create(parsed.data));
+  }));
+
+  app.get("/monitors", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    const status = z.enum(["active", "paused", "cancelled"]).safeParse(req.query.status);
+    if (req.query.status && !status.success) return res.status(400).json({ error: "invalid monitor status" });
+    const states = status.success ? await monitoring.list(status.data) : await monitoring.list();
+    res.json({ monitors: states });
+  }));
+
+  app.get("/monitors/:id", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    const state = await monitoring.get(String(req.params.id));
+    if (!state) return res.status(404).json({ error: "monitor_not_found" });
+    const definition = await monitoring.monitors.revision(state.id, state.revision);
+    res.json({ state, definition });
+  }));
+
+  app.post("/monitors/:id/revise", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    const parsed = MonitorReviseSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    res.json(await monitoring.revise(String(req.params.id), parsed.data));
+  }));
+
+  for (const action of ["pause", "resume", "cancel"] as const) {
+    app.post(`/monitors/:id/${action}`, ah(async (req, res) => {
+      const monitoring = deps.monitoring;
+      if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+      const status = action === "pause" ? "paused" : action === "resume" ? "active" : "cancelled";
+      res.json({ state: await monitoring.transition(String(req.params.id), status) });
+    }));
+  }
+
+  app.get("/monitors/:id/runs", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    res.json({ runs: await monitoring.history(String(req.params.id), Number(req.query.limit ?? 50)) });
+  }));
+  app.get("/monitors/:id/latest", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    const run = await monitoring.latest(String(req.params.id));
+    if (!run) return res.status(404).json({ error: "monitor_run_not_found" });
+    res.json(run);
+  }));
+  app.get("/monitors/:id/changes", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    res.json({ changes: await monitoring.changes(String(req.params.id), Number(req.query.limit ?? 50)) });
+  }));
+
+  app.get("/freshness", ah(async (req, res) => {
+    const monitoring = deps.monitoring;
+    if (!monitoring) return res.status(503).json({ error: "monitoring runtime not configured" });
+    let dimensions: Record<string, string>;
+    try { dimensions = parseDimensions(String(req.query.dimensions ?? "")); }
+    catch { return res.status(400).json({ error: "dimensions must be a JSON object" }); }
+    const parsed = MonitorFreshnessQuerySchema.safeParse({
+      ...(req.query.monitorId ? { monitorId: String(req.query.monitorId) } : {}),
+      subjectId: String(req.query.subjectId ?? ""),
+      attribute: String(req.query.attribute ?? ""),
+    });
+    if (!parsed.success) return res.status(400).json({ error: parsed.error.flatten() });
+    const freshness = await monitoring.freshness({ ...parsed.data, dimensions });
+    if (!freshness) return res.status(404).json({ error: "monitor_fact_not_found" });
+    res.json(freshness);
   }));
 
   /** Dead-letter visibility + manual re-drive (ADR-010). */
