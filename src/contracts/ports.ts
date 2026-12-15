@@ -12,6 +12,7 @@ import type {
   MergeEvent, SplitEvent, ResolutionOutcome, ResolutionDecision, ResolutionRequest,
   MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent, GroundedAnswer, ResolvedEvidence,
   ComparisonOutcome, NormalizedValue, Capture, AnswerRecord,
+  MonitorDefinition, MonitorState, MonitorEvent, MonitorRun, MonitorStatus,
 } from "./schemas.js";
 
 export interface EpisodeStore {
@@ -127,6 +128,34 @@ export interface AnswerStore<TX extends object = object> {
   byId(id: string): Promise<AnswerRecord | null>;
   byQuestion(question: string): Promise<AnswerRecord[]>;
   insert(tx: TX, record: AnswerRecord): Promise<AnswerRecord>;
+}
+
+/**
+ * Durable monitoring state. Reads are outside the fence; every write takes the
+ * same fenced transaction that advances schedule state or records a run.
+ */
+export interface MonitorStore<TX extends object = object> {
+  byId(id: string): Promise<MonitorState | null>;
+  revision(id: string, revision: number): Promise<MonitorDefinition | null>;
+  list(status?: MonitorStatus): Promise<MonitorState[]>;
+  due(now: Date, limit: number): Promise<MonitorState[]>;
+  latestRun(monitorId: string): Promise<MonitorRun | null>;
+  history(monitorId: string, limit: number): Promise<MonitorRun[]>;
+  forSubject(subjectId: string, attribute: string, limit: number): Promise<MonitorRun[]>;
+
+  create(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
+  revise(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
+  transition(tx: TX, monitorId: string, expected: MonitorStatus, next: MonitorStatus, event: MonitorEvent): Promise<void>;
+  /** Optimistic advance: fails if revision or expected nextDueAt no longer matches. */
+  advanceSchedule(
+    tx: TX,
+    monitorId: string,
+    revision: number,
+    expectedNextDueAt: string,
+    nextDueAt: string,
+    event: MonitorEvent,
+  ): Promise<void>;
+  insertRun(tx: TX, run: MonitorRun): Promise<void>;
 }
 
 export interface ObservationStore<TX extends object = object> {

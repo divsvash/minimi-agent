@@ -77,4 +77,16 @@ export const MIGRATIONS: { id: string; cypher: string[] }[] = [
       "CREATE INDEX answer_question_key IF NOT EXISTS FOR (a:Answer) ON (a.questionKey)",
     ],
   },
+  {
+    id: "0009_monitoring",
+    cypher: [
+      "CREATE CONSTRAINT monitor_id IF NOT EXISTS FOR (m:Monitor) REQUIRE m.id IS UNIQUE",
+      "CREATE CONSTRAINT monitor_revision_id IF NOT EXISTS FOR (r:MonitorRevision) REQUIRE r.id IS UNIQUE",
+      "CREATE CONSTRAINT monitor_event_id IF NOT EXISTS FOR (e:MonitorEvent) REQUIRE e.id IS UNIQUE",
+      "CREATE CONSTRAINT monitor_run_id IF NOT EXISTS FOR (r:MonitorRun) REQUIRE r.id IS UNIQUE",
+      "CREATE CONSTRAINT monitor_run_key IF NOT EXISTS FOR (r:MonitorRun) REQUIRE r.key IS UNIQUE",
+      "CREATE INDEX monitor_due IF NOT EXISTS FOR (m:Monitor) ON (m.status, m.nextDueAt)",
+      "CREATE INDEX monitor_run_monitor IF NOT EXISTS FOR (r:MonitorRun) ON (r.monitorId, r.startedAt)",
+    ],
+  },
 ];

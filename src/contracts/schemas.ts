@@ -756,3 +756,193 @@ export const ResolvedEvidenceSchema = z.object({
   quote: z.string(),
 });
 export type ResolvedEvidence = z.infer<typeof ResolvedEvidenceSchema>;
+
+/* ------------------------------------------------------------------ *
+ * Slice 9: persistent change monitoring
+ * ------------------------------------------------------------------ */
+
+export const MonitorStatusSchema = z.enum(["active", "paused", "cancelled"]);
+export type MonitorStatus = z.infer<typeof MonitorStatusSchema>;
+
+export const MonitorRevisionKindSchema = z.enum([
+  "created", "schedule_policy", "scope", "baseline_lineage",
+]);
+export type MonitorRevisionKind = z.infer<typeof MonitorRevisionKindSchema>;
+
+/** Interval-only schedules: no cron parser, bounded cadence, explicit tz anchor. */
+export const MonitorScheduleSchema = z.object({
+  kind: z.literal("interval"),
+  intervalMs: z.number().int().min(60_000).max(30 * 24 * 3600 * 1000),
+  tz: z.string().min(1).refine(isValidTimeZone, "invalid IANA timezone"),
+  anchorAt: isoDateTime,
+});
+export type MonitorSchedule = z.infer<typeof MonitorScheduleSchema>;
+
+export const MonitorSubjectSchema = z.object({
+  entityId: z.string().min(1),
+  canonicalName: z.string().min(1),
+  type: EntityTypeSchema.optional(),
+});
+export type MonitorSubject = z.infer<typeof MonitorSubjectSchema>;
+
+/** Serializable form of FreshnessPolicy + source identity rules (ADR-005/009). */
+export const MonitorSourcePolicySchema = z.object({
+  version: z.string().min(1),
+  freshnessWindowDays: z.record(z.number().int().positive()),
+  authoritativeSourceIds: z.array(z.string().min(1)),
+  configuredByHost: z.record(z.string()).optional(),
+  configuredByUrl: z.record(z.string()).optional(),
+  publisherIds: z.record(z.string()).optional(),
+  families: z.record(z.string()).optional(),
+});
+export type MonitorSourcePolicy = z.infer<typeof MonitorSourcePolicySchema>;
+
+/** One monitored fact = subject × attribute × dimensions, with its own baseline. */
+export const MonitorFactKeySchema = z.object({
+  key: z.string().min(1),
+  subjectId: z.string().min(1),
+  attribute: z.string().min(1),
+  dimensions: z.record(z.string()).default({}),
+});
+export type MonitorFactKey = z.infer<typeof MonitorFactKeySchema>;
+
+export const MonitorInitializationSchema = z.enum([
+  "not_initialized", "baseline_established", "initialized",
+]);
+export type MonitorInitialization = z.infer<typeof MonitorInitializationSchema>;
+
+export const MonitorFactStateSchema = MonitorFactKeySchema.extend({
+  initialization: MonitorInitializationSchema.default("not_initialized"),
+  baselineRefs: z.array(z.string()).default([]),
+  currentRefs: z.array(z.string()).default([]),
+  lastCheckedAt: nullableIso.optional(),
+});
+export type MonitorFactState = z.infer<typeof MonitorFactStateSchema>;
+
+/** Immutable definition snapshot; a revision never rewrites its predecessor. */
+export const MonitorDefinitionSchema = z.object({
+  id: z.string().min(1),
+  revision: z.number().int().positive(),
+  kind: MonitorRevisionKindSchema,
+  supersedes: z.number().int().positive().nullable().default(null),
+  subjects: z.array(MonitorSubjectSchema).min(1).max(8),
+  attributes: z.array(z.string().min(1)).min(1).max(8),
+  dimensions: z.record(z.string()).default({}),
+  intent: z.string().min(1).max(2000),
+  schedule: MonitorScheduleSchema,
+  policy: MonitorSourcePolicySchema,
+  /** Baseline refs are keyed by fact key, never one global baseline. */
+  baselineRefs: z.record(z.array(z.string())).default({}),
+  createdAt: isoDateTime,
+});
+export type MonitorDefinition = z.infer<typeof MonitorDefinitionSchema>;
+export type MonitorRevision = MonitorDefinition;
+
+export const MonitorStateSchema = z.object({
+  id: z.string().min(1),
+  revision: z.number().int().positive(),
+  status: MonitorStatusSchema,
+  /** Canonical due state owned by the monitor, not by the job ledger. */
+  nextDueAt: isoDateTime,
+  lastScheduledAt: nullableIso.optional(),
+  lastExecutionAt: nullableIso.optional(),
+  createdAt: isoDateTime,
+  facts: z.array(MonitorFactStateSchema),
+});
+export type MonitorState = z.infer<typeof MonitorStateSchema>;
+
+export const MonitorEventKindSchema = z.enum([
+  "created", "revised", "paused", "resumed", "cancelled", "schedule_advanced",
+]);
+export type MonitorEventKind = z.infer<typeof MonitorEventKindSchema>;
+
+export const MonitorEventSchema = z.object({
+  id: z.string().min(1),
+  monitorId: z.string().min(1),
+  revision: z.number().int().positive(),
+  kind: MonitorEventKindSchema,
+  at: isoDateTime,
+  detail: z.string().max(500).nullable().default(null),
+});
+export type MonitorEvent = z.infer<typeof MonitorEventSchema>;
+
+export const MonitorCertaintySchema = z.enum(["established", "uncertain", "unknown"]);
+export type MonitorCertainty = z.infer<typeof MonitorCertaintySchema>;
+
+export const MonitorClassificationSchema = z.enum([
+  "not_initialized",
+  "baseline_established",
+  "verified_unchanged",
+  "confirmed_change",
+  "no_change_found",
+  "formatting_or_source_change",
+  "run_failed",
+]);
+export type MonitorClassification = z.infer<typeof MonitorClassificationSchema>;
+
+export const MonitorFactOutcomeSchema = MonitorFactKeySchema.extend({
+  initialization: MonitorInitializationSchema,
+  classification: MonitorClassificationSchema,
+  verdict: z.string().nullable(),
+  reason: z.string().nullable(),
+  comparison: ComparisonOutcomeSchema.nullable(),
+  certainty: MonitorCertaintySchema,
+  uncertaintyReasons: z.array(z.string()).default([]),
+  baselineRefs: z.array(z.string()).default([]),
+  currentRefs: z.array(z.string()).default([]),
+  evidenceRefs: z.array(z.string()).default([]),
+  researchRunId: z.string().nullable(),
+});
+export type MonitorFactOutcome = z.infer<typeof MonitorFactOutcomeSchema>;
+
+export const MonitorRunSchema = z.object({
+  /** Unique per monitor/revision/window; used for idempotency and dedupe. */
+  key: z.string().min(1),
+  id: z.string().min(1),
+  monitorId: z.string().min(1),
+  revision: z.number().int().positive(),
+  windowStart: isoDateTime,
+  windowEnd: isoDateTime,
+  jobId: z.string().nullable(),
+  classification: MonitorClassificationSchema,
+  verdict: z.string().nullable(),
+  reason: z.string().nullable(),
+  certainty: MonitorCertaintySchema,
+  uncertaintyReasons: z.array(z.string()).default([]),
+  facts: z.array(MonitorFactOutcomeSchema).default([]),
+  conflicts: z.array(z.string()).default([]),
+  coverage: z.object({
+    requiredChecks: z.number().int().nonnegative(),
+    executedChecks: z.number().int().nonnegative(),
+    truncated: z.boolean(),
+    skipped: z.array(MonitorFactKeySchema),
+  }),
+  overdueMs: z.number().int().nonnegative(),
+  missedCadences: z.number().int().nonnegative(),
+  backfillSkipped: z.boolean(),
+  failure: z.object({
+    code: z.string().min(1),
+    message: z.string().min(1),
+    failedAt: isoDateTime,
+  }).nullable(),
+  startedAt: isoDateTime,
+  completedAt: nullableIso,
+  createdAt: isoDateTime,
+});
+export type MonitorRun = z.infer<typeof MonitorRunSchema>;
+
+/** Explicitly scoped freshness answer — never a claim that all memory is fresh. */
+export const MonitorFreshnessSchema = z.object({
+  monitorId: z.string().min(1),
+  subjectId: z.string().min(1),
+  attribute: z.string().min(1),
+  dimensions: z.record(z.string()).default({}),
+  policyVersion: z.string().min(1),
+  lastCheckedAt: nullableIso,
+  classification: MonitorClassificationSchema,
+  certainty: MonitorCertaintySchema,
+  evidenceRefs: z.array(z.string()).default([]),
+  priorRefs: z.array(z.string()).default([]),
+  reasons: z.array(z.string()).default([]),
+});
+export type MonitorFreshness = z.infer<typeof MonitorFreshnessSchema>;
