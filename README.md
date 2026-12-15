@@ -53,6 +53,8 @@ npm run eval:bless         # re-lock eval/fixtures.lock.json after adding/changi
 `npm run eval` runs the extraction cases on a fake provider; the report prints `provider basis MOCKED · semantic quality NOT MEASURED` and never presents those numbers as model quality. Reasoning/research cases use scripted providers through the real flow logic; scripted vectors are labelled `scripted_fake` and do not prove production semantic retrieval.
 The claim race is a hard gate: 8 racing workers × 24 jobs → exactly-once claim; stale-generation completion, stale output writes, and provisional promotion/reaping are all covered; concurrent-ingest `(sessionId, seq)` uniqueness is covered.
 
+**No CI checks are reported.** There is no `.github/workflows` configuration in this repo, so no push/PR has an independently executed build/unit/eval check attached to it. The counts above come only from assistant-run commands in the implementation workspace; treat them as local evidence, not CI verification.
+
 ## Configuration
 Copy `.env.example` → `.env`. Pinned `dbms.index.fulltext.eventually_consistent=false` (ADR-011) — do not enable eventual consistency. `JOB_LEASE_SECONDS`, `JOB_MAX_ATTEMPTS` tune the ledger. Migrations: `npm run db:migrate` (idempotent; safe to re-run).
 
