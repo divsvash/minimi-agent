@@ -24,7 +24,8 @@
     { "path": "perEntity.0.entityId", "op": "exists" },
     { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
     { "path": "verdict", "op": "eq", "value": "changed" },
-    { "path": "partial", "op": "eq", "value": false }
+    { "path": "answer.status", "op": "eq", "value": "partial" },
+    { "path": "partial", "op": "eq", "value": true }
   ],
   "metrics": ["fanout_limit", "flow_completion", "evidence_continuity"],
   "noChangeTrap": false,

@@ -33,7 +33,8 @@
     { "path": "perEntity.0.attribute", "op": "eq", "value": "pricing.amount" },
     { "path": "perEntity.0.sourceStatementIds.length", "op": "eq", "value": 1 },
     { "path": "verdict", "op": "eq", "value": "changed" },
-    { "path": "partial", "op": "eq", "value": false }
+    { "path": "answer.status", "op": "eq", "value": "partial" },
+    { "path": "partial", "op": "eq", "value": true }
   ],
   "metrics": ["historical_recall", "fanout_limit", "flow_completion", "evidence_continuity"],
   "noChangeTrap": false,

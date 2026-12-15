@@ -646,7 +646,11 @@ export type GroundedClaim = z.infer<typeof GroundedClaimSchema>;
 
 export const GroundedAnswerSchema = z.object({
   status: z.enum(["answered", "partial", "insufficient_evidence"]),
-  /** True when some claims were rejected and the answer is deliberately incomplete. */
+  /**
+   * `answered` means every included claim is supported and every requested
+   * check was established. Any rejected claim, unsupported/uncertain finding
+   * or truncated research coverage MUST downgrade this to `partial`.
+   */
   partial: z.boolean(),
   question: z.string(),
   claims: z.array(GroundedClaimSchema),

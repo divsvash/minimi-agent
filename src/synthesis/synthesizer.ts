@@ -95,7 +95,9 @@ export class StructuredSynthesizer implements Synthesizer {
     const citations = [...new Set([...fromMemory.citations, ...current.citations])];
     if (claims.length === 0) return insufficient(fromMemory.uncitedClaims);
 
-    const incomplete = uncitedClaims.length > 0 || current.truncated;
+    const incomplete = uncitedClaims.length > 0
+      || current.truncated
+      || current.claims.some((claim) => !claim.supported);
     return {
       status: incomplete ? "partial" : "answered",
       partial: incomplete,

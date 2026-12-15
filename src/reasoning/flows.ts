@@ -539,7 +539,7 @@ export async function runFlow<TX extends object>(
     steps: execution.steps.map((s) => ({
       stepId: s.stepId, op: s.op, status: s.status, error: s.error ?? null,
     })),
-    partial: execution.partial || Boolean(researchCoverage?.truncated),
+    partial: execution.partial || Boolean(researchCoverage?.truncated) || Boolean(answer?.partial),
   };
   return { execution, result };
 }

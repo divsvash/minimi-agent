@@ -224,10 +224,12 @@
     { "path": "claims.9.evidenceIds", "op": "includes", "value": "st-5" },
 
     { "path": "answer.claims.length", "op": "eq", "value": 10 },
-    { "path": "answer.status", "op": "eq", "value": "answered" }
+    { "path": "answer.status", "op": "eq", "value": "partial" },
+    { "path": "answer.partial", "op": "eq", "value": true },
+    { "path": "partial", "op": "eq", "value": true }
   ],
   "metrics": ["fanout_limit", "flow_completion", "evidence_continuity"],
   "noChangeTrap": false,
-  "rationale": "Each of five credible CRMs has its own pricing and release baseline/current observation; nine established comparisons are verified with their own values and evidence, and the unsupported Pipedrive release check is surfaced as no_change_found/uncertain rather than a manufactured verified claim.",
+  "rationale": "Each of five credible CRMs has its own pricing and release baseline/current observation; nine established comparisons are verified with their own values and evidence, and the unsupported Pipedrive release check is surfaced as no_change_found/uncertain. The answer status is deliberately `partial`, not `answered`, because not every requested check succeeded.",
   "slice": 8
 }
