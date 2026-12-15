@@ -80,6 +80,14 @@ export function formatReport(report: EvalReport): string {
   lines.push(`flow completion:                 ${pct(m.flowCompletion)}`);
   lines.push(`evidence continuity:             ${pct(m.evidenceContinuity)}`);
   lines.push(`fan-out limits:                  ${pct(m.fanoutLimit)}`);
+  lines.push(`monitor false-change rate:       ${pct(m.monitorFalseChangeRate)}`);
+  lines.push(`monitor false-verified rate:     ${pct(m.monitorFalseVerifiedUnchangedRate)} (critical violations ${m.monitorFalseVerifiedUnchangedViolations})`);
+  lines.push(`monitor evidence completeness:   ${pct(m.monitorEvidenceCompleteness)}`);
+  lines.push(`monitor idempotency:             ${pct(m.monitorIdempotency)}`);
+  lines.push(`schedule lateness ms:            ${m.scheduleLatenessMs?.toFixed(0) ?? "n/a"}`);
+  lines.push(`revalidation success:            ${pct(m.revalidationSuccessRate)}`);
+  lines.push(`coverage truncation:             ${pct(m.coverageTruncationRate)}`);
+  lines.push(`monitor cost per run:            ${m.monitorCostPerRun?.toFixed(2) ?? "n/a"} scripted calls`);
   lines.push(`citation coverage:             ${pct(m.citationCoverage)}`);
   lines.push(`false-unchanged violations:    ${m.falseUnchangedViolations} (must be 0)`);
   lines.push(`false merges (critical):       ${m.falseMergeViolations} (must be 0)`);

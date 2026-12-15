@@ -8,6 +8,7 @@ import { temporalCorrectionHandler } from "./temporalCorrectionSut.js";
 import { retrievalHandler } from "./retrievalSut.js";
 import { researchHandler } from "./researchSut.js";
 import { reasoningHandler } from "./reasoningSut.js";
+import { monitoringHandler } from "./monitoringSut.js";
 import type { SutRegistry } from "./harness.js";
 
 /**
@@ -98,4 +99,11 @@ export const sutRegistry: SutRegistry = {
    * research, temporal and synthesis services. Scripted providers only.
    */
   "reasoning.flow": reasoningHandler,
+
+  /**
+   * Slice 9 monitoring: real lifecycle/scheduler/run handlers and verdict engine,
+   * with scripted research outcomes. Plumbing correctness only — no semantic
+   * research quality is claimed.
+   */
+  "monitoring.flow": monitoringHandler,
 };

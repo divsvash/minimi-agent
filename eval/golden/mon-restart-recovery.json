@@ -1,0 +1,26 @@
+{
+  "id": "mon-restart-recovery",
+  "title": "A durable due scan recovers monitoring after restart",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["restart", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "runJobs", "op": "eq", "value": 1 },
+    { "path": "scheduleJobs", "op": "gte", "value": 2 },
+    { "path": "classifications.0", "op": "eq", "value": "verified_unchanged" }
+  ],
+  "metrics": ["monitor_idempotency", "schedule_lateness", "revalidation_success"],
+  "rationale": "A restart re-enqueues due wake-ups idempotently from ledger state, not from an in-memory timer.",
+  "slice": 9
+}

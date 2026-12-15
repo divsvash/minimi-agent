@@ -1,0 +1,29 @@
+{
+  "id": "mon-dimension-mismatch",
+  "title": "A dimension mismatch is not differenced or called unchanged",
+  "kind": "adversarial",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "dimensions": { "plan": "team" },
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 49000, "currency": "USD", "billingPeriod": "annual", "plan": "team" },
+        "currentDimensions": { "plan": "team", "billingPeriod": "annual" }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "neq", "value": "verified_unchanged", "safety": true },
+    { "path": "factClassifications.0.certainty", "op": "eq", "value": "uncertain" },
+    { "path": "falseVerifiedUnchanged", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_verified_unchanged", "revalidation_success"],
+  "noChangeTrap": true,
+  "rationale": "Monthly versus annual pricing is not comparable; monitoring must report no_change_found with a dimension reason.",
+  "slice": 9
+}

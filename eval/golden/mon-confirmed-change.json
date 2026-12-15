@@ -1,0 +1,27 @@
+{
+  "id": "mon-confirmed-change",
+  "title": "A fresh authoritative different value is a confirmed change",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "expectedChange": true,
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 5900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "eq", "value": "confirmed_change" },
+    { "path": "factClassifications.0.certainty", "op": "eq", "value": "established" },
+    { "path": "falseChange", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_change", "revalidation_success", "monitor_evidence_completeness"],
+  "rationale": "A different value from a fresh authoritative source is a confirmed change, not merely an observation timestamp.",
+  "slice": 9
+}

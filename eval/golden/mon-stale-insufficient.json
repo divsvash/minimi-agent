@@ -1,0 +1,27 @@
+{
+  "id": "mon-stale-insufficient",
+  "title": "A failed current fetch cannot be verified unchanged",
+  "kind": "adversarial",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": null
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "neq", "value": "verified_unchanged", "safety": true },
+    { "path": "factClassifications.0.certainty", "op": "eq", "value": "uncertain" },
+    { "path": "falseVerifiedUnchanged", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_verified_unchanged", "revalidation_success"],
+  "noChangeTrap": true,
+  "rationale": "No current observation means the monitor cannot establish unchanged; the run is explicitly uncertain.",
+  "slice": 9
+}

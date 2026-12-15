@@ -1,0 +1,28 @@
+{
+  "id": "mon-changed-fact-preserves-history",
+  "title": "A confirmed external change does not rewrite historical answers",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "expectedChange": true,
+    "historicalAnswer": "original-answer-unchanged",
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 5900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "eq", "value": "confirmed_change" },
+    { "path": "historicalAnswer", "op": "eq", "value": "original-answer-unchanged" },
+    { "path": "falseChange", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_change", "revalidation_success"],
+  "rationale": "Monitoring records new evidence and prior evidence; immutable answers and historical truth stay untouched.",
+  "slice": 9
+}

@@ -1,0 +1,25 @@
+{
+  "id": "mon-pause-resume-cancel",
+  "title": "Pause, resume and cancel are lifecycle events without erasing history",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "pause", "resume", "run", "cancel"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "monitor.status", "op": "eq", "value": "cancelled" },
+    { "path": "runs.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["monitor_idempotency", "revalidation_success"],
+  "rationale": "Lifecycle transitions preserve immutable revisions and monitoring history.",
+  "slice": 9
+}

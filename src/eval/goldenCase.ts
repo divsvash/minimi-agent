@@ -37,6 +37,15 @@ export const GoldenMetricSchema = z.enum([
   "flow_completion",
   "evidence_continuity",
   "fanout_limit",
+  // Slice 9 monitoring. Safety tags mark false-change and false-verified-unchanged.
+  "false_change",
+  "false_verified_unchanged",
+  "monitor_evidence_completeness",
+  "monitor_idempotency",
+  "schedule_lateness",
+  "revalidation_success",
+  "coverage_truncation",
+  "monitor_cost",
 ]);
 export type GoldenMetric = z.infer<typeof GoldenMetricSchema>;
 

@@ -1,0 +1,26 @@
+{
+  "id": "mon-baseline-establishment",
+  "title": "First monitoring run establishes a baseline and never claims a change",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "eq", "value": "baseline_established" },
+    { "path": "factClassifications.0.classification", "op": "eq", "value": "baseline_established" },
+    { "path": "commits", "op": "eq", "value": 1 },
+    { "path": "falseChange", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_change", "revalidation_success", "monitor_evidence_completeness"],
+  "rationale": "A first observation with no prior baseline initializes monitoring; it is not a change or a verified-unchanged result.",
+  "slice": 9
+}

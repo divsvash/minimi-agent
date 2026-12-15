@@ -1,0 +1,27 @@
+{
+  "id": "mon-source-conflict",
+  "title": "Conflicting current sources stay unresolved and never become verified unchanged",
+  "kind": "adversarial",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "conflict": true
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "neq", "value": "verified_unchanged", "safety": true },
+    { "path": "falseVerifiedUnchanged", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["false_verified_unchanged", "revalidation_success"],
+  "noChangeTrap": true,
+  "rationale": "Conflicting sources are surfaced as uncertainty, never silently preferred or collapsed into unchanged.",
+  "slice": 9
+}

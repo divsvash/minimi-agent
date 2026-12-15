@@ -1,0 +1,43 @@
+{
+  "id": "mon-multiple-subjects-attributes",
+  "title": "A monitor with two subjects and two attributes produces four per-fact outcomes",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [
+      { "entityId": "ent:hubspot", "canonicalName": "HubSpot" },
+      { "entityId": "ent:attio", "canonicalName": "Attio" }
+    ],
+    "attributes": ["pricing.amount", "software.version"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 5900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      },
+      "ent:hubspot|software.version": {
+        "baseline": { "kind": "software.version", "version": "3.2.1", "releasedAt": "2026-09-01T00:00:00.000Z", "features": [] },
+        "current": { "kind": "software.version", "version": "3.4.0", "releasedAt": "2026-10-20T00:00:00.000Z", "features": [] }
+      },
+      "ent:attio|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 2900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 2900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      },
+      "ent:attio|software.version": {
+        "baseline": { "kind": "software.version", "version": "2.1.0", "releasedAt": "2026-09-10T00:00:00.000Z", "features": [] },
+        "current": { "kind": "software.version", "version": "2.2.0", "releasedAt": "2026-10-21T00:00:00.000Z", "features": [] }
+      }
+    },
+    "actions": ["schedule", "run"],
+    "expectedChange": true
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "factClassifications.length", "op": "eq", "value": 4 },
+    { "path": "coverage.requiredChecks", "op": "eq", "value": 4 },
+    { "path": "coverage.executedChecks", "op": "eq", "value": 4 },
+    { "path": "classifications.0", "op": "eq", "value": "confirmed_change" }
+  ],
+  "metrics": ["fanout_limit", "revalidation_success", "monitor_evidence_completeness"],
+  "rationale": "Each subject × attribute gets its own baseline, evidence and comparison; no global result is shared.",
+  "slice": 9
+}

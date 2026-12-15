@@ -1,0 +1,27 @@
+{
+  "id": "mon-verified-unchanged",
+  "title": "A fresh authoritative equal value is verified unchanged",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "classifications.0", "op": "eq", "value": "verified_unchanged" },
+    { "path": "factClassifications.0.certainty", "op": "eq", "value": "established" },
+    { "path": "falseVerifiedUnchanged", "op": "eq", "value": 0 },
+    { "path": "monitor.status", "op": "eq", "value": "active" }
+  ],
+  "metrics": ["false_verified_unchanged", "revalidation_success", "monitor_evidence_completeness"],
+  "rationale": "Equal value with fresh authoritative evidence and no conflict is the only rung that may produce verified_unchanged.",
+  "slice": 9
+}

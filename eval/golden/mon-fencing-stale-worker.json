@@ -1,0 +1,26 @@
+{
+  "id": "mon-fencing-stale-worker",
+  "title": "A stale worker cannot expose a monitor run",
+  "kind": "adversarial",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "fence", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "outcomes", "op": "includes", "value": "stale" },
+    { "path": "outcomes", "op": "includes", "value": "completed" },
+    { "path": "runs.length", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["monitor_idempotency", "revalidation_success"],
+  "rationale": "A lost fence writes no monitor outcome; the reclaimed run produces the single durable record.",
+  "slice": 9
+}

@@ -1,0 +1,26 @@
+{
+  "id": "mon-duplicate-scheduled-execution",
+  "title": "Duplicate schedule wake-ups do not create duplicate monitor runs",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "duplicate", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "idempotent", "op": "eq", "value": true },
+    { "path": "runJobs", "op": "eq", "value": 1 },
+    { "path": "commits", "op": "eq", "value": 1 }
+  ],
+  "metrics": ["monitor_idempotency", "revalidation_success"],
+  "rationale": "Idempotency keys on the monitor/revision/window prevent duplicate active runs.",
+  "slice": 9
+}

@@ -363,7 +363,7 @@ export class JobLedger {
         if (attempts >= maxAttempts) {
           // Terminal failures are durable monitoring history, written under the
           // same fence and transaction that dead-letters the job.
-          await onDead?.(tx);
+          if (onDead) await onDead(tx);
           await tx.run(
             `MATCH (j:Job {id: $id}) SET j.status='dead', j.lastError=$err, j.workerId=null, j.leaseUntil=null`,
             { id: jobId, err: error.slice(0, 2000) },

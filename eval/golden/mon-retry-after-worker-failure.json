@@ -1,0 +1,27 @@
+{
+  "id": "mon-retry-after-worker-failure",
+  "title": "A retryable provider failure is requeued then completes once",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [{ "entityId": "ent:hubspot", "canonicalName": "HubSpot" }],
+    "attributes": ["pricing.amount"],
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      }
+    },
+    "actions": ["schedule", "retry", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "outcomes", "op": "includes", "value": "requeued" },
+    { "path": "outcomes", "op": "includes", "value": "completed" },
+    { "path": "runJobs", "op": "eq", "value": 1 },
+    { "path": "classifications.0", "op": "eq", "value": "verified_unchanged" }
+  ],
+  "metrics": ["monitor_idempotency", "revalidation_success"],
+  "rationale": "Retryable failures stay in the ledger; no monitor outcome is written until a fenced run commits.",
+  "slice": 9
+}

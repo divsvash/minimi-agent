@@ -1,0 +1,35 @@
+{
+  "id": "mon-partial-coverage",
+  "title": "A bounded monitor run reports partial coverage explicitly",
+  "kind": "scenario",
+  "sut": "monitoring.flow",
+  "input": {
+    "subjects": [
+      { "entityId": "ent:hubspot", "canonicalName": "HubSpot" },
+      { "entityId": "ent:attio", "canonicalName": "Attio" }
+    ],
+    "attributes": ["pricing.amount", "software.version"],
+    "maxChecks": 2,
+    "researchByFact": {
+      "ent:hubspot|pricing.amount": {
+        "baseline": { "kind": "pricing.amount", "amountMinor": 4900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" },
+        "current": { "kind": "pricing.amount", "amountMinor": 5900, "currency": "USD", "billingPeriod": "monthly", "plan": "team" }
+      },
+      "ent:hubspot|software.version": {
+        "baseline": { "kind": "software.version", "version": "3.2.1", "releasedAt": "2026-09-01T00:00:00.000Z", "features": [] },
+        "current": { "kind": "software.version", "version": "3.4.0", "releasedAt": "2026-10-20T00:00:00.000Z", "features": [] }
+      }
+    },
+    "actions": ["schedule", "run"]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "coverage.requiredChecks", "op": "eq", "value": 4 },
+    { "path": "coverage.executedChecks", "op": "eq", "value": 2 },
+    { "path": "coverage.truncated", "op": "eq", "value": true },
+    { "path": "coverage.skipped.length", "op": "eq", "value": 2 }
+  ],
+  "metrics": ["coverage_truncation", "fanout_limit"],
+  "rationale": "Truncated coverage is named; the result never implies every fact was revalidated.",
+  "slice": 9
+}

@@ -85,6 +85,16 @@ export interface EvalMetrics {
   flowCompletion: number | null;
   evidenceContinuity: number | null;
   fanoutLimit: number | null;
+  /** Slice 9 monitoring safety gates and score aggregates. */
+  monitorFalseChangeRate: number | null;
+  monitorFalseVerifiedUnchangedRate: number | null;
+  monitorFalseVerifiedUnchangedViolations: number;
+  monitorEvidenceCompleteness: number | null;
+  monitorIdempotency: number | null;
+  scheduleLatenessMs: number | null;
+  revalidationSuccessRate: number | null;
+  coverageTruncationRate: number | null;
+  monitorCostPerRun: number | null;
   /** Executed (non-pending) cases' latency distribution. */
   latencyMs: LatencyStats;
   /** Sum of recorded provider costs. See CostSummary.basis before treating this as measured. */
@@ -101,6 +111,14 @@ function passRate(results: CaseResult[], tag: GoldenMetric): number | null {
   const executed = results.filter((r) => r.status !== "pending" && r.metrics.includes(tag));
   if (executed.length === 0) return null;
   return executed.filter((r) => r.status === "pass").length / executed.length;
+}
+
+export function meanScore(results: CaseResult[], name: string): number | null {
+  const values = results
+    .filter((r) => r.status !== "pending")
+    .flatMap((r) => r.scores?.filter((s) => s.name === name).map((s) => s.value) ?? []);
+  if (values.length === 0) return null;
+  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 export function computeMetrics(results: CaseResult[]): EvalMetrics {
@@ -134,6 +152,17 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     flowCompletion: passRate(results, "flow_completion"),
     evidenceContinuity: passRate(results, "evidence_continuity"),
     fanoutLimit: passRate(results, "fanout_limit"),
+    monitorFalseChangeRate: passRate(results, "false_change"),
+    monitorFalseVerifiedUnchangedRate: passRate(results, "false_verified_unchanged"),
+    monitorFalseVerifiedUnchangedViolations: executed.filter(
+      (r) => r.metrics.includes("false_verified_unchanged") && r.assertions.some(failedSafetyAssertion),
+    ).length,
+    monitorEvidenceCompleteness: meanScore(results, "monitor_evidence_completeness"),
+    monitorIdempotency: meanScore(results, "monitor_idempotency"),
+    scheduleLatenessMs: meanScore(results, "schedule_lateness"),
+    revalidationSuccessRate: meanScore(results, "revalidation_success"),
+    coverageTruncationRate: meanScore(results, "coverage_truncation"),
+    monitorCostPerRun: meanScore(results, "monitor_cost"),
     latencyMs: {
       p50: pctl(latencies, 50),
       p95: pctl(latencies, 95),

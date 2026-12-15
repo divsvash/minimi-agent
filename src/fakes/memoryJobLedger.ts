@@ -50,6 +50,7 @@ export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable
   constructor(
     private readonly clock: () => Date = () => new Date(),
     leaseMs = 120_000,
+    private readonly backoffMs = 60_000,
   ) {
     this.leaseMs = leaseMs;
   }
@@ -230,22 +231,24 @@ export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable
     }
     const tx = new MemoryTransaction();
     try {
-      if (onDead) await onDead(tx);
       const db = this.state(tx);
       const job = db.jobs.get(jobId)!;
       job.lastError = error.slice(0, 2000);
       if (job.attempts >= job.maxAttempts) {
+        // Terminal failures are durable monitoring history, staged with the
+        // dead-letter transition in the same transaction.
+        if (onDead) await onDead(tx);
         job.status = "dead";
         job.workerId = null;
         job.leaseUntil = null;
         tx.commit();
         return "dead";
       }
-      const backoffMinutes = Math.min(2 ** job.attempts, 60);
+      const backoffMs = this.backoffMs * Math.min(2 ** job.attempts, 60);
       job.status = "pending";
       job.workerId = null;
       job.leaseUntil = null;
-      job.nextRunAt = new Date(this.clock().getTime() + backoffMinutes * 60_000);
+      job.nextRunAt = new Date(this.clock().getTime() + backoffMs);
       tx.commit();
       return "requeued";
     } catch (err) {
