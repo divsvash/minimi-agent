@@ -239,6 +239,31 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
         createdAt: run.createdAt, json: encoded,
       },
     );
+    const current = await tx.run(
+      "MATCH (m:Monitor {id:$id}) RETURN m.factsJson AS facts", { id: run.monitorId },
+    );
+    const checkedAt = run.completedAt ?? run.createdAt;
+    const facts = parse<MonitorFactState[]>(current.records[0]?.get("facts"), []);
+    for (const outcome of run.facts) {
+      const index = facts.findIndex((fact) => fact.key === outcome.key);
+      const updated: MonitorFactState = {
+        key: outcome.key,
+        subjectId: outcome.subjectId,
+        attribute: outcome.attribute,
+        dimensions: outcome.dimensions,
+        initialization: outcome.initialization,
+        baselineRefs: outcome.baselineRefs,
+        currentRefs: outcome.currentRefs,
+        lastCheckedAt: checkedAt,
+      };
+      if (index >= 0) facts[index] = updated;
+      else facts.push(updated);
+    }
+    await tx.run(
+      `MATCH (m:Monitor {id:$monitorId})
+       SET m.lastExecutionAt=$at, m.factsJson=$facts`,
+      { monitorId: run.monitorId, at: checkedAt, facts: json(facts) },
+    );
   }
 
   private async writeState(tx: ManagedTransaction, state: MonitorState): Promise<void> {

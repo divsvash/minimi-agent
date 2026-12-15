@@ -93,32 +93,42 @@ export class JobLedger {
     idempotencyKey: string,
     opts: EnqueueOptions = {},
   ): Promise<string> {
-    // Default nextRunAt is backdated a few seconds: the new job must be eligible
-    // immediately, and a temporary clock jump backwards on the Neo4j host would
-    // otherwise make just-enqueued jobs unclaimable (observed in CI on VM clocks).
     const session = newSession(this.driver, "WRITE");
     try {
-      const { records } = await session.run(
-        `MERGE (j:Job {idempotencyKey: $key})
-         ON CREATE SET j.id = $id, j.kind = $kind, j.payloadJson = $payload,
-                       j.status = 'pending', j.attempts = 0,
-                       j.maxAttempts = $maxAttempts, j.claimGeneration = 0,
-                       j.nextRunAt = coalesce(datetime($nextRunAt), datetime() - duration({seconds: 5})),
-                       j.createdAt = datetime()
-         RETURN j.id AS id`,
-        {
-          key: idempotencyKey,
-          id: ids.uuid(),
-          kind,
-          payload: JSON.stringify(payload),
-          maxAttempts: opts.maxAttempts ?? 5,
-          nextRunAt: opts.nextRunAt?.toISOString() ?? null,
-        },
-      );
-      return records[0]!.get("id");
+      return await session.executeWrite((tx) => this.enqueueInTx(tx, kind, payload, idempotencyKey, opts));
     } finally {
       await session.close();
     }
+  }
+
+  /** Enqueue a child job inside the caller's fenced transaction (ADR-010). */
+  async enqueueInTx(
+    tx: import("neo4j-driver").ManagedTransaction,
+    kind: string,
+    payload: unknown,
+    idempotencyKey: string,
+    opts: EnqueueOptions = {},
+  ): Promise<string> {
+    // Default nextRunAt is backdated a few seconds: a new job must be eligible
+    // immediately even if the Neo4j host clock drifts backwards briefly.
+    const { records } = await tx.run(
+      `MERGE (j:Job {idempotencyKey: $key})
+       ON CREATE SET j.id = $id, j.kind = $kind, j.payloadJson = $payload,
+                     j.status = 'pending', j.attempts = 0,
+                     j.maxAttempts = $maxAttempts, j.claimGeneration = 0,
+                     j.nextRunAt = coalesce(datetime($nextRunAt), datetime() - duration({seconds: 5})),
+                     j.createdAt = datetime()
+       RETURN j.id AS id`,
+      {
+        key: idempotencyKey,
+        id: ids.uuid(),
+        kind,
+        payload: JSON.stringify(payload),
+        maxAttempts: opts.maxAttempts ?? 5,
+        nextRunAt: opts.nextRunAt?.toISOString() ?? null,
+      },
+    );
+    return records[0]!.get("id");
   }
 
   /** Claim the next eligible job. Returns null when the queue is empty. */
@@ -336,6 +346,7 @@ export class JobLedger {
     claimGeneration: number,
     workerId: string,
     error: string,
+    onDead?: (tx: import("neo4j-driver").ManagedTransaction) => Promise<void>,
   ): Promise<"requeued" | "dead" | "rejected"> {
     const session = newSession(this.driver, "WRITE");
     try {
@@ -350,6 +361,9 @@ export class JobLedger {
         await this.testHooks?.afterFenceCheck?.();
         const { attempts, maxAttempts } = fence;
         if (attempts >= maxAttempts) {
+          // Terminal failures are durable monitoring history, written under the
+          // same fence and transaction that dead-letters the job.
+          await onDead?.(tx);
           await tx.run(
             `MATCH (j:Job {id: $id}) SET j.status='dead', j.lastError=$err, j.workerId=null, j.leaseUntil=null`,
             { id: jobId, err: error.slice(0, 2000) },

@@ -161,6 +161,27 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
     if (prior && JSON.stringify(prior) !== JSON.stringify(run)) {
       throw new ConflictError(`monitor run ${run.key} already exists with different content`);
     }
-    if (!prior) db.runs.set(run.key, clone(run));
+    if (!prior) {
+      db.runs.set(run.key, clone(run));
+      const monitor = db.states.get(run.monitorId);
+      if (monitor) {
+        db.states.set(run.monitorId, {
+          ...clone(monitor),
+          lastExecutionAt: run.completedAt ?? run.createdAt,
+          facts: monitor.facts.map((fact) => {
+            const outcome = run.facts.find((f) => f.key === fact.key);
+            return outcome
+              ? {
+                ...fact,
+                initialization: outcome.initialization,
+                baselineRefs: outcome.baselineRefs,
+                currentRefs: outcome.currentRefs,
+                lastCheckedAt: run.completedAt ?? run.createdAt,
+              }
+              : fact;
+          }),
+        });
+      }
+    }
   }
 }

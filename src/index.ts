@@ -4,6 +4,11 @@ import { JobLedger } from "./jobs/ledger.js";
 import { createDriver, neo4jConfigFromEnv } from "./interfaces/neo4j.js";
 import { buildResearchRuntime } from "./research/runtime.js";
 import { buildAnswerPersistence, buildReasoningRuntime } from "./reasoning/runtime.js";
+import { Neo4jMonitorStore } from "./memory/monitorStore.js";
+import { Neo4jObservationStore } from "./memory/observationStore.js";
+import { Neo4jResolutionStore } from "./memory/resolutionStore.js";
+import { EntityResolutionService } from "./resolution/service.js";
+import { buildMonitoringRuntime } from "./monitoring/runtime.js";
 
 async function main() {
   // ONE shared driver for the whole process — created here, closed on shutdown.
@@ -20,6 +25,17 @@ async function main() {
   const answerPersistence = buildAnswerPersistence(driver);
   const research = buildResearchRuntime(driver, ledger, process.env, undefined, [answerPersistence.answerHandler]);
   const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence);
+
+  // Slice 9: monitor scheduling/revalidation share the same worker and ledger.
+  const monitoring = buildMonitoringRuntime({
+    monitors: new Neo4jMonitorStore(driver),
+    research: research.service,
+    observations: new Neo4jObservationStore(driver),
+    resolution: new EntityResolutionService(new Neo4jResolutionStore(driver)),
+    ledger,
+  });
+  research.worker.register(...monitoring.handlers);
+
   const { app } = createApp({ driver, research, reasoning, ledger });
 
   // In-process sweeper: requeues expired running jobs, reaps invisible provisionals.

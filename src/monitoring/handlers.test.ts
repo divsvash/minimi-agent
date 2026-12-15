@@ -1,0 +1,181 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ValidationError } from "../core/errors.js";
+import type { Observation } from "../contracts/schemas.js";
+import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
+import { InMemoryMonitorStore } from "../fakes/memoryMonitorStore.js";
+import { JobWorker } from "../jobs/worker.js";
+import type { MonitorHandlerDeps } from "./handlers.js";
+import { MonitorRunHandler, MonitorScheduleHandler } from "./handlers.js";
+import { createMonitor, factKey, monitorRunJobKey } from "./lifecycle.js";
+import { buildMonitoringRuntime } from "./runtime.js";
+
+const NOW = new Date("2026-11-01T00:10:00.000Z");
+const DUE = "2026-11-01T01:00:00.000Z";
+const END = "2026-11-01T01:30:00.000Z";
+const SUBJECT = { entityId: "ent:hubspot", canonicalName: "HubSpot", type: "product" as const };
+const ATTRIBUTE = "pricing.amount";
+const DIMENSIONS = { plan: "team" };
+
+const seeded = (baselineRefs: Record<string, string[]> = {}) => {
+  const created = createMonitor({
+    subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
+    intent: "watch HubSpot pricing", baselineRefs,
+    schedule: {
+      kind: "interval" as const, intervalMs: 60 * 60 * 1000,
+      tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z",
+    },
+    policy: {
+      version: "policy/1", freshnessWindowDays: { "pricing.amount": 30 },
+      authoritativeSourceIds: ["vendor.example"],
+    },
+  }, NOW);
+  return created;
+};
+
+const baselineObservation = (): Observation => ({
+  id: "obs:base", obsKey: "obs:base:key", sourceId: "vendor.example", attribute: ATTRIBUTE,
+  dimensions: {}, value: {
+    kind: "pricing.amount", amountMinor: 4900, currency: "USD", billingPeriod: "monthly", plan: "team",
+  },
+  sourceEffectiveAt: "2026-11-01T00:00:00.000Z", sourcePublishedAt: null,
+  recordedAt: "2026-11-01T00:00:00.000Z",
+  source: {
+    url: "https://vendor.example/pricing", title: "Pricing", publisher: "vendor.example",
+    accessedAt: "2026-11-01T00:00:00.000Z",
+  },
+  extractionMethod: "manual", extractionConfidence: 1, obsNormVersion: 1,
+});
+
+const currentObservation = (): Observation => ({
+  ...baselineObservation(), id: "obs:current", obsKey: "obs:current:key",
+  value: {
+    kind: "pricing.amount", amountMinor: 4900, currency: "USD", billingPeriod: "monthly", plan: "team",
+  },
+});
+
+const runPayload = (monitorId: string, revision = 1) => JSON.stringify({
+  monitorId, revision, windowStart: DUE, windowEnd: END,
+  overdueMs: 30 * 60 * 1000, missedCadences: 0, backfillSkipped: false,
+});
+
+function depsFor(
+  ledger: InMemoryJobLedger,
+  monitors: InMemoryMonitorStore,
+  overrides: Partial<MonitorHandlerDeps<object>> = {},
+): MonitorHandlerDeps<object> {
+  return {
+    ledger, monitors,
+    research: {} as never,
+    observations: {} as never,
+    resolution: {
+      resolve: async () => ({
+        outcome: "matched", entityId: SUBJECT.entityId,
+        resolutionId: "res:1", candidates: [], rationale: "stub",
+      }),
+    } as never,
+    clock: { now: () => new Date(END) },
+    ...overrides,
+  };
+}
+
+test("a due monitor advances its schedule and enqueues its run atomically", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state, event } = seeded();
+  await monitors.create({}, definition, state, event);
+  const deps = depsFor(ledger, monitors);
+  const handler = new MonitorScheduleHandler(deps);
+
+  const jobId = ledger.enqueue(
+    "monitor.schedule", { monitorId: definition.id, revision: 1, dueAt: DUE },
+    `monitor:schedule:${definition.id}:1:${DUE}`,
+  );
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  assert.equal(claimed.id, jobId);
+  const prepared = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+  await ledger.complete(jobId, claimed.claimGeneration, "worker-1");
+
+  assert.equal((await monitors.byId(definition.id))!.nextDueAt, "2026-11-01T02:00:00.000Z");
+  const jobs = ledger.jobs();
+  assert.ok(jobs.some((job) => job.kind === "monitor.run" && job.idempotencyKey === monitorRunJobKey(definition.id, 1, DUE, END)));
+  assert.ok(jobs.some((job) => job.kind === "monitor.schedule" && job.idempotencyKey === `monitor:schedule:${definition.id}:1:2026-11-01T02:00:00.000Z`));
+});
+
+test("a monitor run records per-fact verified-unchanged evidence", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const key = factKey(SUBJECT.entityId, ATTRIBUTE, DIMENSIONS);
+  const { definition, state, event } = seeded({ [key]: ["obs:base"] });
+  await monitors.create({}, definition, state, event);
+
+  let commits = 0;
+  const prepared = {
+    outcome: {
+      run: {
+        id: "run:1", entity: SUBJECT.canonicalName, attribute: ATTRIBUTE, dimensions: DIMENSIONS,
+        queries: [], startedAt: DUE, completedAt: END,
+        attempts: [{
+          url: "https://vendor.example/pricing", sourceId: "vendor.example", outcome: "ok",
+          relevant: true, accessible: true, attributeExtracted: true, dimsComparable: true,
+          observationId: "obs:current", captureId: "cap:current",
+          authoritative: true, fresh: true,
+        }],
+      },
+      persisted: false, verdict: "verified_unchanged",
+      baseline: baselineObservation(), current: currentObservation(),
+      comparison: { verdict: "comparable", valueEqual: true },
+    },
+    commit: async () => { commits += 1; },
+  };
+  const deps = depsFor(ledger, monitors, {
+    observations: { byId: async () => baselineObservation() } as never,
+    research: { prepare: async () => prepared } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:1", { maxAttempts: 2 });
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const result = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => result.commit(tx));
+  await ledger.complete(jobId, claimed.claimGeneration, "worker-1");
+
+  const run = (await monitors.latestRun(definition.id))!;
+  assert.equal(commits, 1);
+  assert.equal(run.classification, "verified_unchanged");
+  assert.equal(run.certainty, "established");
+  assert.equal(run.facts.length, 1);
+  assert.deepEqual(run.facts[0]!.currentRefs, ["obs:current"]);
+  assert.ok(run.facts[0]!.evidenceRefs.includes("cap:current"));
+});
+
+test("a terminal worker failure becomes inspectable history without research output", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state, event } = seeded();
+  await monitors.create({}, definition, state, event);
+  const deps = depsFor(ledger, monitors, {
+    resolution: { resolve: async () => { throw new ValidationError("cannot resolve"); } } as never,
+  });
+  const worker = new JobWorker(ledger, [new MonitorRunHandler(deps)], { workerId: "worker-1", leaseRenewMs: 0 });
+  ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:fail", { maxAttempts: 1 });
+  assert.equal(await worker.runOnce(), "dead");
+
+  const run = (await monitors.latestRun(definition.id))!;
+  assert.equal(run.classification, "run_failed");
+  assert.equal(run.certainty, "unknown");
+  assert.equal(run.failure?.code, "terminal_job_failure");
+  assert.equal(run.facts.length, 0);
+  assert.deepEqual((await monitors.byId(definition.id))!.facts, state.facts);
+});
+
+test("the durable due scan is idempotent", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state, event } = seeded();
+  await monitors.create({}, definition, state, event);
+  const runtime = buildMonitoringRuntime(depsFor(ledger, monitors));
+  assert.equal(await runtime.enqueueDue(new Date("2026-11-01T01:00:00.000Z")), 1);
+  assert.equal(await runtime.enqueueDue(new Date("2026-11-01T01:00:00.000Z")), 1);
+  assert.equal(ledger.jobs().filter((job) => job.kind === "monitor.schedule").length, 1);
+});

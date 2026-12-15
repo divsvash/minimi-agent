@@ -1,7 +1,7 @@
 import { FencingError } from "../core/errors.js";
 import { ids } from "../core/ids.js";
 import type { JobWorkerLedger, WorkerJob } from "../jobs/worker.js";
-import { MemoryTransaction } from "./memoryTransaction.js";
+import { isMemoryTransaction, MemoryTransaction, type Snapshottable } from "./memoryTransaction.js";
 
 export type MemoryJobStatus = "pending" | "running" | "completed" | "dead";
 
@@ -40,7 +40,7 @@ export interface MemoryEnqueueOptions {
  * fencing behaviour is testable offline. `failNextFence` scripts an explicit
  * lease/generation loss so "stale output must not commit" is observable.
  */
-export class InMemoryJobLedger implements JobWorkerLedger<object> {
+export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable {
   private readonly byId = new Map<string, MemoryJob>();
   /** Insertion order — claim scan is deterministic, not map-iteration order. */
   private readonly order: string[] = [];
@@ -54,9 +54,54 @@ export class InMemoryJobLedger implements JobWorkerLedger<object> {
     this.leaseMs = leaseMs;
   }
 
+  private state(tx: object): { jobs: Map<string, MemoryJob>; order: string[] } {
+    return isMemoryTransaction(tx)
+      ? tx.workingCopy<{ jobs: Map<string, MemoryJob>; order: string[] }>(this)
+      : { jobs: this.byId, order: this.order };
+  }
+
+  snapshot(): { jobs: Map<string, MemoryJob>; order: string[] } {
+    return {
+      jobs: new Map([...this.byId].map(([id, job]) => [id, { ...job }])),
+      order: [...this.order],
+    };
+  }
+
+  restore(snapshot: unknown): void {
+    const next = snapshot as { jobs: Map<string, MemoryJob>; order: string[] };
+    this.byId.clear();
+    this.order.length = 0;
+    for (const [id, job] of next.jobs) this.byId.set(id, { ...job });
+    this.order.push(...next.order);
+  }
+
   /** Idempotent by `idempotencyKey`, matching the Neo4j MERGE-on-create contract. */
   enqueue(kind: string, payload: unknown, idempotencyKey: string, opts: MemoryEnqueueOptions = {}): string {
-    for (const job of this.byId.values()) {
+    const db = this.state({});
+    for (const job of db.jobs.values()) {
+      if (job.idempotencyKey === idempotencyKey) return job.id;
+    }
+    const now = this.clock();
+    const job: MemoryJob = {
+      id: ids.uuid(), kind, idempotencyKey, payloadJson: JSON.stringify(payload),
+      status: "pending", attempts: 0, maxAttempts: opts.maxAttempts ?? 5,
+      claimGeneration: 0, workerId: null, leaseUntil: null,
+      nextRunAt: opts.nextRunAt ?? new Date(now.getTime() - 5_000), lastError: null,
+    };
+    db.jobs.set(job.id, job);
+    db.order.push(job.id);
+    return job.id;
+  }
+
+  async enqueueInTx(
+    tx: object,
+    kind: string,
+    payload: unknown,
+    idempotencyKey: string,
+    opts: MemoryEnqueueOptions = {},
+  ): Promise<string> {
+    const db = this.state(tx);
+    for (const job of db.jobs.values()) {
       if (job.idempotencyKey === idempotencyKey) return job.id;
     }
     const now = this.clock();
@@ -75,8 +120,8 @@ export class InMemoryJobLedger implements JobWorkerLedger<object> {
       nextRunAt: opts.nextRunAt ?? new Date(now.getTime() - 5_000),
       lastError: null,
     };
-    this.byId.set(job.id, job);
-    this.order.push(job.id);
+    db.jobs.set(job.id, job);
+    db.order.push(job.id);
     return job.id;
   }
 
@@ -175,26 +220,37 @@ export class InMemoryJobLedger implements JobWorkerLedger<object> {
     claimGeneration: number,
     workerId: string,
     error: string,
+    onDead?: (tx: object) => Promise<void>,
   ): Promise<"requeued" | "dead" | "rejected"> {
-    let job: MemoryJob;
     try {
-      job = this.fence(jobId, claimGeneration, workerId);
+      this.fence(jobId, claimGeneration, workerId);
     } catch (err) {
       if (err instanceof FencingError) return "rejected";
       throw err;
     }
-    job.lastError = error.slice(0, 2000);
-    if (job.attempts >= job.maxAttempts) {
-      job.status = "dead";
+    const tx = new MemoryTransaction();
+    try {
+      if (onDead) await onDead(tx);
+      const db = this.state(tx);
+      const job = db.jobs.get(jobId)!;
+      job.lastError = error.slice(0, 2000);
+      if (job.attempts >= job.maxAttempts) {
+        job.status = "dead";
+        job.workerId = null;
+        job.leaseUntil = null;
+        tx.commit();
+        return "dead";
+      }
+      const backoffMinutes = Math.min(2 ** job.attempts, 60);
+      job.status = "pending";
       job.workerId = null;
       job.leaseUntil = null;
-      return "dead";
+      job.nextRunAt = new Date(this.clock().getTime() + backoffMinutes * 60_000);
+      tx.commit();
+      return "requeued";
+    } catch (err) {
+      tx.rollback();
+      throw err;
     }
-    const backoffMinutes = Math.min(2 ** job.attempts, 60);
-    job.status = "pending";
-    job.workerId = null;
-    job.leaseUntil = null;
-    job.nextRunAt = new Date(this.clock().getTime() + backoffMinutes * 60_000);
-    return "requeued";
   }
 }

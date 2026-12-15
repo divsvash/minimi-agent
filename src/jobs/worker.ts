@@ -17,7 +17,13 @@ export interface JobWorkerLedger<TX extends object> {
   renewLease(jobId: string, claimGeneration: number, workerId: string): Promise<boolean>;
   commitFencedOutput<T>(jobId: string, claimGeneration: number, workerId: string, write: (tx: TX) => Promise<T>): Promise<T>;
   complete(jobId: string, claimGeneration: number, workerId: string): Promise<boolean>;
-  fail(jobId: string, claimGeneration: number, workerId: string, error: string): Promise<"requeued" | "dead" | "rejected">;
+  fail(
+    jobId: string,
+    claimGeneration: number,
+    workerId: string,
+    error: string,
+    onDead?: (tx: TX) => Promise<void>,
+  ): Promise<"requeued" | "dead" | "rejected">;
 }
 
 export interface PreparedJob<TX extends object> {
@@ -32,6 +38,8 @@ export interface PreparedJob<TX extends object> {
 export interface JobHandler<TX extends object> {
   readonly kind: string;
   prepare(job: WorkerJob): Promise<PreparedJob<TX>>;
+  /** Optional terminal-failure output, written in the same fence that dead-letters the job. */
+  onTerminalFailure?(job: WorkerJob, error: string, tx: TX): Promise<void>;
 }
 
 export type WorkerOutcome = "idle" | "completed" | "requeued" | "dead" | "stale" | "rejected";
@@ -64,17 +72,22 @@ export class JobWorker<TX extends object> {
 
   constructor(
     private readonly ledger: JobWorkerLedger<TX>,
-    handlers: readonly JobHandler<TX>[],
+    handlers: readonly JobHandler<TX>[] = [],
     options: JobWorkerOptions = {},
   ) {
-    for (const handler of handlers) {
-      if (this.handlers.has(handler.kind)) throw new Error(`duplicate job handler for kind '${handler.kind}'`);
-      this.handlers.set(handler.kind, handler);
-    }
+    this.register(...handlers);
     this.workerId = options.workerId ?? ids.uuid();
     this.leaseRenewMs = options.leaseRenewMs ?? 30_000;
     this.idleDelayMs = options.idleDelayMs ?? 1_000;
     this.telemetry = options.telemetry ?? noopTelemetry;
+  }
+
+  /** Register additional handlers before the worker loop starts. */
+  register(...handlers: readonly JobHandler<TX>[]): void {
+    for (const handler of handlers) {
+      if (this.handlers.has(handler.kind)) throw new Error(`duplicate job handler for kind '${handler.kind}'`);
+      this.handlers.set(handler.kind, handler);
+    }
   }
 
   /** Claim and process at most one job. */
@@ -127,7 +140,13 @@ export class JobWorker<TX extends object> {
         this.telemetry.incr("job.stale");
         return "stale";
       }
-      const outcome = await this.ledger.fail(job.id, job.claimGeneration, this.workerId, errorText(err));
+      const message = errorText(err);
+      const terminalWrite = handler.onTerminalFailure
+        ? (tx: TX) => handler.onTerminalFailure!(job, message, tx)
+        : undefined;
+      const outcome = await this.ledger.fail(
+        job.id, job.claimGeneration, this.workerId, message, terminalWrite,
+      );
       this.telemetry.timing("job.handle.ms", performance.now() - t0);
       this.telemetry.incr(`job.${outcome}`);
       return outcome;

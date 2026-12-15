@@ -51,6 +51,14 @@ export interface EnqueueOptions {
  */
 export interface JobRepository<TX extends object = object> {
   enqueue(kind: string, payload: unknown, idempotencyKey: string, opts?: EnqueueOptions): Promise<string>;
+  /** Child jobs are durable outputs: enqueue inside the caller's fenced transaction. */
+  enqueueInTx(
+    tx: TX,
+    kind: string,
+    payload: unknown,
+    idempotencyKey: string,
+    opts?: EnqueueOptions,
+  ): Promise<string>;
   claimNext(workerId: string): Promise<Job | null>;
   renewLease(jobId: string, claimGeneration: number, workerId: string): Promise<boolean>;
   commitFencedOutput<T>(
@@ -60,7 +68,13 @@ export interface JobRepository<TX extends object = object> {
     write: (tx: TX) => Promise<T>,
   ): Promise<T>;
   complete(jobId: string, claimGeneration: number, workerId: string): Promise<boolean>;
-  fail(jobId: string, claimGeneration: number, workerId: string, error: string): Promise<"requeued" | "dead" | "rejected">;
+  fail(
+    jobId: string,
+    claimGeneration: number,
+    workerId: string,
+    error: string,
+    onDead?: (tx: TX) => Promise<void>,
+  ): Promise<"requeued" | "dead" | "rejected">;
   sweep(): Promise<{ requeued: number; provisionalsReaped: number }>;
   deadJobs(): Promise<Job[]>;
   redrive(jobId: string): Promise<void>;
