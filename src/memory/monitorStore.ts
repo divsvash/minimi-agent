@@ -190,6 +190,15 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     const lock = `revise:${definition.id}:${definition.revision}`;
     try {
       await this.lockMonitor(tx, definition.id, lock);
+      const current = await tx.run(
+        "MATCH (m:Monitor {id:$id}) RETURN m.revision AS revision",
+        { id: definition.id },
+      );
+      if (Number(current.records[0]?.get("revision")) !== definition.revision - 1) {
+        throw new ConflictError(
+          `monitor ${definition.id} current revision is not ${definition.revision - 1}`,
+        );
+      }
       const priorRevision = await tx.run(
         "MATCH (r:MonitorRevision {id:$id}) RETURN r.json AS json",
         { id: definitionKey(definition.id, definition.revision - 1) },
@@ -219,10 +228,14 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     try {
       await this.lockMonitor(tx, monitorId, lock);
       const current = await tx.run(
-        "MATCH (m:Monitor {id:$id}) RETURN m.status AS status", { id: monitorId },
+        "MATCH (m:Monitor {id:$id}) RETURN m.status AS status, m.revision AS revision",
+        { id: monitorId },
       );
-      if (current.records[0]?.get("status") !== expected) {
-        throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
+      if (current.records[0]?.get("status") !== expected
+        || Number(current.records[0]?.get("revision")) !== nextState.revision) {
+        throw new ConflictError(
+          `monitor ${monitorId} is not ${expected} at revision ${nextState.revision}`,
+        );
       }
       await this.writeState(tx, nextState);
       await this.writeEvent(tx, event);

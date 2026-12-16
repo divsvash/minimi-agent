@@ -126,6 +126,12 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
   async revise(tx: object, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void> {
     const db = this.state(tx);
     const key = definitionKey(definition.id, definition.revision);
+    const current = db.states.get(definition.id);
+    if (!current || current.revision !== definition.revision - 1) {
+      throw new ConflictError(
+        `monitor ${definition.id} current revision is not ${definition.revision - 1}`,
+      );
+    }
     if (!db.definitions.has(definitionKey(definition.id, definition.revision - 1))) {
       throw new ConflictError(`monitor ${definition.id} revision ${definition.revision - 1} does not exist`);
     }
@@ -144,8 +150,11 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
   ): Promise<void> {
     const db = this.state(tx);
     const current = db.states.get(monitorId);
-    if (!current || current.id !== nextState.id || current.status !== expected) {
-      throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
+    if (!current || current.id !== nextState.id || current.status !== expected
+      || current.revision !== nextState.revision) {
+      throw new ConflictError(
+        `monitor ${monitorId} is not ${expected} at revision ${nextState.revision}`,
+      );
     }
     db.states.set(monitorId, clone(nextState));
     db.events.set(event.id, clone(event));

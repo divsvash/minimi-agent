@@ -1,5 +1,6 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
+import { ConflictError } from "../../src/core/errors.js";
 import { fixedClock } from "../../src/core/clock.js";
 import type { Observation } from "../../src/contracts/schemas.js";
 import { JobLedger } from "../../src/jobs/ledger.js";
@@ -8,6 +9,7 @@ import { Neo4jMonitorStore } from "../../src/memory/monitorStore.js";
 import type { MonitorHandlerDeps } from "../../src/monitoring/handlers.js";
 import { MonitorRunHandler } from "../../src/monitoring/handlers.js";
 import { buildMonitoringRuntime } from "../../src/monitoring/runtime.js";
+import { createMonitor, reviseMonitor } from "../../src/monitoring/lifecycle.js";
 import { freshDatabase, closeDatabase, type TestContext } from "./helpers.js";
 
 let ctx: TestContext;
@@ -159,4 +161,89 @@ test("a pause transaction that wins before a fenced run commit blocks all output
   assert.equal(await count("TestObservation"), 0);
   assert.equal(await count("MonitorRun"), 0);
   assert.equal((await monitors.byId(definition.id))!.status, "paused");
+});
+
+const monitorInput = () => ({
+  subjects: [{ entityId: "ent:hubspot", canonicalName: "HubSpot", type: "product" as const }],
+  attributes: ["pricing.amount"],
+  dimensions: {},
+  intent: "watch HubSpot pricing",
+  schedule: {
+    kind: "interval" as const, intervalMs: 3_600_000, tz: "UTC",
+    anchorAt: "2026-11-01T00:00:00.000Z",
+  },
+  policy: {
+    version: "policy/1",
+    freshnessWindowDays: { "pricing.amount": 30 },
+    authoritativeSourceIds: ["vendor.example"],
+  },
+  baselineRefs: {},
+});
+
+test("a revision that commits first invalidates a stale transition under real Neo4j locks", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
+  const revised = reviseMonitor(created.definition, created.state, { intent: "revised" }, new Date(END));
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let entered!: () => void;
+  const started = new Promise<void>((resolve) => { entered = resolve; });
+
+  const revision = store.withTransaction(async (tx) => {
+    await store.revise(tx, revised.definition, revised.state, revised.event);
+    entered();
+    await gate;
+  });
+  await started;
+
+  // Built from the pre-revision state read: revision 1, still active.
+  const stalePaused = { ...created.state, status: "paused" as const };
+  const staleTransition = store.withTransaction((tx) => store.transition(
+    tx, created.definition.id, "active", stalePaused,
+    {
+      id: "evt:stale-transition", monitorId: created.definition.id, revision: 1,
+      kind: "paused", at: END, detail: null,
+    },
+  ));
+  const rejected = assert.rejects(staleTransition, ConflictError);
+  release();
+  await Promise.all([revision, rejected]);
+
+  const stored = (await store.byId(created.definition.id))!;
+  assert.equal(stored.revision, 2, "the committed revision wins");
+  assert.equal(stored.status, "active", "the stale transition cannot overwrite it");
+  assert.equal((await store.revision(created.definition.id, 2))!.intent, "revised");
+});
+
+test("two concurrent revisions from the same base revision: only the lock winner commits", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
+  const first = reviseMonitor(created.definition, created.state, { intent: "first" }, new Date(END));
+  const second = reviseMonitor(created.definition, created.state, { intent: "second" }, new Date(END));
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let entered!: () => void;
+  const started = new Promise<void>((resolve) => { entered = resolve; });
+
+  const winner = store.withTransaction(async (tx) => {
+    await store.revise(tx, first.definition, first.state, first.event);
+    entered();
+    await gate;
+  });
+  await started;
+
+  const loser = store.withTransaction((tx) => store.revise(tx, second.definition, second.state, second.event));
+  const rejected = assert.rejects(loser, ConflictError);
+  release();
+  await Promise.all([winner, rejected]);
+
+  assert.equal((await store.byId(created.definition.id))!.revision, 2);
+  assert.equal((await store.revision(created.definition.id, 2))!.intent, "first");
+  assert.equal((await store.revision(created.definition.id, 3)), null);
 });

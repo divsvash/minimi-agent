@@ -77,6 +77,27 @@ test("store-level lifecycle transactions roll back on failure", async () => {
   assert.ok(await store.byId(definition.id));
 });
 
+test("revise and transition reject stale revisions", async () => {
+  const store = new InMemoryMonitorStore();
+  const first = created();
+  await store.create({}, first.definition, first.state, first.event);
+
+  await assert.rejects(store.transition({}, first.definition.id, "active", {
+    ...first.state, revision: 2,
+  }, first.event), ConflictError);
+
+  const second = {
+    definition: { ...first.definition, revision: 2, supersedes: 1 },
+    state: { ...first.state, revision: 2 },
+    event: { ...first.event, id: "evt:rev2", revision: 2 },
+  };
+  await store.revise({}, second.definition, second.state, second.event);
+  await assert.rejects(store.revise({}, second.definition, second.state, {
+    ...second.event, id: "evt:rev2-stale",
+  }), ConflictError);
+  assert.equal((await store.byId(first.definition.id))!.revision, 2);
+});
+
 test("schedule advance is optimistic and failed fences stage nothing", async () => {
   const store = new InMemoryMonitorStore();
   const { definition, state, event } = created();

@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Driver } from "neo4j-driver";
+import { ConflictError } from "../core/errors.js";
 import type { MonitorDefinition, MonitorState } from "../contracts/schemas.js";
 import { buildMonitoringRuntime } from "../monitoring/runtime.js";
 
@@ -18,16 +19,16 @@ class FakeTx {
   readonly runs: Run[] = [];
   constructor(
     public status: string,
-    public readonly revision: number,
+    public revision: number,
   ) {}
 
   async run(cypher: string, params: Record<string, unknown> = {}) {
     this.runs.push({ cypher, params });
-    if (cypher.includes("RETURN m.status AS status")) {
-      return { records: [record({ status: this.status })] };
-    }
     if (cypher.includes("RETURN m.status AS status, m.revision AS revision")) {
       return { records: [record({ status: this.status, revision: this.revision })] };
+    }
+    if (cypher.includes("RETURN m.status AS status")) {
+      return { records: [record({ status: this.status })] };
     }
     if (cypher.includes("SET m._monitorLock") && cypher.includes("RETURN m.id AS id")) {
       return this.status === "active"
@@ -136,13 +137,29 @@ test("Neo4j transition persists the complete state inside the write transaction"
   tx.status = "paused";
   assert.ok(tx.runs.some((run) => run.cypher.includes("SET m._monitorLock")),
     "transition takes the Monitor-node lock before changing state");
+  assert.ok(tx.runs.some((run) => run.cypher.includes("RETURN m.status AS status, m.revision AS revision")));
   assert.ok(tx.runs.some((run) => run.cypher.includes("m.status=$status") && run.params.status === "paused"));
   assert.ok(tx.runs.some((run) => run.cypher.includes("m.nextDueAt=$nextDueAt")));
 
+  tx.status = "paused";
   await runtime.transition(state.id, "active", new Date("2026-11-01T01:30:00.000Z"));
   const setRun = tx.runs.find((run) => run.cypher.includes("m.nextDueAt=$nextDueAt") && run.params.status === "active");
   assert.ok(setRun, "resume writes the recalculated nextDueAt, not just status");
   assert.equal(setRun!.params.nextDueAt, "2026-11-01T02:00:00.000Z");
+});
+
+test("Neo4j revise rejects a stale current revision under the lock", async () => {
+  const { driver, tx, definition, state } = harness();
+  const { Neo4jMonitorStore } = await import("./monitorStore.js");
+  const store = new Neo4jMonitorStore(driver);
+  tx.revision = 2; // another revision committed between preparation and this write
+  await assert.rejects(store.withTransaction((writeTx) => store.revise(
+    writeTx,
+    { ...definition, revision: 2, supersedes: 1 },
+    { ...state, revision: 2 },
+    { id: "evt:stale", monitorId: definition.id, revision: 2, kind: "revised", at: NOW.toISOString(), detail: null },
+  )), ConflictError);
+  assert.ok(tx.runs.some((run) => run.cypher.includes("RETURN m.revision AS revision")));
 });
 
 test("Neo4j isRunnableInTx reads status and revision from the transaction", async () => {
