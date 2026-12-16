@@ -34,6 +34,10 @@ For multi-step or externally-visible effects that cannot share the store transac
 
 Idempotency keys on outputs are **necessary but not sufficient**: they prevent duplicates, not obsolete writes. Both mechanisms coexist — idempotency absorbs retries, fencing rejects staleness.
 
+**Child jobs are durable outputs.** A fenced handler that schedules follow-up work must enqueue it with `JobLedger.enqueueInTx(tx, kind, payload, idempotencyKey, opts)` inside the same transaction that re-validates ownership. Enqueuing child jobs with a separate session would let the schedule advance while the child enqueue fails (or vice versa), producing silent work loss or duplicate runs. ADR-013 uses this for `monitor.schedule → monitor.run` and for the next per-monitor wake-up.
+
+**Terminal failure outputs.** `JobLedger.fail` accepts an optional `onDead(tx)` write callback. It is invoked only when `attempts >= maxAttempts`, inside the same lock+fence transaction that marks the job `dead`, so a terminal failure can be recorded as inspectable history without ever being mistaken for a successful output. Retryable failures do not invoke it.
+
 **Fenced completion (fencing-token check, not workerId alone):**
 ```cypher
 MATCH (j:Job {id: $id}) WHERE j.status='running' AND j.claimGeneration = $gen AND j.leaseUntil > datetime()
