@@ -44,7 +44,7 @@ function toRun(p: Record<string, unknown>): MonitorRun {
     facts: parse<MonitorRun["facts"]>(p.factsJson, []),
     conflicts: parse<string[]>(p.conflictsJson, []),
     coverage: parse<MonitorRun["coverage"]>(p.coverageJson, {
-      requiredChecks: 0, attemptedChecks: 0, executedChecks: 0,
+      requiredChecks: 0, attemptedChecks: 0, precheckFailedChecks: 0, executedChecks: 0,
       evidenceEstablishedChecks: 0, unattemptedChecks: 0, truncated: false, skipped: [],
     }),
     overdueMs: Number(p.overdueMs ?? 0),

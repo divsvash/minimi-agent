@@ -78,7 +78,7 @@ const runFor = (monitorId: string, revision = 1) => ({
   }],
   conflicts: [],
   coverage: {
-    requiredChecks: 1, attemptedChecks: 1, executedChecks: 1,
+    requiredChecks: 1, attemptedChecks: 1, precheckFailedChecks: 0, executedChecks: 1,
     evidenceEstablishedChecks: 1, unattemptedChecks: 0, truncated: false, skipped: [],
   },
   overdueMs: 0, missedCadences: 0, backfillSkipped: false, failure: null,
@@ -433,6 +433,33 @@ test("failed extraction is an attempted check, not an unattempted one", async ()
   assert.equal(coverage.evidenceEstablishedChecks, 0);
   assert.equal(coverage.unattemptedChecks, 1);
   assert.equal(coverage.skipped.length, 1);
+});
+
+test("entity resolution failure is a precheck failure, not attempted research", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const created = seeded();
+  await monitors.create({}, created.definition, created.state, created.event);
+  let prepareCalls = 0;
+  const deps = depsFor(ledger, monitors, {
+    resolution: { resolve: async () => ({
+      outcome: "ambiguous", resolutionId: "res:ambiguous",
+      candidates: [], rationale: "no authoritative identity",
+    }) } as never,
+    research: { prepare: async () => { prepareCalls += 1; throw new Error("must not research"); } } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(created.definition.id)), "run:precheck");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+
+  const coverage = (await monitors.latestRun(created.definition.id))!.coverage;
+  assert.equal(prepareCalls, 0);
+  assert.equal(coverage.attemptedChecks, 0);
+  assert.equal(coverage.precheckFailedChecks, 1);
+  assert.equal(coverage.unattemptedChecks, 0);
+  assert.equal(coverage.skipped.length, 0);
 });
 
 test("a successful research check with no evidence is executed but not evidence-established", async () => {

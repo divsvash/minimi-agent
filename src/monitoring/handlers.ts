@@ -149,7 +149,7 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       certainty: "established", uncertaintyReasons: [], facts: [], conflicts: [],
       coverage: {
         requiredChecks: state.facts.length,
-        attemptedChecks: 0, executedChecks: 0,
+        attemptedChecks: 0, precheckFailedChecks: 0, executedChecks: 0,
         evidenceEstablishedChecks: 0, unattemptedChecks: state.facts.length,
         truncated: false, skipped: state.facts.map((fact) => ({
           key: fact.key, subjectId: fact.subjectId,
@@ -165,10 +165,10 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     const maxChecks = this.deps.maxChecks ?? 12;
     const preparations: FactPreparation<TX>[] = [];
     const attemptedKeys = new Set<string>();
+    const precheckKeys = new Set<string>();
     let executedChecks = 0;
     for (const fact of state.facts) {
       if (attemptedKeys.size >= maxChecks) break;
-      attemptedKeys.add(fact.key);
       if (!(await this.runnable(state.id, state.revision, payload.revision))) {
         return { summary: "monitor paused during research", commit: async () => {} };
       }
@@ -177,6 +177,7 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
         ? await this.deps.resolution.resolve({ mention: { name: subject.canonicalName } })
         : null;
       if (!subject || decision?.outcome !== "matched") {
+        precheckKeys.add(fact.key);
         preparations.push({
           fact,
           outcome: this.outcome(fact, {
@@ -191,6 +192,7 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
 
       const baseline = await this.resolveBaseline(fact);
       if (fact.baselineRefs.length > 0 && !baseline) {
+        precheckKeys.add(fact.key);
         preparations.push({
           fact,
           outcome: this.outcome(fact, {
@@ -202,6 +204,7 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
         });
         continue;
       }
+      attemptedKeys.add(fact.key);
       try {
         const prepared = await this.deps.research.prepare({
           entity: { id: subject.entityId, name: subject.canonicalName, type: subject.type },
@@ -233,7 +236,8 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     }
 
     for (const fact of state.facts) {
-      if (attemptedKeys.has(fact.key) || preparations.some((p) => p.fact.key === fact.key)) continue;
+      if (attemptedKeys.has(fact.key) || precheckKeys.has(fact.key)
+        || preparations.some((p) => p.fact.key === fact.key)) continue;
       preparations.push({
         fact,
         outcome: this.outcome(fact, {
@@ -246,10 +250,12 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     }
 
     envelope.facts = preparations.map((entry) => entry.outcome);
-    const unattempted = state.facts.filter((fact) => !attemptedKeys.has(fact.key));
+    const unattempted = state.facts.filter((fact) =>
+      !attemptedKeys.has(fact.key) && !precheckKeys.has(fact.key));
     envelope.coverage = {
       requiredChecks: state.facts.length,
       attemptedChecks: attemptedKeys.size,
+      precheckFailedChecks: precheckKeys.size,
       executedChecks,
       evidenceEstablishedChecks: envelope.facts.filter((fact) =>
         fact.classification === "baseline_established" || fact.currentRefs.length > 0).length,
@@ -303,8 +309,8 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       certainty: "unknown", uncertaintyReasons: ["terminal_job_failure"],
       facts: [], conflicts: [],
       coverage: {
-        requiredChecks: state?.facts.length ?? 0, attemptedChecks: 0, executedChecks: 0,
-        evidenceEstablishedChecks: 0, unattemptedChecks: state?.facts.length ?? 0,
+        requiredChecks: state?.facts.length ?? 0, attemptedChecks: 0, precheckFailedChecks: 0,
+        executedChecks: 0, evidenceEstablishedChecks: 0, unattemptedChecks: state?.facts.length ?? 0,
         truncated: false,
         skipped: (state?.facts ?? []).map((fact) => ({
           key: fact.key, subjectId: fact.subjectId,
