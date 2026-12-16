@@ -168,7 +168,8 @@ export interface MonitorStore<TX extends object = object> {
 
   create(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
   revise(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
-  transition(tx: TX, monitorId: string, expected: MonitorStatus, next: MonitorStatus, event: MonitorEvent): Promise<void>;
+  /** Persist the complete returned state (including recalculated nextDueAt) atomically. */
+  transition(tx: TX, monitorId: string, expected: MonitorStatus, nextState: MonitorState, event: MonitorEvent): Promise<void>;
   /** Optimistic advance: fails if revision or expected nextDueAt no longer matches. */
   advanceSchedule(
     tx: TX,

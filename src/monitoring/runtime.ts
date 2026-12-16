@@ -124,7 +124,7 @@ export function buildMonitoringRuntime<TX extends object>(
       const definition = await definitionOrThrow(id, state.revision);
       const result = transitionMonitor(state, definition.schedule, next, now);
       await monitors.withTransaction(async (tx) => {
-        await monitors.transition(tx, id, state.status, next, result.event);
+        await monitors.transition(tx, id, state.status, result.state, result.event);
         if (next === "active") await enqueueInitialSchedule(tx, result.state);
       });
       return result.state;

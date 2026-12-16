@@ -243,8 +243,8 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
     isRunnableInTx: (tx: object, id: string, revision: number) => inner.isRunnableInTx(tx, id, revision),
     create: async (tx: object, def: never, state: never, event: never) => inner.create(tx, def, state, event),
     revise: async (tx: object, def: never, state: never, event: never) => inner.revise(tx, def, state, event),
-    transition: async (tx: object, id: string, expected: never, next: never, event: never) =>
-      inner.transition(tx, id, expected, next, event),
+    transition: async (tx: object, id: string, expected: never, nextState: never, event: never) =>
+      inner.transition(tx, id, expected, nextState, event),
     advanceSchedule: async (tx: object, id: string, revision: number, expected: string, next: string, event: never) =>
       inner.advanceSchedule(tx, id, revision, expected, next, event),
     insertRun: async (tx: object, run: never) => inner.insertRun(tx, run),
@@ -276,6 +276,8 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
 
   assert.equal((await runtime.transition(definition.id, "paused", new Date(END))).status, "paused");
   const resumed = await runtime.transition(definition.id, "active", new Date(END));
+  assert.equal((await monitors.byId(definition.id))!.nextDueAt, resumed.nextDueAt,
+    "resume persists the recalculated due time");
   assert.ok(ledger.jobs().some((job) =>
     job.idempotencyKey === monitorScheduleJobKey(definition.id, 2, resumed.nextDueAt)),
     "resume re-enqueues a wake-up");
@@ -288,7 +290,8 @@ test("a paused monitor does not perform research for an already queued run", asy
   const monitors = new InMemoryMonitorStore();
   const { definition, state } = seeded();
   await monitors.create({}, definition, state, { ...state, id: "evt:create" } as never);
-  await monitors.transition({}, definition.id, "active", "paused", {
+  const active = (await monitors.byId(definition.id))!;
+  await monitors.transition({}, definition.id, "active", { ...active, status: "paused" }, {
     id: "evt:pause", monitorId: definition.id, revision: 1, kind: "paused", at: END, detail: null,
   });
 
@@ -331,7 +334,8 @@ test("a pause between prepare and commit prevents durable research output", asyn
   const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:pause-mid");
   const claimed = (await ledger.claimNext("worker-1"))!;
   const prepared = await handler.prepare(claimed);
-  await monitors.transition({}, definition.id, "active", "paused", {
+  const active = (await monitors.byId(definition.id))!;
+  await monitors.transition({}, definition.id, "active", { ...active, status: "paused" }, {
     id: "evt:pause", monitorId: definition.id, revision: 1, kind: "paused", at: END, detail: null,
   });
   await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));

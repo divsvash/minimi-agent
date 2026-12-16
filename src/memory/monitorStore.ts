@@ -187,16 +187,19 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     tx: ManagedTransaction,
     monitorId: string,
     expected: MonitorStatus,
-    next: MonitorStatus,
+    nextState: MonitorState,
     event: MonitorEvent,
   ): Promise<void> {
+    if (nextState.id !== monitorId) {
+      throw new ConflictError(`monitor transition id mismatch: ${monitorId} vs ${nextState.id}`);
+    }
     const current = await tx.run(
       "MATCH (m:Monitor {id:$id}) RETURN m.status AS status", { id: monitorId },
     );
     if (current.records[0]?.get("status") !== expected) {
       throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
     }
-    await tx.run("MATCH (m:Monitor {id:$id}) SET m.status=$next", { id: monitorId, next });
+    await this.writeState(tx, nextState);
     await this.writeEvent(tx, event);
   }
 

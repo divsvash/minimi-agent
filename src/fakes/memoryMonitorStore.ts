@@ -139,15 +139,15 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
     tx: object,
     monitorId: string,
     expected: MonitorStatus,
-    next: MonitorStatus,
+    nextState: MonitorState,
     event: MonitorEvent,
   ): Promise<void> {
     const db = this.state(tx);
     const current = db.states.get(monitorId);
-    if (!current || current.status !== expected) {
+    if (!current || current.id !== nextState.id || current.status !== expected) {
       throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
     }
-    db.states.set(monitorId, { ...clone(current), status: next });
+    db.states.set(monitorId, clone(nextState));
     db.events.set(event.id, clone(event));
   }
 
