@@ -80,6 +80,15 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     }
   }
 
+  async isRunnableInTx(tx: ManagedTransaction, id: string, revision: number): Promise<boolean> {
+    const { records } = await tx.run(
+      "MATCH (m:Monitor {id:$id}) RETURN m.status AS status, m.revision AS revision",
+      { id },
+    );
+    const record = records[0];
+    return Boolean(record && record.get("status") === "active" && Number(record.get("revision")) === revision);
+  }
+
   async byId(id: string): Promise<MonitorState | null> {
     const rows = await this.read<Record<string, unknown>>(
       "MATCH (m:Monitor {id:$id}) RETURN properties(m) AS p", { id },

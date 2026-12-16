@@ -129,11 +129,16 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     const payload = parse(RunPayload, job);
     const now = this.deps.clock ?? systemClock;
     const state = await this.deps.monitors.byId(payload.monitorId);
-    if (!state || state.status === "cancelled" || state.revision !== payload.revision) {
-      return { summary: "monitor revision no longer active", commit: async () => {} };
+    if (!state || !(await this.runnable(state.id, state.revision, payload.revision))) {
+      return { summary: "monitor is paused, cancelled or revised", commit: async () => {} };
     }
     const definition = await this.deps.monitors.revision(state.id, state.revision);
     if (!definition) throw new ValidationError(`monitor revision ${state.id}:${state.revision} is missing`);
+    // Re-read immediately before any provider work: a queued run can become
+    // paused between the first read and the start of research.
+    if (!(await this.runnable(state.id, state.revision, payload.revision))) {
+      return { summary: "monitor paused before research", commit: async () => {} };
+    }
 
     const envelope = MonitorRunSchema.parse({
       key: monitorRunKey(state.id, state.revision, payload.windowStart, payload.windowEnd),
@@ -160,6 +165,9 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     let executedChecks = 0;
     for (const fact of state.facts) {
       if (executedChecks >= maxChecks) break;
+      if (!(await this.runnable(state.id, state.revision, payload.revision))) {
+        return { summary: "monitor paused during research", commit: async () => {} };
+      }
       const subject = definition.subjects.find((s) => s.entityId === fact.subjectId);
       const decision = subject
         ? await this.deps.resolution.resolve({ mention: { name: subject.canonicalName } })
@@ -263,6 +271,7 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     return {
       summary: `monitor ${state.id} revalidated ${executedChecks}/${state.facts.length} facts`,
       commit: async (tx) => {
+        if (!(await this.deps.monitors.isRunnableInTx(tx, state.id, state.revision))) return;
         for (const entry of preparations) {
           await entry.prepared?.commit(tx);
         }
@@ -296,6 +305,12 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       startedAt: payload.windowStart, completedAt: at, createdAt: at,
     });
     await this.deps.monitors.insertRun(tx, run);
+  }
+
+  private async runnable(monitorId: string, revision: number, expectedRevision: number): Promise<boolean> {
+    if (revision !== expectedRevision) return false;
+    const current = await this.deps.monitors.byId(monitorId);
+    return Boolean(current && current.status === "active" && current.revision === revision);
   }
 
   private async resolveBaseline(fact: MonitorFactState) {

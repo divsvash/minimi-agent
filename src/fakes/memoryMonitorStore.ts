@@ -61,6 +61,11 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
     }
   }
 
+  async isRunnableInTx(tx: object, id: string, revision: number): Promise<boolean> {
+    const state = this.state(tx).states.get(id);
+    return Boolean(state && state.status === "active" && state.revision === revision);
+  }
+
   async byId(id: string): Promise<MonitorState | null> {
     const found = this.data.states.get(id);
     return found ? clone(found) : null;

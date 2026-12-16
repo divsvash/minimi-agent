@@ -240,6 +240,7 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
       txCalls += 1;
       return inner.withTransaction(work);
     },
+    isRunnableInTx: (tx: object, id: string, revision: number) => inner.isRunnableInTx(tx, id, revision),
     create: async (tx: object, def: never, state: never, event: never) => inner.create(tx, def, state, event),
     revise: async (tx: object, def: never, state: never, event: never) => inner.revise(tx, def, state, event),
     transition: async (tx: object, id: string, expected: never, next: never, event: never) =>
@@ -280,6 +281,62 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
     "resume re-enqueues a wake-up");
   assert.equal((await runtime.transition(definition.id, "cancelled", new Date(END))).status, "cancelled");
   assert.equal(txCalls, 5, "create, revise and three transitions use the store transaction");
+});
+
+test("a paused monitor does not perform research for an already queued run", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state } = seeded();
+  await monitors.create({}, definition, state, { ...state, id: "evt:create" } as never);
+  await monitors.transition({}, definition.id, "active", "paused", {
+    id: "evt:pause", monitorId: definition.id, revision: 1, kind: "paused", at: END, detail: null,
+  });
+
+  let prepareCalls = 0;
+  const deps = depsFor(ledger, monitors, {
+    research: { prepare: async () => { prepareCalls += 1; throw new Error("must not prepare"); } } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:paused");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+  assert.equal(prepareCalls, 0);
+  assert.equal(await monitors.latestRun(definition.id), null);
+});
+
+test("a pause between prepare and commit prevents durable research output", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state } = seeded();
+  await monitors.create({}, definition, state, { ...state, id: "evt:create" } as never);
+  let commits = 0;
+  const deps = depsFor(ledger, monitors, {
+    research: {
+      prepare: async () => ({
+        outcome: {
+          run: {
+            id: "run:1", entity: SUBJECT.canonicalName, attribute: ATTRIBUTE,
+            dimensions: DIMENSIONS, queries: [], startedAt: DUE, completedAt: END,
+            attempts: [],
+          },
+          persisted: false, verdict: "no_change_found", reason: "no_successful_attempt",
+          baseline: null, current: null,
+        },
+        commit: async () => { commits += 1; },
+      }),
+    } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:pause-mid");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+  await monitors.transition({}, definition.id, "active", "paused", {
+    id: "evt:pause", monitorId: definition.id, revision: 1, kind: "paused", at: END, detail: null,
+  });
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+  assert.equal(commits, 0);
+  assert.equal(await monitors.latestRun(definition.id), null);
 });
 
 test("a monitor is not durably created unless its first wake-up is enqueued", async () => {

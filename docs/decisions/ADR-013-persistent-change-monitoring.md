@@ -32,6 +32,7 @@ A naive scheduler would introduce the largest new risk in the system: a timer or
 - Initial states: `not_initialized`, `baseline_established`, `initialized`.
 - The first accepted observation establishes a baseline; it is never reported as `changed` or `verified_unchanged`.
 - Revalidation reuses `ResearchService.prepare`/commit and the ADR-009 verdict ladder. No second comparison engine exists.
+- A queued run is valid only for an active monitor at the expected revision. Status/revision are rechecked immediately before research, before each fact's provider work, and again inside the fenced commit (`isRunnableInTx`); a paused monitor produces no research and no durable MonitorRun.
 - A `MonitorRun` immutable outcome records monitor id/revision, window, baseline/current evidence, comparison, classification, confidence tier, conflicts, coverage/truncation, overdue accounting, timestamps and failure info.
 - Confidence is discrete: `established | uncertain | unknown`. No manufactured probability.
 - Distinct non-change outcomes are preserved: `not_initialized`, `baseline_established`, `verified_unchanged`, `no_change_found`, `formatting_or_source_change`, `run_failed`. Source changes without fact changes and dimension/normalization mismatches are never collapsed into "unchanged."

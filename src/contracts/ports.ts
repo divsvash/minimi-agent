@@ -163,6 +163,8 @@ export interface MonitorStore<TX extends object = object> {
    * worker instead.
    */
   withTransaction<T>(work: (tx: TX) => Promise<T>): Promise<T>;
+  /** Fenced re-check: only an active monitor at the expected revision may commit a run. */
+  isRunnableInTx(tx: TX, monitorId: string, revision: number): Promise<boolean>;
 
   create(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
   revise(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
