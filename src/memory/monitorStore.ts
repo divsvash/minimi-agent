@@ -252,20 +252,26 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     nextDueAt: string,
     event: MonitorEvent,
   ): Promise<void> {
-    const current = await tx.run(
-      "MATCH (m:Monitor {id:$id}) RETURN m.revision AS revision, m.nextDueAt AS nextDueAt",
-      { id: monitorId },
-    );
-    const record = current.records[0];
-    if (!record || Number(record.get("revision")) !== revision || iso(record.get("nextDueAt")) !== expectedNextDueAt) {
-      throw new ConflictError(`monitor ${monitorId} schedule changed since preparation`);
+    const lock = `advance:${event.id}`;
+    try {
+      await this.lockMonitor(tx, monitorId, lock);
+      const { records } = await tx.run(
+        `MATCH (m:Monitor {id:$id})
+         WHERE m.revision = $revision AND m.nextDueAt = datetime($expected)
+         SET m.nextDueAt = $next, m.lastScheduledAt = $at
+         RETURN m.id AS id`,
+        {
+          id: monitorId, revision,
+          expected: expectedNextDueAt, next: nextDueAt, at: event.at,
+        },
+      );
+      if (records.length === 0) {
+        throw new ConflictError(`monitor ${monitorId} schedule changed since preparation`);
+      }
+      await this.writeEvent(tx, event);
+    } finally {
+      await this.unlockMonitor(tx, monitorId);
     }
-    await tx.run(
-      `MATCH (m:Monitor {id:$id})
-       SET m.nextDueAt=$next, m.lastScheduledAt=$at`,
-      { id: monitorId, next: nextDueAt, at: event.at },
-    );
-    await this.writeEvent(tx, event);
   }
 
   async insertRun(tx: ManagedTransaction, run: MonitorRun): Promise<void> {

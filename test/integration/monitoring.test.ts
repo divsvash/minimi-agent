@@ -247,3 +247,38 @@ test("two concurrent revisions from the same base revision: only the lock winner
   assert.equal((await store.revision(created.definition.id, 2))!.intent, "first");
   assert.equal((await store.revision(created.definition.id, 3)), null);
 });
+
+test("schedule advancement cannot overwrite a revision committed while it waited", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
+  const revised = reviseMonitor(created.definition, created.state, { intent: "revised" }, new Date(END));
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let entered!: () => void;
+  const started = new Promise<void>((resolve) => { entered = resolve; });
+
+  const winner = store.withTransaction(async (tx) => {
+    await store.revise(tx, revised.definition, revised.state, revised.event);
+    entered();
+    await gate;
+  });
+  await started;
+
+  const staleAdvance = store.withTransaction((tx) => store.advanceSchedule(
+    tx, created.definition.id, 1, created.state.nextDueAt, "2026-11-01T04:00:00.000Z",
+    {
+      id: "evt:stale-advance", monitorId: created.definition.id, revision: 1,
+      kind: "schedule_advanced", at: END, detail: null,
+    },
+  ));
+  const rejected = assert.rejects(staleAdvance, ConflictError);
+  release();
+  await Promise.all([winner, rejected]);
+
+  const stored = (await store.byId(created.definition.id))!;
+  assert.equal(stored.revision, 2);
+  assert.equal(stored.nextDueAt, revised.state.nextDueAt);
+});

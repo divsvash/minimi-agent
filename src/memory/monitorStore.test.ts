@@ -35,6 +35,9 @@ class FakeTx {
         ? { records: [record({ id: "mon-neo" })] }
         : { records: [] };
     }
+    if (cypher.includes("m.nextDueAt = datetime($expected)") && params.revision === this.revision) {
+      return { records: [record({ id: "mon-neo" })] };
+    }
     return { records: [] };
   }
 }
@@ -146,6 +149,23 @@ test("Neo4j transition persists the complete state inside the write transaction"
   const setRun = tx.runs.find((run) => run.cypher.includes("m.nextDueAt=$nextDueAt") && run.params.status === "active");
   assert.ok(setRun, "resume writes the recalculated nextDueAt, not just status");
   assert.equal(setRun!.params.nextDueAt, "2026-11-01T02:00:00.000Z");
+});
+
+test("Neo4j schedule advance is a locked compare-and-set", async () => {
+  const { driver, tx } = harness();
+  const { Neo4jMonitorStore } = await import("./monitorStore.js");
+  const store = new Neo4jMonitorStore(driver);
+  await store.withTransaction((writeTx) => store.advanceSchedule(
+    writeTx, "mon-neo", 1, "2026-11-01T01:00:00.000Z", "2026-11-01T02:00:00.000Z",
+    {
+      id: "evt:advance", monitorId: "mon-neo", revision: 1,
+      kind: "schedule_advanced", at: "2026-11-01T01:00:00.000Z", detail: null,
+    },
+  ));
+  assert.ok(tx.runs.some((run) => run.cypher.includes("SET m._monitorLock")));
+  assert.ok(tx.runs.some((run) => run.cypher.includes("m.nextDueAt = datetime($expected)")
+    && run.cypher.includes("m.revision = $revision")));
+  assert.ok(tx.runs.some((run) => run.cypher.includes("REMOVE m._monitorLock")));
 });
 
 test("Neo4j revise rejects a stale current revision under the lock", async () => {
