@@ -29,6 +29,11 @@ class FakeTx {
     if (cypher.includes("RETURN m.status AS status, m.revision AS revision")) {
       return { records: [record({ status: this.status, revision: this.revision })] };
     }
+    if (cypher.includes("SET m._monitorLock") && cypher.includes("RETURN m.id AS id")) {
+      return this.status === "active"
+        ? { records: [record({ id: "mon-neo" })] }
+        : { records: [] };
+    }
     return { records: [] };
   }
 }
@@ -129,6 +134,8 @@ test("Neo4j transition persists the complete state inside the write transaction"
   await runtime.transition(state.id, "paused", new Date("2026-11-01T01:30:00.000Z"));
   state.status = "paused";
   tx.status = "paused";
+  assert.ok(tx.runs.some((run) => run.cypher.includes("SET m._monitorLock")),
+    "transition takes the Monitor-node lock before changing state");
   assert.ok(tx.runs.some((run) => run.cypher.includes("m.status=$status") && run.params.status === "paused"));
   assert.ok(tx.runs.some((run) => run.cypher.includes("m.nextDueAt=$nextDueAt")));
 
@@ -144,5 +151,9 @@ test("Neo4j isRunnableInTx reads status and revision from the transaction", asyn
   const store = new Neo4jMonitorStore(driver);
   const result = await store.withTransaction((writeTx) => store.isRunnableInTx(writeTx, "mon-neo", 1));
   assert.equal(result, false);
-  assert.ok(tx.runs.some((run) => run.cypher.includes("RETURN m.status AS status, m.revision AS revision")));
+  assert.ok(tx.runs.some((run) => run.cypher.includes("SET m._monitorLock")
+    && run.cypher.includes("m.status = 'active'")
+    && run.cypher.includes("m.revision = $revision")),
+  "recheck locks the Monitor node and conditions on status/revision");
+  assert.ok(tx.runs.some((run) => run.cypher.includes("REMOVE m._monitorLock")));
 });

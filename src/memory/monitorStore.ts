@@ -81,13 +81,28 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     }
   }
 
+  /**
+   * Lock the Monitor node and re-check status/revision in the same conditional
+   * mutation. A concurrent transition cannot commit between the check and the
+   * fenced output writes because both operations serialize on this node lock.
+   */
   async isRunnableInTx(tx: ManagedTransaction, id: string, revision: number): Promise<boolean> {
+    const lock = `run:${id}:${revision}`;
     const { records } = await tx.run(
-      "MATCH (m:Monitor {id:$id}) RETURN m.status AS status, m.revision AS revision",
-      { id },
+      `MATCH (m:Monitor {id:$id})
+       WHERE m.status = 'active' AND m.revision = $revision
+       SET m._monitorLock = $lock
+       RETURN m.id AS id`,
+      { id, revision, lock },
     );
-    const record = records[0];
-    return Boolean(record && record.get("status") === "active" && Number(record.get("revision")) === revision);
+    try {
+      return records.length > 0;
+    } finally {
+      await tx.run(
+        "MATCH (m:Monitor {id:$id}) REMOVE m._monitorLock",
+        { id },
+      );
+    }
   }
 
   async byId(id: string): Promise<MonitorState | null> {
@@ -172,16 +187,22 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     state: MonitorState,
     event: MonitorEvent,
   ): Promise<void> {
-    const priorRevision = await tx.run(
-      "MATCH (r:MonitorRevision {id:$id}) RETURN r.json AS json",
-      { id: definitionKey(definition.id, definition.revision - 1) },
-    );
-    if (priorRevision.records.length === 0) {
-      throw new ConflictError(`monitor ${definition.id} revision ${definition.revision - 1} does not exist`);
+    const lock = `revise:${definition.id}:${definition.revision}`;
+    try {
+      await this.lockMonitor(tx, definition.id, lock);
+      const priorRevision = await tx.run(
+        "MATCH (r:MonitorRevision {id:$id}) RETURN r.json AS json",
+        { id: definitionKey(definition.id, definition.revision - 1) },
+      );
+      if (priorRevision.records.length === 0) {
+        throw new ConflictError(`monitor ${definition.id} revision ${definition.revision - 1} does not exist`);
+      }
+      await this.writeRevision(tx, definition);
+      await this.writeState(tx, state);
+      await this.writeEvent(tx, event);
+    } finally {
+      await this.unlockMonitor(tx, definition.id);
     }
-    await this.writeRevision(tx, definition);
-    await this.writeState(tx, state);
-    await this.writeEvent(tx, event);
   }
 
   async transition(
@@ -194,14 +215,20 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     if (nextState.id !== monitorId) {
       throw new ConflictError(`monitor transition id mismatch: ${monitorId} vs ${nextState.id}`);
     }
-    const current = await tx.run(
-      "MATCH (m:Monitor {id:$id}) RETURN m.status AS status", { id: monitorId },
-    );
-    if (current.records[0]?.get("status") !== expected) {
-      throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
+    const lock = `transition:${event.id}`;
+    try {
+      await this.lockMonitor(tx, monitorId, lock);
+      const current = await tx.run(
+        "MATCH (m:Monitor {id:$id}) RETURN m.status AS status", { id: monitorId },
+      );
+      if (current.records[0]?.get("status") !== expected) {
+        throw new ConflictError(`monitor ${monitorId} is not in expected state ${expected}`);
+      }
+      await this.writeState(tx, nextState);
+      await this.writeEvent(tx, event);
+    } finally {
+      await this.unlockMonitor(tx, monitorId);
     }
-    await this.writeState(tx, nextState);
-    await this.writeEvent(tx, event);
   }
 
   async advanceSchedule(
@@ -286,6 +313,20 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
       `MATCH (m:Monitor {id:$monitorId})
        SET m.lastExecutionAt=$at, m.factsJson=$facts`,
       { monitorId: run.monitorId, at: checkedAt, facts: json(facts) },
+    );
+  }
+
+  private async lockMonitor(tx: ManagedTransaction, id: string, lock: string): Promise<void> {
+    await tx.run(
+      "MATCH (m:Monitor {id:$id}) SET m._monitorLock=$lock",
+      { id, lock },
+    );
+  }
+
+  private async unlockMonitor(tx: ManagedTransaction, id: string): Promise<void> {
+    await tx.run(
+      "MATCH (m:Monitor {id:$id}) REMOVE m._monitorLock",
+      { id },
     );
   }
 

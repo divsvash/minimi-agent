@@ -4,6 +4,7 @@ import { ValidationError } from "../core/errors.js";
 import type { Observation } from "../contracts/schemas.js";
 import { InMemoryJobLedger } from "../fakes/memoryJobLedger.js";
 import { InMemoryMonitorStore } from "../fakes/memoryMonitorStore.js";
+import { MemoryTransaction } from "../fakes/memoryTransaction.js";
 import { JobWorker } from "../jobs/worker.js";
 import type { MonitorHandlerDeps } from "./handlers.js";
 import { MonitorRunHandler, MonitorScheduleHandler } from "./handlers.js";
@@ -344,6 +345,59 @@ test("a pause between prepare and commit prevents durable research output", asyn
   await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
   assert.equal(commits, 0);
   assert.equal(await monitors.latestRun(definition.id), null);
+});
+
+test("a pause transaction that wins between prepare and commit blocks stale outputs", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const { definition, state } = seeded();
+  await monitors.create({}, definition, state, { ...state, id: "evt:create" } as never);
+
+  let researchCommits = 0;
+  const deps = depsFor(ledger, monitors, {
+    research: {
+      prepare: async () => ({
+        outcome: {
+          run: {
+            id: "run:1", entity: SUBJECT.canonicalName, attribute: ATTRIBUTE,
+            dimensions: DIMENSIONS, queries: [], startedAt: DUE, completedAt: END,
+            attempts: [{
+              url: "https://vendor.example/pricing", sourceId: "vendor.example",
+              outcome: "ok" as const, relevant: true, accessible: true,
+              attributeExtracted: true, dimsComparable: true,
+              observationId: "obs:1", captureId: "cap:1",
+              authoritative: true, fresh: true,
+            }],
+          },
+          persisted: false, verdict: "verified_unchanged",
+          baseline: baselineObservation(), current: currentObservation(),
+          comparison: { verdict: "comparable", valueEqual: true },
+        },
+        commit: async () => { researchCommits += 1; },
+      }),
+    } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(definition.id)), "run:race");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+
+  // Pause in a separate transaction that is staged while the run holds its
+  // prepared output, then commit it before the run's fenced commit.
+  const pauseTx = new MemoryTransaction();
+  const active = (await monitors.byId(definition.id))!;
+  await monitors.transition(pauseTx, definition.id, "active", { ...active, status: "paused" }, {
+    id: "evt:pause-race", monitorId: definition.id, revision: 1,
+    kind: "paused", at: END, detail: null,
+  });
+  assert.equal((await monitors.byId(definition.id))!.status, "active", "pause is staged, not visible yet");
+  pauseTx.commit();
+
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+
+  assert.equal(researchCommits, 0, "stale research output must not commit");
+  assert.equal(await monitors.latestRun(definition.id), null, "no MonitorRun is committed");
+  assert.equal((await monitors.byId(definition.id))!.status, "paused");
 });
 
 test("failed extraction is an attempted check, not an unattempted one", async () => {
