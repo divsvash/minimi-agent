@@ -25,7 +25,10 @@
   "expect": [
     { "path": "status", "op": "eq", "value": "ok" },
     { "path": "coverage.requiredChecks", "op": "eq", "value": 4 },
+    { "path": "coverage.attemptedChecks", "op": "eq", "value": 2 },
     { "path": "coverage.executedChecks", "op": "eq", "value": 2 },
+    { "path": "coverage.evidenceEstablishedChecks", "op": "eq", "value": 2 },
+    { "path": "coverage.unattemptedChecks", "op": "eq", "value": 2 },
     { "path": "coverage.truncated", "op": "eq", "value": true },
     { "path": "coverage.skipped.length", "op": "eq", "value": 2 }
   ],

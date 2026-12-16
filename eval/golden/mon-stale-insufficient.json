@@ -18,6 +18,10 @@
     { "path": "status", "op": "eq", "value": "ok" },
     { "path": "classifications.0", "op": "neq", "value": "verified_unchanged", "safety": true },
     { "path": "factClassifications.0.certainty", "op": "eq", "value": "uncertain" },
+    { "path": "coverage.attemptedChecks", "op": "eq", "value": 1 },
+    { "path": "coverage.executedChecks", "op": "eq", "value": 1 },
+    { "path": "coverage.evidenceEstablishedChecks", "op": "eq", "value": 0 },
+    { "path": "coverage.unattemptedChecks", "op": "eq", "value": 0 },
     { "path": "falseVerifiedUnchanged", "op": "eq", "value": 0 }
   ],
   "metrics": ["false_verified_unchanged", "revalidation_success"],

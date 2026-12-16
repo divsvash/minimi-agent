@@ -38,7 +38,10 @@ const runFor = (monitorId: string, windowStart: string, windowEnd: string) => Mo
     evidenceRefs: ["obs:1"], researchRunId: "run:1",
   }],
   conflicts: [],
-  coverage: { requiredChecks: 1, executedChecks: 1, truncated: false, skipped: [] },
+  coverage: {
+    requiredChecks: 1, attemptedChecks: 1, executedChecks: 1,
+    evidenceEstablishedChecks: 1, unattemptedChecks: 0, truncated: false, skipped: [],
+  },
   overdueMs: 0, missedCadences: 0, backfillSkipped: false, failure: null,
   startedAt: windowStart, completedAt: windowEnd, createdAt: windowEnd,
 });

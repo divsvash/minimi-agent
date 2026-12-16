@@ -218,7 +218,7 @@ export const monitoringHandler: SutHandler = async (input, _usage, scores) => {
   scores.record("schedule_lateness", latest?.overdueMs ?? 0);
   scores.record("revalidation_success", latest && latest.classification !== "run_failed" ? 1 : 0);
   scores.record("monitor_cost", providerCalls);
-  scores.record("coverage_truncation", latest?.coverage.truncated ? 1 : 0);
+  scores.record("coverage_truncation", latest?.coverage.unattemptedChecks ? 1 : 0);
 
   return {
     status: "ok",

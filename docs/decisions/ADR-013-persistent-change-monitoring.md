@@ -23,7 +23,7 @@ A naive scheduler would introduce the largest new risk in the system: a timer or
 ### Scheduling semantics
 
 - There is no indefinitely self-chaining global scheduler and no in-memory timer as durable state.
-- A **durable due scan** (`enqueueDue`) enqueues per-monitor `monitor.schedule` jobs; each schedule job advances one monitor and enqueues its next schedule job for the new `nextDueAt`.
+- A **durable due scan** (`enqueueDue`, bounded by a configurable limit) enqueues per-monitor `monitor.schedule` jobs at startup and on a recurring recovery interval; each schedule job advances one monitor and enqueues its next schedule job for the new `nextDueAt`. The timer is liveness only — the ledger is the source of truth.
 - Overdue monitors produce **one recent window only**. Missed cadences and `backfillSkipped` are recorded explicitly; continuity is never implied.
 - `intervalMs` schedules only: no cron parser dependency. Timezone is explicit and IANA-validated.
 
@@ -34,7 +34,7 @@ A naive scheduler would introduce the largest new risk in the system: a timer or
 - The first accepted observation establishes a baseline; it is never reported as `changed` or `verified_unchanged`.
 - Revalidation reuses `ResearchService.prepare`/commit and the ADR-009 verdict ladder. No second comparison engine exists.
 - A queued run is valid only for an active monitor at the expected revision. Status/revision are rechecked immediately before research, before each fact's provider work, and again inside the fenced commit (`isRunnableInTx`); a paused monitor produces no research and no durable MonitorRun.
-- A `MonitorRun` immutable outcome records monitor id/revision, window, baseline/current evidence, comparison, classification, confidence tier, conflicts, coverage/truncation, overdue accounting, timestamps and failure info.
+- A `MonitorRun` immutable outcome records monitor id/revision, window, baseline/current evidence, comparison, classification, confidence tier, conflicts, coverage/truncation, overdue accounting, timestamps and failure info. Coverage distinguishes attempted checks, successful research checks, evidence-established checks and unattempted checks; a failed extraction/provider attempt is attempted, never silently unattempted.
 - Confidence is discrete: `established | uncertain | unknown`. No manufactured probability.
 - Distinct non-change outcomes are preserved: `not_initialized`, `baseline_established`, `verified_unchanged`, `no_change_found`, `formatting_or_source_change`, `run_failed`. Source changes without fact changes and dimension/normalization mismatches are never collapsed into "unchanged."
 

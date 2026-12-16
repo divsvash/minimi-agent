@@ -913,7 +913,14 @@ export const MonitorRunSchema = z.object({
   conflicts: z.array(z.string()).default([]),
   coverage: z.object({
     requiredChecks: z.number().int().nonnegative(),
+    /** Provider work was started, including attempts that later failed. */
+    attemptedChecks: z.number().int().nonnegative(),
+    /** Research.prepare completed without throwing (successful research check). */
     executedChecks: z.number().int().nonnegative(),
+    /** Checks that established current or baseline evidence. */
+    evidenceEstablishedChecks: z.number().int().nonnegative(),
+    /** Checks never attempted because the bounded budget was exhausted. */
+    unattemptedChecks: z.number().int().nonnegative(),
     truncated: z.boolean(),
     skipped: z.array(MonitorFactKeySchema),
   }),

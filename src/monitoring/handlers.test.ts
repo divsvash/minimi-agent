@@ -76,7 +76,10 @@ const runFor = (monitorId: string, revision = 1) => ({
     evidenceRefs: ["obs:1"], researchRunId: "run:1",
   }],
   conflicts: [],
-  coverage: { requiredChecks: 1, executedChecks: 1, truncated: false, skipped: [] },
+  coverage: {
+    requiredChecks: 1, attemptedChecks: 1, executedChecks: 1,
+    evidenceEstablishedChecks: 1, unattemptedChecks: 0, truncated: false, skipped: [],
+  },
   overdueMs: 0, missedCadences: 0, backfillSkipped: false, failure: null,
   startedAt: DUE, completedAt: END, createdAt: END,
 });
@@ -341,6 +344,75 @@ test("a pause between prepare and commit prevents durable research output", asyn
   await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
   assert.equal(commits, 0);
   assert.equal(await monitors.latestRun(definition.id), null);
+});
+
+test("failed extraction is an attempted check, not an unattempted one", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const created = createMonitor({
+    subjects: [SUBJECT], attributes: [ATTRIBUTE, "software.version"],
+    dimensions: DIMENSIONS, intent: "watch pricing and releases", baselineRefs: {},
+    schedule: {
+      kind: "interval" as const, intervalMs: 60 * 60 * 1000,
+      tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z",
+    },
+    policy: {
+      version: "policy/1", freshnessWindowDays: { "pricing.amount": 30, "software.version": 30 },
+      authoritativeSourceIds: ["vendor.example"],
+    },
+  }, NOW);
+  await monitors.create({}, created.definition, created.state, created.event);
+  const deps = depsFor(ledger, monitors, {
+    maxChecks: 1,
+    research: { prepare: async () => { throw new ValidationError("attribute not extracted"); } } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(created.definition.id)), "run:failed-extraction");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+
+  const coverage = (await monitors.latestRun(created.definition.id))!.coverage;
+  assert.equal(coverage.requiredChecks, 2);
+  assert.equal(coverage.attemptedChecks, 1);
+  assert.equal(coverage.executedChecks, 0);
+  assert.equal(coverage.evidenceEstablishedChecks, 0);
+  assert.equal(coverage.unattemptedChecks, 1);
+  assert.equal(coverage.skipped.length, 1);
+});
+
+test("a successful research check with no evidence is executed but not evidence-established", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const created = seeded();
+  await monitors.create({}, created.definition, created.state, created.event);
+  const deps = depsFor(ledger, monitors, {
+    research: {
+      prepare: async () => ({
+        outcome: {
+          run: {
+            id: "run:1", entity: SUBJECT.canonicalName, attribute: ATTRIBUTE,
+            dimensions: DIMENSIONS, queries: [], startedAt: DUE, completedAt: END,
+            attempts: [{ sourceId: "vendor.example", outcome: "timeout" as const }],
+          },
+          persisted: false, verdict: "insufficient_evidence", reason: "no_successful_attempt",
+          baseline: null, current: null,
+        },
+        commit: async () => {},
+      }),
+    } as never,
+  });
+  const handler = new MonitorRunHandler(deps);
+  const jobId = ledger.enqueue("monitor.run", JSON.parse(runPayload(created.definition.id)), "run:no-evidence");
+  const claimed = (await ledger.claimNext("worker-1"))!;
+  const prepared = await handler.prepare(claimed);
+  await ledger.commitFencedOutput(jobId, claimed.claimGeneration, "worker-1", (tx) => prepared.commit(tx));
+
+  const coverage = (await monitors.latestRun(created.definition.id))!.coverage;
+  assert.equal(coverage.attemptedChecks, 1);
+  assert.equal(coverage.executedChecks, 1);
+  assert.equal(coverage.evidenceEstablishedChecks, 0);
+  assert.equal(coverage.unattemptedChecks, 0);
 });
 
 test("a monitor is not durably created unless its first wake-up is enqueued", async () => {

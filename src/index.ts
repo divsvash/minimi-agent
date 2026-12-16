@@ -34,8 +34,14 @@ async function main() {
     ledger,
   });
   research.worker.register(...monitoring.handlers);
-  // Durable restart recovery: enqueue wake-ups for already-due monitors.
-  void monitoring.enqueueDue().catch((err) => console.error("monitor due scan failed", err));
+  const dueLimit = Math.max(1, Number(process.env.MONITOR_DUE_SCAN_LIMIT ?? 100));
+  // Durable liveness: startup and bounded recurring recovery scans enqueue
+  // wake-ups from ledger/store state, never from an in-memory timer.
+  const scanDue = () => monitoring.enqueueDue(new Date(), dueLimit)
+    .catch((err) => console.error("monitor due scan failed", err));
+  void scanDue();
+  const dueScanner = setInterval(scanDue, Math.max(5_000, Number(process.env.MONITOR_DUE_SCAN_MS ?? 30_000)));
+  dueScanner.unref();
 
   const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence, { monitoring });
   const { app } = createApp({ driver, research, reasoning, ledger, monitoring });
@@ -60,6 +66,7 @@ async function main() {
   const shutdown = async (signal: string) => {
     console.log(`${signal} received — closing HTTP and driver…`);
     clearInterval(sweeper);
+    clearInterval(dueScanner);
     researchAbort.abort();
     await loop.catch((err) => console.error("research worker stopped with error", err));
     server.close(async () => {

@@ -148,7 +148,9 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       classification: "no_change_found", verdict: null, reason: null,
       certainty: "established", uncertaintyReasons: [], facts: [], conflicts: [],
       coverage: {
-        requiredChecks: state.facts.length, executedChecks: 0,
+        requiredChecks: state.facts.length,
+        attemptedChecks: 0, executedChecks: 0,
+        evidenceEstablishedChecks: 0, unattemptedChecks: state.facts.length,
         truncated: false, skipped: state.facts.map((fact) => ({
           key: fact.key, subjectId: fact.subjectId,
           attribute: fact.attribute, dimensions: fact.dimensions,
@@ -162,9 +164,11 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
 
     const maxChecks = this.deps.maxChecks ?? 12;
     const preparations: FactPreparation<TX>[] = [];
+    const attemptedKeys = new Set<string>();
     let executedChecks = 0;
     for (const fact of state.facts) {
-      if (executedChecks >= maxChecks) break;
+      if (attemptedKeys.size >= maxChecks) break;
+      attemptedKeys.add(fact.key);
       if (!(await this.runnable(state.id, state.revision, payload.revision))) {
         return { summary: "monitor paused during research", commit: async () => {} };
       }
@@ -228,8 +232,8 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       }
     }
 
-    for (const fact of state.facts.slice(executedChecks)) {
-      if (preparations.some((p) => p.fact.key === fact.key)) continue;
+    for (const fact of state.facts) {
+      if (attemptedKeys.has(fact.key) || preparations.some((p) => p.fact.key === fact.key)) continue;
       preparations.push({
         fact,
         outcome: this.outcome(fact, {
@@ -242,14 +246,20 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
     }
 
     envelope.facts = preparations.map((entry) => entry.outcome);
-    envelope.coverage.executedChecks = executedChecks;
-    envelope.coverage.truncated = executedChecks < state.facts.length;
-    envelope.coverage.skipped = state.facts
-      .filter((fact) => !preparations.some((entry) => entry.prepared && entry.fact.key === fact.key))
-      .map((fact) => ({
+    const unattempted = state.facts.filter((fact) => !attemptedKeys.has(fact.key));
+    envelope.coverage = {
+      requiredChecks: state.facts.length,
+      attemptedChecks: attemptedKeys.size,
+      executedChecks,
+      evidenceEstablishedChecks: envelope.facts.filter((fact) =>
+        fact.classification === "baseline_established" || fact.currentRefs.length > 0).length,
+      unattemptedChecks: unattempted.length,
+      truncated: unattempted.length > 0,
+      skipped: unattempted.map((fact) => ({
         key: fact.key, subjectId: fact.subjectId,
         attribute: fact.attribute, dimensions: fact.dimensions,
-      }));
+      })),
+    };
     envelope.verdict = envelope.facts.some((f) => f.classification === "confirmed_change") ? "changed"
       : envelope.facts.every((f) => f.classification === "verified_unchanged") ? "verified_unchanged"
         : null;
@@ -293,7 +303,9 @@ export class MonitorRunHandler<TX extends object> implements JobHandler<TX> {
       certainty: "unknown", uncertaintyReasons: ["terminal_job_failure"],
       facts: [], conflicts: [],
       coverage: {
-        requiredChecks: state?.facts.length ?? 0, executedChecks: 0, truncated: false,
+        requiredChecks: state?.facts.length ?? 0, attemptedChecks: 0, executedChecks: 0,
+        evidenceEstablishedChecks: 0, unattemptedChecks: state?.facts.length ?? 0,
+        truncated: false,
         skipped: (state?.facts ?? []).map((fact) => ({
           key: fact.key, subjectId: fact.subjectId,
           attribute: fact.attribute, dimensions: fact.dimensions,
