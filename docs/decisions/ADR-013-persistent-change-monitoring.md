@@ -81,4 +81,4 @@ Slice 9 golden cases cover baseline establishment, first-run semantics, verified
 - New job kinds: `monitor.schedule`, `monitor.run`; same `JobWorker`, same `JobLedger`, same research subsystem.
 - `JobLedger.enqueueInTx` and optional terminal-failure hooks are additive amendments to ADR-010.
 - New endpoints: monitor lifecycle/history/changes and scoped `/freshness`.
-- Slice 9 is offline-verified with scripted research outcomes; real-Neo4j integration and real providers remain pending explicit approval.
+- Slice 9 is offline-verified with scripted research outcomes; `test/integration/monitoring.test.ts` specifies the real-Neo4j pause/commit race (prepared run, competing pause transaction, fenced commit) but is written and type-checked only — it has not been run. Real providers remain pending explicit approval.
