@@ -157,6 +157,13 @@ export interface MonitorStore<TX extends object = object> {
   history(monitorId: string, limit: number): Promise<MonitorRun[]>;
   forSubject(subjectId: string, attribute: string, limit: number): Promise<MonitorRun[]>;
 
+  /**
+   * Lifecycle writes (create/revise/transition) run inside a real store
+   * transaction. Job-driven writes use the fenced transaction passed by the
+   * worker instead.
+   */
+  withTransaction<T>(work: (tx: TX) => Promise<T>): Promise<T>;
+
   create(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
   revise(tx: TX, definition: MonitorDefinition, state: MonitorState, event: MonitorEvent): Promise<void>;
   transition(tx: TX, monitorId: string, expected: MonitorStatus, next: MonitorStatus, event: MonitorEvent): Promise<void>;

@@ -70,6 +70,16 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     }
   }
 
+  /** Lifecycle writes get a real Neo4j write transaction. */
+  async withTransaction<T>(work: (tx: ManagedTransaction) => Promise<T>): Promise<T> {
+    const session = newSession(this.driver, "WRITE");
+    try {
+      return await session.executeWrite((tx) => work(tx));
+    } finally {
+      await session.close();
+    }
+  }
+
   async byId(id: string): Promise<MonitorState | null> {
     const rows = await this.read<Record<string, unknown>>(
       "MATCH (m:Monitor {id:$id}) RETURN properties(m) AS p", { id },

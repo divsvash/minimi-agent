@@ -63,7 +63,6 @@ export function buildMonitoringRuntime<TX extends object>(
   const scheduleHandler: MonitorScheduleHandler<TX> = new ScheduleHandler(deps);
   const runHandler: MonitorRunHandler<TX> = new RunHandler(deps);
   const monitors = deps.monitors;
-  const directTx = {} as TX;
 
   const stateOrThrow = async (id: string): Promise<MonitorState> => {
     const state = await monitors.byId(id);
@@ -93,7 +92,8 @@ export function buildMonitoringRuntime<TX extends object>(
     },
     async create(input, now = clock.now()) {
       const created = createMonitor(input, now);
-      await monitors.create(directTx, created.definition, created.state, created.event);
+      await monitors.withTransaction((tx) =>
+        monitors.create(tx, created.definition, created.state, created.event));
       return { definition: created.definition, state: created.state };
     },
     get: (id) => monitors.byId(id),
@@ -102,14 +102,16 @@ export function buildMonitoringRuntime<TX extends object>(
       const state = await stateOrThrow(id);
       const definition = await definitionOrThrow(id, state.revision);
       const revised = reviseMonitor(definition, state, patch, now);
-      await monitors.revise(directTx, revised.definition, revised.state, revised.event);
+      await monitors.withTransaction((tx) =>
+        monitors.revise(tx, revised.definition, revised.state, revised.event));
       return { definition: revised.definition, state: revised.state };
     },
     async transition(id, next, now = clock.now()) {
       const state = await stateOrThrow(id);
       const definition = await definitionOrThrow(id, state.revision);
       const result = transitionMonitor(state, definition.schedule, next, now);
-      await monitors.transition(directTx, id, state.status, next, result.event);
+      await monitors.withTransaction((tx) =>
+        monitors.transition(tx, id, state.status, next, result.event));
       return result.state;
     },
     latest: (id) => monitors.latestRun(id),

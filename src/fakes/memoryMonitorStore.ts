@@ -3,7 +3,7 @@ import type { MonitorStore } from "../contracts/ports.js";
 import type {
   MonitorDefinition, MonitorEvent, MonitorRun, MonitorState, MonitorStatus,
 } from "../contracts/schemas.js";
-import { isMemoryTransaction, type Snapshottable } from "./memoryTransaction.js";
+import { isMemoryTransaction, MemoryTransaction, type Snapshottable } from "./memoryTransaction.js";
 
 interface MonitorData {
   definitions: Map<string, MonitorDefinition>;
@@ -47,6 +47,18 @@ export class InMemoryMonitorStore implements MonitorStore<object>, Snapshottable
     for (const [k, v] of next.states) this.data.states.set(k, clone(v));
     for (const [k, v] of next.events) this.data.events.set(k, clone(v));
     for (const [k, v] of next.runs) this.data.runs.set(k, clone(v));
+  }
+
+  async withTransaction<T>(work: (tx: object) => Promise<T>): Promise<T> {
+    const tx = new MemoryTransaction();
+    try {
+      const result = await work(tx);
+      tx.commit();
+      return result;
+    } catch (err) {
+      tx.rollback();
+      throw err;
+    }
   }
 
   async byId(id: string): Promise<MonitorState | null> {

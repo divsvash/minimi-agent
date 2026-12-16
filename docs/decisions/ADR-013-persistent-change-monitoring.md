@@ -74,7 +74,7 @@ Slice 9 golden cases cover baseline establishment, first-run semantics, verified
 ## Consequences
 
 - New contracts: `MonitorDefinition`, `MonitorState`, `MonitorEvent`, `MonitorRun`, `MonitorFreshness`, `MonitorEvidenceInput`.
-- New port: `MonitorStore<TX>`; migration `0009_monitoring` adds constraints/indexes on `:Monitor`, `:MonitorRevision`, `:MonitorEvent`, `:MonitorRun`.
+- New port: `MonitorStore<TX>` with `withTransaction(work)` for lifecycle writes (create/revise/transition); job-driven writes still use the worker's fenced transaction. Migration `0009_monitoring` adds constraints/indexes on `:Monitor`, `:MonitorRevision`, `:MonitorEvent`, `:MonitorRun`.
 - New job kinds: `monitor.schedule`, `monitor.run`; same `JobWorker`, same `JobLedger`, same research subsystem.
 - `JobLedger.enqueueInTx` and optional terminal-failure hooks are additive amendments to ADR-010.
 - New endpoints: monitor lifecycle/history/changes and scoped `/freshness`.

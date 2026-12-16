@@ -224,9 +224,30 @@ test("freshness is scoped to one monitored fact and monitor evidence is question
   assert.equal((await runtime.monitorEvidence("Did Attio pricing change?")).facts.length, 0);
 });
 
-test("lifecycle commands preserve prior revisions and inspectable history", async () => {
+test("lifecycle commands use the store's real transaction boundary", async () => {
   const ledger = new InMemoryJobLedger();
-  const monitors = new InMemoryMonitorStore();
+  const inner = new InMemoryMonitorStore();
+  let txCalls = 0;
+  const monitors = {
+    byId: (id: string) => inner.byId(id),
+    revision: (id: string, revision: number) => inner.revision(id, revision),
+    list: (status?: never) => inner.list(status),
+    due: (now: Date, limit: number) => inner.due(now, limit),
+    latestRun: (id: string) => inner.latestRun(id),
+    history: (id: string, limit: number) => inner.history(id, limit),
+    forSubject: (subjectId: string, attribute: string, limit: number) => inner.forSubject(subjectId, attribute, limit),
+    withTransaction: async (work: (tx: object) => Promise<unknown>) => {
+      txCalls += 1;
+      return inner.withTransaction(work);
+    },
+    create: async (tx: object, def: never, state: never, event: never) => inner.create(tx, def, state, event),
+    revise: async (tx: object, def: never, state: never, event: never) => inner.revise(tx, def, state, event),
+    transition: async (tx: object, id: string, expected: never, next: never, event: never) =>
+      inner.transition(tx, id, expected, next, event),
+    advanceSchedule: async (tx: object, id: string, revision: number, expected: string, next: string, event: never) =>
+      inner.advanceSchedule(tx, id, revision, expected, next, event),
+    insertRun: async (tx: object, run: never) => inner.insertRun(tx, run),
+  } as unknown as InMemoryMonitorStore;
   const runtime = buildMonitoringRuntime(depsFor(ledger, monitors));
   const { definition } = await runtime.create({
     subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
@@ -248,6 +269,7 @@ test("lifecycle commands preserve prior revisions and inspectable history", asyn
 
   assert.equal((await runtime.transition(definition.id, "paused", new Date(END))).status, "paused");
   assert.equal((await runtime.transition(definition.id, "cancelled", new Date(END))).status, "cancelled");
+  assert.equal(txCalls, 4, "create, revise and both transitions use the store transaction");
 });
 
 test("the durable due scan is idempotent", async () => {

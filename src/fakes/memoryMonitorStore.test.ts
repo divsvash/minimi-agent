@@ -61,6 +61,19 @@ test("monitor definitions, state, events and runs persist through the store port
   assert.equal((await store.forSubject("ent:hubspot", "pricing.amount", 10)).length, 1);
 });
 
+test("store-level lifecycle transactions roll back on failure", async () => {
+  const store = new InMemoryMonitorStore();
+  const { definition, state, event } = created();
+  await assert.rejects(store.withTransaction(async (tx) => {
+    await store.create(tx, definition, state, event);
+    throw new Error("abort lifecycle write");
+  }), /abort lifecycle write/);
+  assert.equal(await store.byId(definition.id), null);
+
+  await store.withTransaction((tx) => store.create(tx, definition, state, event));
+  assert.ok(await store.byId(definition.id));
+});
+
 test("schedule advance is optimistic and failed fences stage nothing", async () => {
   const store = new InMemoryMonitorStore();
   const { definition, state, event } = created();
