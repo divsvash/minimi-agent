@@ -258,7 +258,7 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
       const { records } = await tx.run(
         `MATCH (m:Monitor {id:$id})
          WHERE m.revision = $revision AND m.nextDueAt = datetime($expected)
-         SET m.nextDueAt = $next, m.lastScheduledAt = $at
+         SET m.nextDueAt = datetime($next), m.lastScheduledAt = datetime($at)
          RETURN m.id AS id`,
         {
           id: monitorId, revision,
@@ -353,11 +353,12 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     await tx.run(
       `MERGE (m:Monitor {id:$id})
        ON CREATE SET m.revision=$revision, m.status=$status,
-                     m.nextDueAt=$nextDueAt, m.createdAt=$createdAt,
+                     m.nextDueAt=datetime($nextDueAt), m.createdAt=datetime($createdAt),
                      m.factsJson=$facts
        ON MATCH SET m.revision=$revision, m.status=$status,
-                    m.nextDueAt=$nextDueAt,
-                    m.lastScheduledAt=$lastScheduledAt, m.lastExecutionAt=$lastExecutionAt,
+                    m.nextDueAt=datetime($nextDueAt),
+                    m.lastScheduledAt=CASE WHEN $lastScheduledAt IS NULL THEN null ELSE datetime($lastScheduledAt) END,
+                     m.lastExecutionAt=CASE WHEN $lastExecutionAt IS NULL THEN null ELSE datetime($lastExecutionAt) END,
                     m.factsJson=$facts`,
       {
         id: state.id, revision: state.revision, status: state.status,
