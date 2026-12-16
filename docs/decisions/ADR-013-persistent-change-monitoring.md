@@ -16,6 +16,7 @@ A naive scheduler would introduce the largest new risk in the system: a timer or
 - **Monitor state** owns `status`, `revision`, `lastExecutionAt`, `lastScheduledAt` and the canonical `nextDueAt`.
 - **Job ledger** owns execution state: `pending/running/completed/dead`, attempts, lease, worker and `claimGeneration`. `Job.nextRunAt` is a wake-up projection, not the source of monitor schedule truth.
 - **Advancing `nextDueAt` and enqueueing the `monitor.run` job happen in one fenced transaction.** Child jobs are durable outputs and use `JobLedger.enqueueInTx(tx, ...)` (ADR-010 amendment).
+- **Creating, revising or resuming an active monitor atomically enqueues its first `monitor.schedule` job** in the same store transaction that persists the lifecycle change. A monitor created after startup never waits for a restart or a timer to become observable by the scheduler.
 - Idempotency keys for schedule and run jobs include **monitor id, revision and execution window** — never a single global scheduler key.
 
 ### Scheduling semantics

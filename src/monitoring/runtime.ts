@@ -74,6 +74,15 @@ export function buildMonitoringRuntime<TX extends object>(
     if (!definition) throw new NotFoundError(`monitor revision ${id}:${revision} not found`);
     return definition;
   };
+  /** The first wake-up is a durable output of the lifecycle write, not a timer. */
+  const enqueueInitialSchedule = (tx: TX, state: MonitorState) =>
+    deps.ledger.enqueueInTx(
+      tx,
+      "monitor.schedule",
+      { monitorId: state.id, revision: state.revision, dueAt: state.nextDueAt },
+      monitorScheduleJobKey(state.id, state.revision, state.nextDueAt),
+      { nextRunAt: new Date(state.nextDueAt) },
+    );
 
   return {
     monitors,
@@ -92,8 +101,10 @@ export function buildMonitoringRuntime<TX extends object>(
     },
     async create(input, now = clock.now()) {
       const created = createMonitor(input, now);
-      await monitors.withTransaction((tx) =>
-        monitors.create(tx, created.definition, created.state, created.event));
+      await monitors.withTransaction(async (tx) => {
+        await monitors.create(tx, created.definition, created.state, created.event);
+        await enqueueInitialSchedule(tx, created.state);
+      });
       return { definition: created.definition, state: created.state };
     },
     get: (id) => monitors.byId(id),
@@ -102,16 +113,20 @@ export function buildMonitoringRuntime<TX extends object>(
       const state = await stateOrThrow(id);
       const definition = await definitionOrThrow(id, state.revision);
       const revised = reviseMonitor(definition, state, patch, now);
-      await monitors.withTransaction((tx) =>
-        monitors.revise(tx, revised.definition, revised.state, revised.event));
+      await monitors.withTransaction(async (tx) => {
+        await monitors.revise(tx, revised.definition, revised.state, revised.event);
+        if (revised.state.status === "active") await enqueueInitialSchedule(tx, revised.state);
+      });
       return { definition: revised.definition, state: revised.state };
     },
     async transition(id, next, now = clock.now()) {
       const state = await stateOrThrow(id);
       const definition = await definitionOrThrow(id, state.revision);
       const result = transitionMonitor(state, definition.schedule, next, now);
-      await monitors.withTransaction((tx) =>
-        monitors.transition(tx, id, state.status, next, result.event));
+      await monitors.withTransaction(async (tx) => {
+        await monitors.transition(tx, id, state.status, next, result.event);
+        if (next === "active") await enqueueInitialSchedule(tx, result.state);
+      });
       return result.state;
     },
     latest: (id) => monitors.latestRun(id),

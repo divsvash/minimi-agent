@@ -7,7 +7,7 @@ import { InMemoryMonitorStore } from "../fakes/memoryMonitorStore.js";
 import { JobWorker } from "../jobs/worker.js";
 import type { MonitorHandlerDeps } from "./handlers.js";
 import { MonitorRunHandler, MonitorScheduleHandler } from "./handlers.js";
-import { createMonitor, factKey, monitorRunJobKey } from "./lifecycle.js";
+import { createMonitor, factKey, monitorRunJobKey, monitorScheduleJobKey } from "./lifecycle.js";
 import { buildMonitoringRuntime } from "./runtime.js";
 
 const NOW = new Date("2026-11-01T00:10:00.000Z");
@@ -249,7 +249,7 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
     insertRun: async (tx: object, run: never) => inner.insertRun(tx, run),
   } as unknown as InMemoryMonitorStore;
   const runtime = buildMonitoringRuntime(depsFor(ledger, monitors));
-  const { definition } = await runtime.create({
+  const { definition, state } = await runtime.create({
     subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
     intent: "watch HubSpot pricing", baselineRefs: {},
     schedule: {
@@ -261,15 +261,47 @@ test("lifecycle commands use the store's real transaction boundary", async () =>
       authoritativeSourceIds: ["vendor.example"],
     },
   }, NOW);
+  assert.ok(ledger.jobs().some((job) =>
+    job.idempotencyKey === monitorScheduleJobKey(definition.id, 1, state.nextDueAt)),
+    "creation enqueues the first schedule job without a restart");
   await monitors.insertRun({}, runFor(definition.id));
   const revised = await runtime.revise(definition.id, { intent: "watch pricing closely" }, new Date(END));
   assert.equal(revised.state.revision, 2);
   assert.deepEqual(await monitors.revision(definition.id, 1), definition);
   assert.equal((await runtime.history(definition.id)).length, 1);
+  assert.ok(ledger.jobs().some((job) =>
+    job.idempotencyKey === monitorScheduleJobKey(definition.id, 2, revised.state.nextDueAt)),
+    "a new revision gets its own wake-up");
 
   assert.equal((await runtime.transition(definition.id, "paused", new Date(END))).status, "paused");
+  const resumed = await runtime.transition(definition.id, "active", new Date(END));
+  assert.ok(ledger.jobs().some((job) =>
+    job.idempotencyKey === monitorScheduleJobKey(definition.id, 2, resumed.nextDueAt)),
+    "resume re-enqueues a wake-up");
   assert.equal((await runtime.transition(definition.id, "cancelled", new Date(END))).status, "cancelled");
-  assert.equal(txCalls, 4, "create, revise and both transitions use the store transaction");
+  assert.equal(txCalls, 5, "create, revise and three transitions use the store transaction");
+});
+
+test("a monitor is not durably created unless its first wake-up is enqueued", async () => {
+  const ledger = new InMemoryJobLedger();
+  const monitors = new InMemoryMonitorStore();
+  const failingLedger = Object.create(ledger) as InMemoryJobLedger;
+  failingLedger.enqueueInTx = (async () => { throw new Error("enqueue failed"); }) as never;
+  const runtime = buildMonitoringRuntime(depsFor(failingLedger, monitors));
+  await assert.rejects(runtime.create({
+    subjects: [SUBJECT], attributes: [ATTRIBUTE], dimensions: DIMENSIONS,
+    intent: "watch HubSpot pricing", baselineRefs: {},
+    schedule: {
+      kind: "interval" as const, intervalMs: 60 * 60 * 1000,
+      tz: "UTC", anchorAt: "2026-11-01T00:00:00.000Z",
+    },
+    policy: {
+      version: "policy/1", freshnessWindowDays: { "pricing.amount": 30 },
+      authoritativeSourceIds: ["vendor.example"],
+    },
+  }, NOW), /enqueue failed/);
+  assert.equal((await runtime.list()).length, 0);
+  assert.equal(ledger.jobs().length, 0);
 });
 
 test("the durable due scan is idempotent", async () => {
