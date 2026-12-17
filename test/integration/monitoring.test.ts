@@ -248,7 +248,7 @@ test("two concurrent revisions from the same base revision: only the lock winner
   assert.equal((await store.revision(created.definition.id, 3)), null);
 });
 
-test("schedule advancement cannot overwrite a revision committed while it waited", async () => {
+test("revision-versus-schedule race: a committed revision invalidates stale advancement", async () => {
   const store = new Neo4jMonitorStore(ctx.driver);
   const created = createMonitor(monitorInput(), NOW);
   await store.withTransaction((tx) =>
@@ -283,7 +283,7 @@ test("schedule advancement cannot overwrite a revision committed while it waited
   assert.equal(stored.nextDueAt, revised.state.nextDueAt);
 });
 
-test("monitor due timestamps are stored as Neo4j temporal values", async () => {
+test("due selection reads the stored temporal nextDueAt", async () => {
   const store = new Neo4jMonitorStore(ctx.driver);
   const created = createMonitor(monitorInput(), NOW);
   await store.withTransaction((tx) =>
@@ -304,7 +304,16 @@ test("monitor due timestamps are stored as Neo4j temporal values", async () => {
     "nextDueAt must be stored as a Neo4j datetime, not an ISO string");
 
   assert.equal((await store.byId(created.definition.id))!.nextDueAt, created.state.nextDueAt);
+  assert.equal((await store.due(new Date("2026-11-01T00:59:59.000Z"), 10)).length, 0);
   assert.equal((await store.due(new Date("2026-11-01T01:00:00.000Z"), 10)).length, 1);
+  assert.equal((await store.due(new Date("2026-11-01T02:00:00.000Z"), 10)).length, 1);
+});
+
+test("successful schedule advancement updates the stored temporal nextDueAt", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
 
   await store.withTransaction((tx) => store.advanceSchedule(
     tx, created.definition.id, 1, created.state.nextDueAt, "2026-11-01T02:00:00.000Z",
@@ -313,5 +322,30 @@ test("monitor due timestamps are stored as Neo4j temporal values", async () => {
       kind: "schedule_advanced", at: "2026-11-01T01:00:00.000Z", detail: null,
     },
   ));
+  assert.equal((await store.byId(created.definition.id))!.nextDueAt, "2026-11-01T02:00:00.000Z");
+  assert.equal((await store.due(new Date("2026-11-01T01:30:00.000Z"), 10)).length, 0);
+  assert.equal((await store.due(new Date("2026-11-01T02:00:00.000Z"), 10)).length, 1);
+});
+
+test("stale schedule advancement is rejected by compare-and-set", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
+  await store.withTransaction((tx) => store.advanceSchedule(
+    tx, created.definition.id, 1, created.state.nextDueAt, "2026-11-01T02:00:00.000Z",
+    {
+      id: "evt:advance-ok", monitorId: created.definition.id, revision: 1,
+      kind: "schedule_advanced", at: "2026-11-01T01:00:00.000Z", detail: null,
+    },
+  ));
+
+  await assert.rejects(store.withTransaction((tx) => store.advanceSchedule(
+    tx, created.definition.id, 1, created.state.nextDueAt, "2026-11-01T03:00:00.000Z",
+    {
+      id: "evt:advance-stale", monitorId: created.definition.id, revision: 1,
+      kind: "schedule_advanced", at: "2026-11-01T01:30:00.000Z", detail: null,
+    },
+  )), ConflictError);
   assert.equal((await store.byId(created.definition.id))!.nextDueAt, "2026-11-01T02:00:00.000Z");
 });
