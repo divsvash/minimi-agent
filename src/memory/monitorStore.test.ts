@@ -142,11 +142,11 @@ test("Neo4j transition persists the complete state inside the write transaction"
     "transition takes the Monitor-node lock before changing state");
   assert.ok(tx.runs.some((run) => run.cypher.includes("RETURN m.status AS status, m.revision AS revision")));
   assert.ok(tx.runs.some((run) => run.cypher.includes("m.status=$status") && run.params.status === "paused"));
-  assert.ok(tx.runs.some((run) => run.cypher.includes("m.nextDueAt=$nextDueAt")));
+  assert.ok(tx.runs.some((run) => run.cypher.includes("m.nextDueAt=datetime($nextDueAt)")));
 
   tx.status = "paused";
   await runtime.transition(state.id, "active", new Date("2026-11-01T01:30:00.000Z"));
-  const setRun = tx.runs.find((run) => run.cypher.includes("m.nextDueAt=$nextDueAt") && run.params.status === "active");
+  const setRun = tx.runs.find((run) => run.cypher.includes("m.nextDueAt=datetime($nextDueAt)") && run.params.status === "active");
   assert.ok(setRun, "resume writes the recalculated nextDueAt, not just status");
   assert.equal(setRun!.params.nextDueAt, "2026-11-01T02:00:00.000Z");
 });

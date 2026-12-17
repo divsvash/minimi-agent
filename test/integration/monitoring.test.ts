@@ -282,3 +282,36 @@ test("schedule advancement cannot overwrite a revision committed while it waited
   assert.equal(stored.revision, 2);
   assert.equal(stored.nextDueAt, revised.state.nextDueAt);
 });
+
+test("monitor due timestamps are stored as Neo4j temporal values", async () => {
+  const store = new Neo4jMonitorStore(ctx.driver);
+  const created = createMonitor(monitorInput(), NOW);
+  await store.withTransaction((tx) =>
+    store.create(tx, created.definition, created.state, created.event));
+
+  const session = newSession(ctx.driver, "READ");
+  let storedDue: unknown;
+  try {
+    const { records } = await session.run(
+      "MATCH (m:Monitor {id:$id}) RETURN m.nextDueAt AS due",
+      { id: created.definition.id },
+    );
+    storedDue = records[0]!.get("due");
+  } finally {
+    await session.close();
+  }
+  assert.ok(storedDue && typeof storedDue === "object" && "year" in storedDue,
+    "nextDueAt must be stored as a Neo4j datetime, not an ISO string");
+
+  assert.equal((await store.byId(created.definition.id))!.nextDueAt, created.state.nextDueAt);
+  assert.equal((await store.due(new Date("2026-11-01T01:00:00.000Z"), 10)).length, 1);
+
+  await store.withTransaction((tx) => store.advanceSchedule(
+    tx, created.definition.id, 1, created.state.nextDueAt, "2026-11-01T02:00:00.000Z",
+    {
+      id: "evt:temporal-advance", monitorId: created.definition.id, revision: 1,
+      kind: "schedule_advanced", at: "2026-11-01T01:00:00.000Z", detail: null,
+    },
+  ));
+  assert.equal((await store.byId(created.definition.id))!.nextDueAt, "2026-11-01T02:00:00.000Z");
+});

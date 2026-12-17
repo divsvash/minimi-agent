@@ -13,7 +13,7 @@ A naive scheduler would introduce the largest new risk in the system: a timer or
 ### Ownership and durability
 
 - **Monitor definition** owns cadence, timezone, subjects, attributes, dimensions, intent and source policy. It is an immutable revision snapshot.
-- **Monitor state** owns `status`, `revision`, `lastExecutionAt`, `lastScheduledAt` and the canonical `nextDueAt`.
+- **Monitor state** owns `status`, `revision`, `lastExecutionAt`, `lastScheduledAt` and the canonical `nextDueAt`. In Neo4j these are stored as temporal values (`datetime(...)`), so due scans and schedule CAS comparisons use native temporal ordering/equality rather than string-vs-temporal mismatches.
 - **Job ledger** owns execution state: `pending/running/completed/dead`, attempts, lease, worker and `claimGeneration`. `Job.nextRunAt` is a wake-up projection, not the source of monitor schedule truth.
 - **Advancing `nextDueAt` and enqueueing the `monitor.run` job happen in one fenced transaction.** Child jobs are durable outputs and use `JobLedger.enqueueInTx(tx, ...)` (ADR-010 amendment). Schedule advancement is itself a locked compare-and-set on `(revision, expectedNextDueAt)`, so a revision that commits while a schedule job was prepared invalidates that wake-up.
 - **Creating, revising or resuming an active monitor atomically enqueues its first `monitor.schedule` job** in the same store transaction that persists the lifecycle change. A monitor created after startup never waits for a restart or a timer to become observable by the scheduler.

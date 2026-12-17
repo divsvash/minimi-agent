@@ -330,7 +330,7 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     }
     await tx.run(
       `MATCH (m:Monitor {id:$monitorId})
-       SET m.lastExecutionAt=$at, m.factsJson=$facts`,
+       SET m.lastExecutionAt=datetime($at), m.factsJson=$facts`,
       { monitorId: run.monitorId, at: checkedAt, facts: json(facts) },
     );
   }
