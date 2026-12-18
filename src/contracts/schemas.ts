@@ -38,6 +38,10 @@ export const ValiditySchema = z.enum(["bounded", "open_ended", "ongoing"]);
 export const StatementStatusSchema = z.enum(["active", "superseded", "retracted", "contested", "conflicted"]);
 export const EvidenceKindSchema = z.enum(["episode_span", "external_url", "document"]);
 export const CaptureOutcomeSchema = z.enum(["ok", "http_error", "timeout", "parse_error", "blocked"]);
+export const EmbeddingStatusSchema = z.enum([
+  "not_requested", "pending", "available", "failed", "incompatible_model_or_dimension",
+]);
+export type EmbeddingStatus = z.infer<typeof EmbeddingStatusSchema>;
 export const ExtractionMethodSchema = z.enum(["api", "selector", "structured_llm", "manual"]);
 export const JobStatusSchema = z.enum(["pending", "running", "completed", "dead"]);
 
@@ -100,6 +104,7 @@ export const StatementSchema = z
     embeddingModel: z.string().min(1).optional(),
     embeddingDimensions: z.number().int().positive().optional(),
     embedding: z.array(z.number()).optional(),
+    embeddingStatus: EmbeddingStatusSchema.optional(),
     recordedAt: isoDateTime,
     /** Rebuildable projection of the lifecycle event log — never authoritative (ADR-004). */
     status: StatementStatusSchema.optional(),

@@ -1,5 +1,5 @@
-import { ConflictError } from "../core/errors.js";
-import type { Entity, Evidence, LifecycleEvent, Statement } from "../contracts/schemas.js";
+import { ConflictError, NotFoundError, ValidationError } from "../core/errors.js";
+import type { EmbeddingStatus, Entity, Evidence, LifecycleEvent, Statement } from "../contracts/schemas.js";
 import type { ActiveAtFilter, LifecycleStore, StatementStore, StatementWrite } from "../contracts/ports.js";
 import { validateStatementWrite } from "../memory/validateStatementWrite.js";
 import { immutableEntityContent, immutableStatementContent } from "../memory/statementContent.js";
@@ -188,6 +188,36 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       state.subjectByStatement.set(incoming.id, incoming.subjectId);
     }
     return this.projected(existing ?? incoming, await this.events());
+  }
+
+  async updateEmbedding(
+    tx: object,
+    id: string,
+    update: {
+      status: EmbeddingStatus;
+      model?: string;
+      dimensions?: number;
+      embedding?: number[];
+    },
+  ): Promise<Statement> {
+    const state = isMemoryTransaction(tx) ? tx.workingCopy<StoreState>(this) : this.liveState();
+    const current = state.statements.get(id);
+    if (!current) throw new NotFoundError(`statement ${id} does not exist`);
+    if (update.status === "available") {
+      if (!update.model || !update.dimensions || !update.embedding
+        || update.dimensions !== update.embedding.length) {
+        throw new ValidationError("an available embedding requires model, dimensions and vector");
+      }
+    }
+    const next: Statement = {
+      ...structuredClone(current),
+      embeddingStatus: update.status,
+      ...(update.model ? { embeddingModel: update.model } : {}),
+      ...(update.dimensions ? { embeddingDimensions: update.dimensions } : {}),
+      ...(update.embedding ? { embedding: [...update.embedding] } : {}),
+    };
+    state.statements.set(id, next);
+    return structuredClone(next);
   }
 
   /** Evidence spans that support `statementId`, in the order they were written. */

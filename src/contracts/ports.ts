@@ -11,7 +11,7 @@ import type {
   Entity, EntityType, Episode, EpisodeRole, Evidence, Job, Observation, Statement,
   MergeEvent, SplitEvent, ResolutionOutcome, ResolutionDecision, ResolutionRequest,
   MergePlan, SplitPlan, ScoredCandidate, LifecycleEvent, GroundedAnswer, ResolvedEvidence,
-  ComparisonOutcome, NormalizedValue, Capture, AnswerRecord,
+  ComparisonOutcome, NormalizedValue, Capture, AnswerRecord, EmbeddingStatus,
   MonitorDefinition, MonitorState, MonitorEvent, MonitorRun, MonitorStatus,
 } from "./schemas.js";
 
@@ -123,6 +123,17 @@ export interface StatementStore<TX extends object = object> {
    * The same statement id with different immutable content is a ConflictError.
    */
   insert(tx: TX, write: StatementWrite): Promise<Statement>;
+  /** Derived embedding metadata only; immutable Statement content and id are unchanged. */
+  updateEmbedding(
+    tx: TX,
+    id: string,
+    update: {
+      status: EmbeddingStatus;
+      model?: string;
+      dimensions?: number;
+      embedding?: number[];
+    },
+  ): Promise<Statement>;
 }
 
 /**
@@ -512,6 +523,15 @@ export interface LLMProvider {
 export interface EmbeddingProvider {
   /** Model identifier the vectors were produced with — stored alongside every embedding (§3.4). */
   readonly model: string;
+  /** Reproducibility metadata; never used to mutate Statement identity. */
+  readonly metadata?: {
+    provider: "hosted" | "local" | "scripted";
+    modelRevision?: string;
+    dimensions?: number;
+    normalization?: string;
+    inputConstructionVersion?: string;
+    available: boolean;
+  };
   embed(texts: string[]): Promise<number[][]>;
 }
 

@@ -3,7 +3,9 @@ import { noopTelemetry, type Telemetry } from "../core/telemetry.js";
 import { systemClock, type Clock } from "../core/clock.js";
 import { ids } from "../core/ids.js";
 import { NotFoundError, ValidationError } from "../core/errors.js";
-import type { EntityResolver, ResolutionStore, StatementStore } from "../contracts/ports.js";
+import type {
+  EntityResolver, ResolutionStore, StatementStore, VectorIndexConfig,
+} from "../contracts/ports.js";
 import type { ResolutionOutcome } from "../contracts/schemas.js";
 import type { EpisodeReader } from "../memory/episodeReader.js";
 import type { JobHandler, PreparedJob, WorkerJob } from "../jobs/worker.js";
@@ -22,6 +24,12 @@ export interface ExtractionJobHandlerDeps<TX extends object> {
   resolutions?: ResolutionStore<TX>;
   /** Slice 6: optional, model-pinned. Without it no embedding is written. */
   embedder?: StatementEmbedder;
+  /** Slice 10: derived embeddings requested asynchronously inside the same fence. */
+  embedding?: {
+    config: VectorIndexConfig;
+    inputConstructionVersion?: string;
+    enqueue(tx: TX, statementIds: string[], config: VectorIndexConfig): Promise<void>;
+  };
   clock?: Clock;
 }
 
@@ -117,6 +125,13 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
       summary: `${result.accepted.length} candidate(s) accepted`,
       commit: async (tx) => {
         for (const write of writes) await this.deps.statements.insert(tx, write);
+        if (this.deps.embedding && !this.deps.embedder) {
+          const statementIds = writes.map((write) => write.statement.id);
+          for (const id of statementIds) {
+            await this.deps.statements.updateEmbedding(tx, id, { status: "pending" });
+          }
+          await this.deps.embedding.enqueue(tx, statementIds, this.deps.embedding.config);
+        }
         if (this.deps.resolutions) {
           for (const outcome of resolutionOutcomes) {
             await this.deps.resolutions.putOutcome(tx, outcome);

@@ -8,7 +8,10 @@ import type { Entity, Statement } from "../contracts/schemas.js";
  * otherwise identical retry look like a conflict. Single source of truth for
  * the real store's hash and the offline store's duplicate detection.
  */
-export function immutableStatementContent(statement: Omit<Statement, "status">): unknown[] {
+export function immutableStatementContent(statement: Omit<
+  Statement,
+  "status" | "embedding" | "embeddingModel" | "embeddingDimensions" | "embeddingStatus"
+>): unknown[] {
   return [
     statement.subjectId,
     statement.predicate,
@@ -32,7 +35,10 @@ export function immutableStatementContent(statement: Omit<Statement, "status">):
 }
 
 /** The same hash Neo4j stores as `Statement.contentHash` and checks on retries. */
-export function statementContentHash(statement: Omit<Statement, "status">): string {
+export function statementContentHash(statement: Omit<
+  Statement,
+  "status" | "embedding" | "embeddingModel" | "embeddingDimensions" | "embeddingStatus"
+>): string {
   return ids.sha256(JSON.stringify(immutableStatementContent(statement)));
 }
 

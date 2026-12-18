@@ -1,7 +1,7 @@
 import type { Driver, ManagedTransaction, Record as Neo4jRecord } from "neo4j-driver";
 import { newSession } from "../interfaces/neo4j.js";
-import { ConflictError, NotFoundError } from "../core/errors.js";
-import type { Statement } from "../contracts/schemas.js";
+import { ConflictError, NotFoundError, ValidationError } from "../core/errors.js";
+import type { EmbeddingStatus, Statement } from "../contracts/schemas.js";
 import type { ActiveAtFilter, LifecycleStore, StatementStore, StatementWrite } from "../contracts/ports.js";
 import type { LifecycleEvent } from "../contracts/schemas.js";
 import { validateStatementWrite } from "./validateStatementWrite.js";
@@ -55,6 +55,7 @@ function toStatement(r: Neo4jRecord): Statement {
     embeddingModel: p.embeddingModel === undefined ? undefined : String(p.embeddingModel),
     embeddingDimensions: p.embeddingDimensions === undefined ? undefined : Number(p.embeddingDimensions),
     embedding: Array.isArray(p.embedding) ? p.embedding.map(Number) : undefined,
+    embeddingStatus: (p.embeddingStatus as Statement["embeddingStatus"]) ?? "not_requested",
     recordedAt: asRequiredIso(p.recordedAt),
     status: (p.status as Statement["status"]) ?? "active",
   };
@@ -191,7 +192,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
                      s.validTo = CASE WHEN $validTo IS NULL THEN null ELSE datetime($validTo) END,
                      s.timePrecision = $timePrecision, s.validity = $validity, s.validTimeZone = $validTimeZone,
                       s.embeddingModel = $embeddingModel, s.embeddingDimensions = $embeddingDimensions,
-                      s.embedding = $embedding,
+                      s.embedding = $embedding, s.embeddingStatus = $embeddingStatus,
                      s.recordedAt = datetime($recordedAt), s.status = 'active',
                      s.contentHash = $contentHash
        WITH s
@@ -220,6 +221,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         embeddingModel: statement.embeddingModel ?? null,
         embeddingDimensions: statement.embeddingDimensions ?? null,
         embedding: statement.embedding ?? null,
+        embeddingStatus: statement.embeddingStatus ?? "not_requested",
         recordedAt: statement.recordedAt,
         contentHash: hash,
       },
@@ -266,5 +268,40 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
     );
 
     return this.projected(toStatement(created.records[0]!), await this.events());
+  }
+
+  async updateEmbedding(
+    tx: ManagedTransaction,
+    id: string,
+    update: {
+      status: EmbeddingStatus;
+      model?: string;
+      dimensions?: number;
+      embedding?: number[];
+    },
+  ): Promise<Statement> {
+    if (update.status === "available") {
+      if (!update.model || !update.dimensions || !update.embedding
+        || update.dimensions !== update.embedding.length) {
+        throw new ValidationError("an available embedding requires model, dimensions and vector");
+      }
+    }
+    const { records } = await tx.run(
+      `MATCH (s:Statement {id:$id})
+       SET s.embeddingStatus = $status,
+           s.embeddingModel = CASE WHEN $model IS NULL THEN s.embeddingModel ELSE $model END,
+           s.embeddingDimensions = CASE WHEN $dimensions IS NULL THEN s.embeddingDimensions ELSE $dimensions END,
+           s.embedding = CASE WHEN $embedding IS NULL THEN s.embedding ELSE $embedding END
+       RETURN s`,
+      {
+        id,
+        status: update.status,
+        model: update.model ?? null,
+        dimensions: update.dimensions ?? null,
+        embedding: update.embedding ?? null,
+      },
+    );
+    if (records.length === 0) throw new NotFoundError(`statement ${id} does not exist`);
+    return this.projected(toStatement(records[0]!), await this.events());
   }
 }

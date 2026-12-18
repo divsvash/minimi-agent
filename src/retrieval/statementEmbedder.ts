@@ -1,6 +1,7 @@
 import { ValidationError } from "../core/errors.js";
 import type { EmbeddingProvider, StatementWrite, VectorIndexConfig } from "../contracts/ports.js";
 import { validateEmbedding } from "./vectorConfig.js";
+import { statementEmbeddingInput } from "./embeddingInput.js";
 
 /**
  * Model-pinned statement embedding write path. Only constructed when a real
@@ -14,11 +15,7 @@ export class StatementEmbedder {
   ) {}
 
   async embed(write: StatementWrite): Promise<StatementWrite> {
-    const text = [
-      write.statement.predicate,
-      Object.values(write.statement.predicateQualifier ?? {}).join(" "),
-      write.statement.objectValue === undefined ? "" : String(write.statement.objectValue),
-    ].join(" ").trim();
+    const text = statementEmbeddingInput(write.statement);
     const vector = (await this.provider.embed([text]))[0];
     if (!vector) throw new ValidationError("embedding provider returned no vector");
     validateEmbedding(this.config, this.provider.model, vector);
@@ -29,6 +26,7 @@ export class StatementEmbedder {
         embeddingModel: this.config.model,
         embeddingDimensions: this.config.dimensions,
         embedding: [...vector],
+        embeddingStatus: "available",
       },
     };
   }
