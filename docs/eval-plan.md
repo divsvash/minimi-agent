@@ -50,6 +50,22 @@ Failure modes are reported separately:
 - displaced/reordered by fusion,
 - excluded by temporal constraints.
 
+## Retrieval ablation accounting
+
+A–E use one corpus, one candidate budget and one temporal gate. Two budgets are explicit:
+- per-leg candidate budget: maximum candidates each leg may return,
+- total retrieval budget: maximum unique candidates inspected/admitted across the configuration.
+
+M2 records configured and actual counts for both. It records raw per-leg rankings, fused rankings and final rankings separately.
+
+Failure modes are classified separately:
+- relevant candidate never retrieved,
+- retrieved below final cutoff,
+- displaced/reordered by fusion,
+- excluded by temporal constraints.
+
+Scripted vectors are labelled `scripted_fake`; they prove accounting, not semantic retrieval quality. D and E use the same RRF policy so differences are attributable to legs, not fusion rules.
+
 ## Metric definitions
 
 Authoritative definitions live in `src/eval/metricDefinitions.ts`.

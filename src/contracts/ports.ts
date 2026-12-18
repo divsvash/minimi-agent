@@ -260,6 +260,12 @@ export interface RetrievalQuery {
   limit?: number;
   /** Bounded candidate pool per leg BEFORE the temporal gate and final truncation. */
   poolSize?: number;
+  /** Closed set of retrieval legs to execute. Absent means all configured legs. */
+  legs?: readonly ("graph" | "fulltext" | "vector")[];
+  /** Explicit per-leg candidate budget; defaults to poolSize. */
+  perLegCandidateBudget?: number;
+  /** Explicit total budget across the whole configuration; no cap when absent. */
+  totalRetrievalBudget?: number;
   /** `strong` skips the vector leg entirely (ADR-011) for read-after-write correctness. */
   consistency?: "default" | "strong";
 }

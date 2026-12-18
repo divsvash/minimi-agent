@@ -1,0 +1,168 @@
+{
+  "id": "abl-c-vector-only",
+  "title": "Ablation C: vector leg only with shared budgets",
+  "kind": "scenario",
+  "sut": "retrieval.ablation",
+  "input": {
+    "mode": "retrieve",
+    "question": "invoice export",
+    "legs": [
+      "vector"
+    ],
+    "perLegCandidateBudget": 10,
+    "totalRetrievalBudget": 10,
+    "limit": 5,
+    "embedding": {
+      "model": "scripted-embed-1",
+      "dimensions": 3
+    },
+    "vectors": {
+      "st-abacus-export": [
+        1,
+        0,
+        0
+      ],
+      "st-abacus-ledger": [
+        0,
+        0,
+        1
+      ],
+      "st-abacus-spend": [
+        0,
+        1,
+        0
+      ]
+    },
+    "entities": [
+      {
+        "id": "ent:abacus",
+        "type": "product",
+        "canonicalName": "Abacus",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      },
+      {
+        "id": "ent:ledger",
+        "type": "product",
+        "canonicalName": "Ledger",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "episodes": [
+      {
+        "id": "ep-abl-abacus",
+        "externalId": "ext-abl-abacus",
+        "sessionId": "abl",
+        "seq": 0,
+        "role": "user",
+        "text": "Abacus supports invoice export, uses Ledger, and provides spend visibility.",
+        "occurredAt": "2026-11-04T10:00:00.000Z",
+        "precision": "second",
+        "tz": "UTC",
+        "source": "chat",
+        "createdAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "statements": [
+      {
+        "id": "st-abacus-export",
+        "subjectId": "ent:abacus",
+        "predicate": "supports",
+        "objectValue": "invoice export",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-abl-abacus",
+        "quote": "Abacus supports invoice export, uses Ledger, and provides spend visibility."
+      },
+      {
+        "id": "st-abacus-ledger",
+        "subjectId": "ent:abacus",
+        "predicate": "uses",
+        "objectId": "ent:ledger",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-abl-abacus",
+        "quote": "Abacus supports invoice export, uses Ledger, and provides spend visibility."
+      },
+      {
+        "id": "st-abacus-spend",
+        "subjectId": "ent:abacus",
+        "predicate": "provides",
+        "objectValue": "spend visibility",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-abl-abacus",
+        "quote": "Abacus supports invoice export, uses Ledger, and provides spend visibility."
+      }
+    ],
+    "query": {
+      "entityIds": [
+        "ent:abacus"
+      ]
+    },
+    "queryVectors": {
+      "invoice export": [
+        0,
+        1,
+        0
+      ]
+    }
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "retrievalTrace.budgets.perLegCandidateBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrievalTrace.budgets.totalRetrievalBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrieval.statements.0.id",
+      "op": "eq",
+      "value": "st-abacus-spend"
+    },
+    {
+      "path": "retrieval.statements.0.paths",
+      "op": "includes",
+      "value": "vector"
+    },
+    {
+      "path": "vectorBasis",
+      "op": "eq",
+      "value": "scripted_fake"
+    },
+    {
+      "path": "productionVectorImplemented",
+      "op": "eq",
+      "value": false
+    }
+  ],
+  "metrics": [
+    "retrieval_recall_at_k",
+    "path_contribution"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Ablation C: vector leg only with shared budgets. Scripted vectors prove plumbing only.",
+  "slice": 10,
+  "dataset": "dev",
+  "datasetVersion": "dev-v1",
+  "qrelId": "abl-c-vector-only",
+  "evidenceClass": "scripted_retrieval",
+  "configFingerprint": "ablation-budget-v1"
+}

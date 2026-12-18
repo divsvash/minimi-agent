@@ -87,6 +87,8 @@ export const sutRegistry: SutRegistry = {
    * components over deterministic fakes; embeddings and synthesis are scripted.
    */
   "retrieval.answer": retrievalHandler,
+  /** Slice 10 ablation runner: same SUT with explicit leg/budget controls. */
+  "retrieval.ablation": retrievalHandler,
 
   /**
    * Slice 7 research: scripted discovery/fetch/extraction providers, but the

@@ -47,6 +47,8 @@ const RetrievalInput = z.object({
   events: z.array(LifecycleEventSchema).default([]),
   entities: z.array(EntitySchema).default([]),
   vectors: z.record(z.array(z.number())).default({}),
+  /** Query-text embeddings for the scripted provider; separate from index vectors. */
+  queryVectors: z.record(z.array(z.number())).default({}),
   embedding: z.object({ model: z.string().min(1), dimensions: z.number().int().positive() }).optional(),
   synthesis: z.object({
     claims: z.array(z.object({
@@ -64,6 +66,9 @@ const RetrievalInput = z.object({
   }).default({}),
   limit: z.number().int().min(1).max(20).default(8),
   poolSize: z.number().int().min(1).max(50).default(20),
+  legs: z.array(z.enum(["graph", "fulltext", "vector"])).optional(),
+  perLegCandidateBudget: z.number().int().min(1).max(50).optional(),
+  totalRetrievalBudget: z.number().int().min(1).max(100).optional(),
 });
 
 function toWrite(s: z.infer<typeof SimpleStatementSchema>): StatementWrite {
@@ -113,7 +118,7 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
   const vector = vectorConfig
     ? {
       index: new InMemoryVectorIndex(vectorConfig, cfg.vectors),
-      provider: new ScriptedEmbeddingProvider(cfg.vectors, vectorConfig.model),
+      provider: new ScriptedEmbeddingProvider({ ...cfg.vectors, ...cfg.queryVectors }, vectorConfig.model),
     }
     : undefined;
 
@@ -131,6 +136,9 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
     consistency: cfg.query.consistency,
     limit: cfg.limit,
     poolSize: cfg.poolSize,
+    ...(cfg.legs ? { legs: cfg.legs } : {}),
+    ...(cfg.perLegCandidateBudget ? { perLegCandidateBudget: cfg.perLegCandidateBudget } : {}),
+    ...(cfg.totalRetrievalBudget ? { totalRetrievalBudget: cfg.totalRetrievalBudget } : {}),
   });
 
   const evidence = await new InMemoryEvidenceResolver(statements, episodes)
@@ -156,6 +164,11 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
   scores.record("retrieval_candidates", result.bundle.statements.length);
   scores.record("retrieval_excluded", result.excluded.length);
   scores.record("retrieval_evidence", evidence.length);
+  scores.record("retrieval_raw_candidates", result.trace.actual.rawCandidates);
+  scores.record("retrieval_unique_candidates_before_gate", result.trace.actual.uniqueCandidatesBeforeGate);
+  scores.record("retrieval_admitted_candidates", result.trace.actual.admittedCandidates);
+  scores.record("retrieval_fused_candidates", result.trace.actual.fusedCandidates);
+  scores.record("retrieval_final_candidates", result.trace.actual.finalCandidates);
   scores.record("citation_validity", evidence.length === 0 ? 0 : evidence.filter((e) => e.exact).length / evidence.length);
 
   return {
@@ -165,6 +178,13 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
     vectorBasis: cfg.embedding ? "scripted_fake" : "not_measured",
     productionVectorImplemented: VECTOR_PRODUCTION_STATUS.implemented,
     semanticQuality: "not_measured",
+    retrievalTrace: {
+      legs: result.trace.legs,
+      budgets: result.trace.budgets,
+      actual: result.trace.actual,
+      fused: result.trace.fused.map((hit) => ({ id: hit.id, rrf: hit.rrf, paths: hit.paths, ranks: hit.ranks })),
+      final: result.trace.final,
+    },
     retrieval: {
       statements: result.bundle.statements.map((s) => {
         const score = result.bundle.scores.find((row) => row.id === s.id)!;

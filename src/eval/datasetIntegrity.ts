@@ -145,10 +145,11 @@ export async function checkDatasetIntegrity(
   }
 
   const holdoutIds = new Set(holdout.map((c) => c.id));
+  const knownIds = new Set([...dev.map((c) => c.id), ...holdoutIds]);
   const missingQrels = holdout
     .filter((c) => qrels.entries[c.id] === undefined)
     .map((c) => c.id);
-  const orphanQrels = Object.keys(qrels.entries).filter((id) => !holdoutIds.has(id));
+  const orphanQrels = Object.keys(qrels.entries).filter((id) => !knownIds.has(id));
 
   return {
     devCount: dev.length,

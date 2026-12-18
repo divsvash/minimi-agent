@@ -3,9 +3,9 @@
   "dev": {
     "version": "dev-v1",
     "directory": "eval/golden",
-    "directoryHash": "e8291fd4a2daf0c5204b833cff2e3e98ff2e909d15071d18cae7f50c677e18ba",
+    "directoryHash": "7fc41b10a227cc8719ceb961969dfd7ee59772fbee3dd5a9150a51a7781018b5",
     "lockFile": "eval/fixtures.lock.json",
-    "lockHash": "2308be590c46c7e142dbf495aa046cadcffa0258adf8a072d188432d81ace9f9"
+    "lockHash": "3193fead9d89499e2ef14e49538370380a9179d1526136277d8c4b8a0948e1e7"
   },
   "holdout": {
     "version": "holdout-v1",
@@ -15,8 +15,8 @@
     "lockHash": "27867e0b41fa59160e6e6abbc4e39d55e0c4bbeb182601dfe6a44d3b16d8c6af"
   },
   "qrels": {
-    "version": "holdout-v1",
+    "version": "ablation-and-holdout-v1",
     "file": "eval/qrels.json",
-    "hash": "bdc1598ebaeb05373804bdafb88710fee13f5a7f67b3f8d89890ff8816bf91a1"
+    "hash": "f82a1e15f145d6e36845df32f2641a3e1e84b26d560f8fb50cb459d5133a774a"
   }
 }

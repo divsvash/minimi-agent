@@ -4,6 +4,8 @@ import { join, relative } from "node:path";
 import { performance } from "node:perf_hooks";
 import { GoldenCaseSchema, type GoldenCase } from "./goldenCase.js";
 import { applyAssertions } from "./matchers.js";
+import { computeIRResult } from "./irMetrics.js";
+import type { Qrels } from "./qrels.js";
 import { computeMetrics, type CaseResult, type EvalMetrics } from "./metrics.js";
 import {
   summarizeCost, summarizeExtractionScores, summarizeScenarios,
@@ -116,7 +118,7 @@ export async function bless(dir: string, lockFile: string): Promise<void> {
 
 const pendingLatency = 0;
 
-async function runCase(c: GoldenCase, registry: SutRegistry): Promise<CaseResult> {
+async function runCase(c: GoldenCase, registry: SutRegistry, qrels?: Qrels): Promise<CaseResult> {
   const handler = c.sut ? registry[c.sut] : undefined;
   const base = {
     id: c.id,
@@ -146,11 +148,13 @@ async function runCase(c: GoldenCase, registry: SutRegistry): Promise<CaseResult
     const assertions = applyAssertions(output, c.expect);
     const latencyMs = performance.now() - t0;
     const failed = assertions.filter((a) => !a.pass);
+    const ir = c.qrelId && qrels ? computeIRResult(qrels.entries[c.qrelId], output) : null;
     return {
       ...base,
       status: failed.length === 0 ? "pass" : "fail",
       latencyMs,
       assertions,
+      ir,
       costUsd: usage.totalUsd(),
       costBreakdown: usage.breakdown(),
       scores: scores.all(),
@@ -161,6 +165,7 @@ async function runCase(c: GoldenCase, registry: SutRegistry): Promise<CaseResult
       ...base,
       status: "fail",
       latencyMs: performance.now() - t0,
+      ir: null,
       error: err instanceof Error ? err.message : String(err),
       costUsd: usage.totalUsd(),
       costBreakdown: usage.breakdown(),
@@ -170,9 +175,9 @@ async function runCase(c: GoldenCase, registry: SutRegistry): Promise<CaseResult
   }
 }
 
-export async function runCases(cases: GoldenCase[], registry: SutRegistry): Promise<EvalReport> {
+export async function runCases(cases: GoldenCase[], registry: SutRegistry, qrels?: Qrels): Promise<EvalReport> {
   const results: CaseResult[] = [];
-  for (const c of cases) results.push(await runCase(c, registry)); // deterministic, sequential — no shared state
+  for (const c of cases) results.push(await runCase(c, registry, qrels)); // deterministic, sequential — no shared state
   const metrics = computeMetrics(results);
   return {
     results,

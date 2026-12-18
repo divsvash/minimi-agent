@@ -31,6 +31,7 @@ export const QrelsSchema = z.object({
   version: z.string().min(1),
   entries: z.record(QrelEntrySchema),
 });
+export type QrelEntry = z.infer<typeof QrelEntrySchema>;
 export type Qrels = z.infer<typeof QrelsSchema>;
 
 export async function loadQrels(path: string): Promise<Qrels> {

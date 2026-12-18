@@ -1,17 +1,25 @@
 {
-  "version": "holdout-v1",
+  "version": "ablation-and-holdout-v1",
   "entries": {
     "ho-lexical-ramp-invoice-export": {
       "retrieval": {
         "documentUnit": "Statement",
         "relevant": [
-          { "id": "st-ho-ramp-export", "gain": 2, "reason": "exact lexical capability" }
+          {
+            "id": "st-ho-ramp-export",
+            "gain": 2,
+            "reason": "exact lexical capability"
+          }
         ]
       },
       "evidence": {
         "documentUnit": "Evidence",
         "relevant": [
-          { "id": "ev:st-ho-ramp-export", "gain": 2, "reason": "exact supporting span" }
+          {
+            "id": "ev:st-ho-ramp-export",
+            "gain": 2,
+            "reason": "exact supporting span"
+          }
         ]
       },
       "category": "lexical",
@@ -22,13 +30,21 @@
       "retrieval": {
         "documentUnit": "Statement",
         "relevant": [
-          { "id": "st-ho-notion-runbook", "gain": 2, "reason": "entity-attributed runbook fact" }
+          {
+            "id": "st-ho-notion-runbook",
+            "gain": 2,
+            "reason": "entity-attributed runbook fact"
+          }
         ]
       },
       "evidence": {
         "documentUnit": "Evidence",
         "relevant": [
-          { "id": "ev:st-ho-notion-runbook", "gain": 2, "reason": "exact supporting span" }
+          {
+            "id": "ev:st-ho-notion-runbook",
+            "gain": 2,
+            "reason": "exact supporting span"
+          }
         ]
       },
       "category": "entity",
@@ -39,13 +55,21 @@
       "retrieval": {
         "documentUnit": "Statement",
         "relevant": [
-          { "id": "st-ho-vercel-old", "gain": 2, "reason": "current at as-of transaction time" }
+          {
+            "id": "st-ho-vercel-old",
+            "gain": 2,
+            "reason": "current at as-of transaction time"
+          }
         ]
       },
       "evidence": {
         "documentUnit": "Evidence",
         "relevant": [
-          { "id": "ev:st-ho-vercel-old", "gain": 2, "reason": "supports historical belief" }
+          {
+            "id": "ev:st-ho-vercel-old",
+            "gain": 2,
+            "reason": "supports historical belief"
+          }
         ]
       },
       "category": "temporal",
@@ -77,6 +101,171 @@
       "category": "abstention",
       "temporalDifficulty": "none",
       "entityDifficulty": "none"
+    },
+    "abl-a-fulltext-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-abacus-spend",
+            "gain": 2,
+            "reason": "primary semantic target"
+          },
+          {
+            "id": "st-abacus-ledger",
+            "gain": 1,
+            "reason": "supporting relationship"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-abacus-spend",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-abacus-ledger",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl-b-graph-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-abacus-spend",
+            "gain": 2,
+            "reason": "primary semantic target"
+          },
+          {
+            "id": "st-abacus-ledger",
+            "gain": 1,
+            "reason": "supporting relationship"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-abacus-spend",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-abacus-ledger",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl-c-vector-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-abacus-spend",
+            "gain": 2,
+            "reason": "primary semantic target"
+          },
+          {
+            "id": "st-abacus-ledger",
+            "gain": 1,
+            "reason": "supporting relationship"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-abacus-spend",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-abacus-ledger",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl-d-graph-fulltext": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-abacus-spend",
+            "gain": 2,
+            "reason": "primary semantic target"
+          },
+          {
+            "id": "st-abacus-ledger",
+            "gain": 1,
+            "reason": "supporting relationship"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-abacus-spend",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-abacus-ledger",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl-e-full-hybrid": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-abacus-spend",
+            "gain": 2,
+            "reason": "primary semantic target"
+          },
+          {
+            "id": "st-abacus-ledger",
+            "gain": 1,
+            "reason": "supporting relationship"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-abacus-spend",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-abacus-ledger",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
     }
   }
 }

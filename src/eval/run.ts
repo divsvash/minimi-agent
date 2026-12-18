@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { join } from "node:path";
 import { loadCases, runCases, checkDrift, bless, type EvalReport } from "./harness.js";
 import { sutRegistry } from "./registry.js";
+import { loadQrels } from "./qrels.js";
 
 export interface EvalCliOptions {
   dir: string;
@@ -74,7 +75,10 @@ export function formatReport(report: EvalReport): string {
   lines.push(`historical recall correctness: ${pct(m.recallCorrectness)}`);
   lines.push(`temporal correctness:          ${pct(m.temporalCorrectness)}`);
   lines.push(`correction temporal correctness: ${pct(m.correctionTemporalCorrectness)}`);
-  lines.push(`retrieval recall@k:              ${pct(m.retrievalRecallAtK)}`);
+  lines.push(`retrieval recall@k (gate):       ${pct(m.retrievalRecallAtK)}`);
+  lines.push(`IR cases (qrels):                ${m.ir.cases}`);
+  lines.push(`IR recall@1/@3/@5/@10:           ${pct(m.ir.recallAt1)} / ${pct(m.ir.recallAt3)} / ${pct(m.ir.recallAt5)} / ${pct(m.ir.recallAt10)}`);
+  lines.push(`IR MRR / nDCG@5:                 ${pct(m.ir.mrr)} / ${pct(m.ir.ndcgAt5)}`);
   lines.push(`citation validity:               ${pct(m.citationValidity)}`);
   lines.push(`unsupported claim rate:          ${pct(m.unsupportedClaimRate)}`);
   lines.push(`entity grounding:                ${pct(m.entityGrounding)}`);
@@ -155,7 +159,13 @@ export async function runEval(opts: EvalCliOptions): Promise<{ report?: EvalRepo
     }
   }
   const cases = await loadCases(opts.dir);
-  const report = await runCases(cases, sutRegistry);
+  let qrels: Awaited<ReturnType<typeof loadQrels>> | undefined;
+  try {
+    qrels = await loadQrels(join(opts.dir, "..", "qrels.json"));
+  } catch {
+    // Qrels are optional for standalone/temp suites; IR metrics stay null.
+  }
+  const report = await runCases(cases, sutRegistry, qrels);
   const output = opts.json ? JSON.stringify(report, null, 2) : formatReport(report);
   return { report, exitCode: report.failures > 0 ? 1 : 0, output };
 }

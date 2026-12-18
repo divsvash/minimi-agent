@@ -1,6 +1,7 @@
 import type { GoldenMetric } from "./goldenCase.js";
 import type { AssertionResult } from "./matchers.js";
 import type { ScoreEntry } from "./scores.js";
+import type { IRResult } from "./irMetrics.js";
 
 /**
  * A false-unchanged violation is a failed assertion explicitly marked `safety: true`.
@@ -32,6 +33,8 @@ export interface CaseResult {
   costBreakdown: readonly { source: string; usd: number }[];
   /** Numeric measurements recorded by the SUT handler; absent for pending cases. */
   scores?: readonly ScoreEntry[];
+  /** Statement-level IR metrics computed from qrels; absent when no qrel applies. */
+  ir?: IRResult | null;
   assertions: AssertionResult[];
   /** Set when the SUT threw instead of returning output. */
   error?: string;
@@ -40,6 +43,16 @@ export interface CaseResult {
 }
 
 export interface LatencyStats { p50: number; p95: number; max: number }
+
+export interface IRAggregate {
+  cases: number;
+  recallAt1: number | null;
+  recallAt3: number | null;
+  recallAt5: number | null;
+  recallAt10: number | null;
+  mrr: number | null;
+  ndcgAt5: number | null;
+}
 
 export interface EvalMetrics {
   total: number;
@@ -71,6 +84,8 @@ export interface EvalMetrics {
   correctionTemporalCorrectness: number | null;
   /** Slice 6 rates over executed cases tagged with each retrieval property. */
   retrievalRecallAtK: number | null;
+  /** Computed Statement-level IR metrics; distinct from retrievalRecallAtK pass-rate. */
+  ir: IRAggregate;
   citationValidity: number | null;
   unsupportedClaimRate: number | null;
   entityGrounding: number | null;
@@ -121,6 +136,25 @@ export function meanScore(results: CaseResult[], name: string): number | null {
   return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+function meanDefined(values: (number | null | undefined)[]): number | null {
+  const defined = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  if (defined.length === 0) return null;
+  return defined.reduce((sum, value) => sum + value, 0) / defined.length;
+}
+
+function aggregateIR(results: CaseResult[]): IRAggregate {
+  const irs = results.filter((r) => r.status !== "pending").map((r) => r.ir).filter((ir): ir is IRResult => Boolean(ir));
+  return {
+    cases: irs.length,
+    recallAt1: meanDefined(irs.map((ir) => ir.recallAt1)),
+    recallAt3: meanDefined(irs.map((ir) => ir.recallAt3)),
+    recallAt5: meanDefined(irs.map((ir) => ir.recallAt5)),
+    recallAt10: meanDefined(irs.map((ir) => ir.recallAt10)),
+    mrr: meanDefined(irs.map((ir) => ir.mrr)),
+    ndcgAt5: meanDefined(irs.map((ir) => ir.ndcgAt5)),
+  };
+}
+
 export function computeMetrics(results: CaseResult[]): EvalMetrics {
   const executed = results.filter((r) => r.status !== "pending");
   const latencies = executed.map((r) => r.latencyMs).sort((a, b) => a - b);
@@ -139,6 +173,7 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     ).length,
     correctionTemporalCorrectness: passRate(results, "correction_temporal_correctness"),
     retrievalRecallAtK: passRate(results, "retrieval_recall_at_k"),
+    ir: aggregateIR(results),
     citationValidity: passRate(results, "citation_validity"),
     unsupportedClaimRate: passRate(results, "unsupported_claim_rate"),
     entityGrounding: passRate(results, "entity_grounding"),

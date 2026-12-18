@@ -2,6 +2,11 @@
   "algorithm": "sha256",
   "files": {
     "a-crm-shortlist-decision-recall.json": "32ecd46978c9a6822a01fa6618e6d89e0d799acd5afdae2e62832bdedd68615c",
+    "abl-a-fulltext-only.json": "405ab463ca69fae094955f5467e26a32627b7b6a496b5398ff1e908d9913c191",
+    "abl-b-graph-only.json": "82c825b838ceda5aab879b9633d3c096d79d52af8c2edac5d4fd64c896aa28ce",
+    "abl-c-vector-only.json": "c8b90eb1c076598d0fce36709ae73f970f6b7faf3e8e851df668ce0e77a0ec47",
+    "abl-d-graph-fulltext.json": "d6972e11629eba4efca51cd122963507cfdd4a11242ce52b67116da0d30eadff",
+    "abl-e-full-hybrid.json": "38ea5bcab4bbd6f4363da5a7ebac3d2663445f1095ff672af69c3a3636c1d5fe",
     "adv-changed-facts-pricing.json": "9cdb3ce55cab3e5a5b9c70bbf9486c0686fb7309a38dfa3c8a436cfd0ccc1721",
     "adv-conflicting-sources.json": "74f44e27badf164bea1ad3021ab2cff327c2cddbff57d1b544e5b5fb5925ba10",
     "adv-dimension-mismatch-never-differenced.json": "2e4f217db57d4b2e618ecd03811d5c57dadecf6dca472b91752d09fedbc8b992",
