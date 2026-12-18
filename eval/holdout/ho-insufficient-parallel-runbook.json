@@ -1,0 +1,27 @@
+{
+  "id": "ho-insufficient-parallel-runbook",
+  "title": "Holdout: insufficient evidence for an unrecorded runbook migration",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "answer",
+    "question": "Did we migrate the runbook to Linear?",
+    "entities": [],
+    "episodes": [],
+    "statements": [],
+    "synthesis": { "claims": [] }
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "answer.status", "op": "eq", "value": "insufficient_evidence" },
+    { "path": "answer.claims.length", "op": "eq", "value": 0 }
+  ],
+  "metrics": ["unsupported_claim_rate"],
+  "noChangeTrap": false,
+  "rationale": "Holdout abstention case using a new question and no supplied evidence.",
+  "slice": 10,
+  "dataset": "holdout",
+  "datasetVersion": "holdout-v1",
+  "qrelId": "ho-insufficient-parallel-runbook",
+  "evidenceClass": "holdout"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "ho-temporal-asof-vercel-release",
+  "title": "Holdout: historical transaction-time selection for a release decision",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "Vercel release decision",
+    "query": { "entityIds": ["ent:vercel"], "asOfTx": "2026-11-09T00:00:00.000Z" },
+    "entities": [
+      { "id": "ent:vercel", "type": "product", "canonicalName": "Vercel", "aliases": [], "status": "active", "createdAt": "2026-11-02T10:00:00.000Z", "updatedAt": "2026-11-02T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-ho-vercel", "externalId": "ext-ho-vercel", "sessionId": "ho", "seq": 0, "role": "user", "text": "We planned the Vercel release.", "occurredAt": "2026-11-02T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-02T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-ho-vercel-old", "subjectId": "ent:vercel", "predicate": "planned", "objectValue": "release", "modality": "proposed", "recordedAt": "2026-11-02T10:00:00.000Z", "validFrom": "2026-11-02T00:00:00.000Z", "episodeId": "ep-ho-vercel", "quote": "We planned the Vercel release." },
+      { "id": "st-ho-vercel-current", "subjectId": "ent:vercel", "predicate": "shipped", "objectValue": "release", "modality": "decided", "recordedAt": "2026-11-18T10:00:00.000Z", "validFrom": "2026-11-18T00:00:00.000Z", "episodeId": "ep-ho-vercel", "quote": "We planned the Vercel release." }
+    ],
+    "events": [
+      { "id": "lc:ho-vercel", "kind": "superseded", "targetId": "st-ho-vercel-old", "replacementId": "st-ho-vercel-current", "at": "2026-11-18T10:00:00.000Z", "actor": "user", "reason": "release shipped", "planHash": "ho-vercel" }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.length", "op": "eq", "value": 1 },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-ho-vercel-old" }
+  ],
+  "metrics": ["temporal_correctness"],
+  "noChangeTrap": false,
+  "rationale": "Holdout temporal case with different entity and predicate from dev correction fixtures.",
+  "slice": 10,
+  "dataset": "holdout",
+  "datasetVersion": "holdout-v1",
+  "qrelId": "ho-temporal-asof-vercel-release",
+  "evidenceClass": "holdout"
+}

@@ -65,6 +65,12 @@ export function formatReport(report: EvalReport): string {
 
   lines.push("");
   lines.push(`cases: ${m.total} total | executed=${m.executed} (pass=${m.passed}, fail=${m.failed}) | pending=${m.pending}`);
+  if (report.reproducibility) {
+    const r = report.reproducibility;
+    lines.push(`commit: ${r.commitSha ?? "unknown"} | dataset ${r.datasetVersion} | generated ${r.generatedAt}`);
+    lines.push(`evidence classes: ${r.evidenceClasses.join(", ")}`);
+    lines.push(`runtime: node ${r.runtime.node} ${r.runtime.platform}/${r.runtime.arch}`);
+  }
   lines.push(`historical recall correctness: ${pct(m.recallCorrectness)}`);
   lines.push(`temporal correctness:          ${pct(m.temporalCorrectness)}`);
   lines.push(`correction temporal correctness: ${pct(m.correctionTemporalCorrectness)}`);

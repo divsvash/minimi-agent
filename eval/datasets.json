@@ -1,0 +1,22 @@
+{
+  "version": "datasets-v1",
+  "dev": {
+    "version": "dev-v1",
+    "directory": "eval/golden",
+    "directoryHash": "e8291fd4a2daf0c5204b833cff2e3e98ff2e909d15071d18cae7f50c677e18ba",
+    "lockFile": "eval/fixtures.lock.json",
+    "lockHash": "2308be590c46c7e142dbf495aa046cadcffa0258adf8a072d188432d81ace9f9"
+  },
+  "holdout": {
+    "version": "holdout-v1",
+    "directory": "eval/holdout",
+    "directoryHash": "c76ea2b5dc49c402b3eb6de6d4ff5781c4298be3a50bbb9643fecc2465658ed4",
+    "lockFile": "eval/holdout.lock.json",
+    "lockHash": "27867e0b41fa59160e6e6abbc4e39d55e0c4bbeb182601dfe6a44d3b16d8c6af"
+  },
+  "qrels": {
+    "version": "holdout-v1",
+    "file": "eval/qrels.json",
+    "hash": "bdc1598ebaeb05373804bdafb88710fee13f5a7f67b3f8d89890ff8816bf91a1"
+  }
+}

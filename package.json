@@ -4,7 +4,9 @@
   "private": true,
   "description": "Minimi — conversational agent with persistent, temporal, relational memory. Slices 1–9 implemented and offline-verified (Neo4j integration runs pending approval); Slice 9 adds durable change monitoring and immutable monitor outcomes.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/index.ts",
@@ -21,7 +23,7 @@
   },
   "dependencies": {
     "express": "^4.21.2",
-    "neo4j-driver": "^5.28.1",
+    "neo4j-driver": "^5.28.3",
     "zod": "^3.24.1"
   },
   "devDependencies": {

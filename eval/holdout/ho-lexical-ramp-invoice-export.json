@@ -1,0 +1,32 @@
+{
+  "id": "ho-lexical-ramp-invoice-export",
+  "title": "Holdout: exact lexical query for invoice export capability",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "invoice export",
+    "entities": [
+      { "id": "ent:ramp", "type": "product", "canonicalName": "Ramp", "aliases": [], "status": "active", "createdAt": "2026-10-05T10:00:00.000Z", "updatedAt": "2026-10-05T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-ho-ramp", "externalId": "ext-ho-ramp", "sessionId": "ho", "seq": 0, "role": "user", "text": "Ramp supports invoice export.", "occurredAt": "2026-10-05T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-10-05T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-ho-ramp-export", "subjectId": "ent:ramp", "predicate": "supports", "objectValue": "invoice export", "modality": "asserted", "recordedAt": "2026-10-05T10:00:00.000Z", "validFrom": "2026-10-05T00:00:00.000Z", "episodeId": "ep-ho-ramp", "quote": "Ramp supports invoice export." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-ho-ramp-export" },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "fulltext" }
+  ],
+  "metrics": ["retrieval_recall_at_k", "path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "Holdout lexical retrieval case using a capability not present in the dev shortlist fixtures.",
+  "slice": 10,
+  "dataset": "holdout",
+  "datasetVersion": "holdout-v1",
+  "qrelId": "ho-lexical-ramp-invoice-export",
+  "evidenceClass": "holdout"
+}

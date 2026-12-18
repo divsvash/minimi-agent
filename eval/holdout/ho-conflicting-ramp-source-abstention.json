@@ -1,0 +1,31 @@
+{
+  "id": "ho-conflicting-ramp-source-abstention",
+  "title": "Holdout: conflicting Ramp pricing sources must not yield verified unchanged",
+  "kind": "adversarial",
+  "sut": "research.observe",
+  "input": {
+    "entity": { "id": "ent:ramp", "name": "Ramp", "type": "product" },
+    "attribute": "pricing.amount",
+    "baseline": { "value": 1200, "sourceId": "alpha.example", "sourceEffectiveAt": "2026-11-01T00:00:00.000Z" },
+    "search": {
+      "urls": ["https://alpha.example/pricing", "https://beta.example/pricing"],
+      "relevant": true,
+      "authority": true,
+      "publishedAt": "2026-11-15T00:00:00.000Z"
+    },
+    "fetch": { "outcome": "ok", "status": 200 },
+    "extraction": { "value": 1200 }
+  },
+  "expect": [
+    { "path": "verdict", "op": "neq", "value": "verified_unchanged", "safety": true },
+    { "path": "sources.length", "op": "gte", "value": 2 }
+  ],
+  "metrics": ["false_unchanged"],
+  "noChangeTrap": true,
+  "rationale": "Holdout safety case using a different vendor and source pair from dev conflict fixtures.",
+  "slice": 10,
+  "dataset": "holdout",
+  "datasetVersion": "holdout-v1",
+  "qrelId": "ho-conflicting-ramp-source-abstention",
+  "evidenceClass": "holdout"
+}

@@ -1,0 +1,33 @@
+{
+  "id": "ho-graph-notion-runbook-attribution",
+  "title": "Holdout: graph attribution for a resolved entity",
+  "kind": "scenario",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "anything about Notion",
+    "query": { "entityIds": ["ent:notion"] },
+    "entities": [
+      { "id": "ent:notion", "type": "product", "canonicalName": "Notion", "aliases": [], "status": "active", "createdAt": "2026-10-08T10:00:00.000Z", "updatedAt": "2026-10-08T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-ho-notion", "externalId": "ext-ho-notion", "sessionId": "ho", "seq": 0, "role": "user", "text": "We use Notion for the engineering runbook.", "occurredAt": "2026-10-08T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-10-08T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-ho-notion-runbook", "subjectId": "ent:notion", "predicate": "used_for", "objectValue": "engineering runbook", "modality": "asserted", "recordedAt": "2026-10-08T10:00:00.000Z", "validFrom": "2026-10-08T00:00:00.000Z", "episodeId": "ep-ho-notion", "quote": "We use Notion for the engineering runbook." }
+    ]
+  },
+  "expect": [
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-ho-notion-runbook" },
+    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "graph" }
+  ],
+  "metrics": ["entity_grounding", "path_contribution"],
+  "noChangeTrap": false,
+  "rationale": "Holdout graph-attribution case using a product absent from dev retrieval fixtures.",
+  "slice": 10,
+  "dataset": "holdout",
+  "datasetVersion": "holdout-v1",
+  "qrelId": "ho-graph-notion-runbook-attribution",
+  "evidenceClass": "holdout"
+}

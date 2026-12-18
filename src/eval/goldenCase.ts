@@ -91,5 +91,14 @@ export const GoldenCaseSchema = z.object({
   rationale: z.string().min(1),
   /** Slice in which the SUT becomes runnable. */
   slice: z.number().int().min(2).max(11),
+  /**
+   * Optional dataset provenance. Existing fixtures omit these fields; the loader
+   * interprets them backward-compatibly without rewriting original bytes.
+   */
+  dataset: z.enum(["dev", "holdout"]).optional(),
+  datasetVersion: z.string().optional(),
+  qrelId: z.string().optional(),
+  evidenceClass: z.string().optional(),
+  configFingerprint: z.string().optional(),
 });
 export type GoldenCase = z.infer<typeof GoldenCaseSchema>;

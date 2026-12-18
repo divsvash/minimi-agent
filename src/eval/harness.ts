@@ -11,6 +11,7 @@ import {
 } from "./summary.js";
 import { ScoreCollector } from "./scores.js";
 import { UsageCollector } from "./usage.js";
+import { collectRunMetadata, type ReproducibilityMetadata } from "./reproducibility.js";
 
 /**
  * SUT handler signature. The second argument is a per-case usage/cost collector —
@@ -34,6 +35,8 @@ export interface EvalReport {
   cost: CostSummary;
   /** Extraction measurements; mocked-provider runs are labelled as such. */
   extraction: ExtractionSummary;
+  /** Commit/dataset/runtime metadata for reproducibility. */
+  reproducibility?: ReproducibilityMetadata;
   failures: number;
 }
 
@@ -177,6 +180,7 @@ export async function runCases(cases: GoldenCase[], registry: SutRegistry): Prom
     challenge: summarizeScenarios(results),
     cost: summarizeCost(results),
     extraction: summarizeExtractionScores(results),
+    reproducibility: await collectRunMetadata(),
     failures: metrics.failed,
   };
 }

@@ -1,0 +1,82 @@
+{
+  "version": "holdout-v1",
+  "entries": {
+    "ho-lexical-ramp-invoice-export": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          { "id": "st-ho-ramp-export", "gain": 2, "reason": "exact lexical capability" }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          { "id": "ev:st-ho-ramp-export", "gain": 2, "reason": "exact supporting span" }
+        ]
+      },
+      "category": "lexical",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "ho-graph-notion-runbook-attribution": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          { "id": "st-ho-notion-runbook", "gain": 2, "reason": "entity-attributed runbook fact" }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          { "id": "ev:st-ho-notion-runbook", "gain": 2, "reason": "exact supporting span" }
+        ]
+      },
+      "category": "entity",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "ho-temporal-asof-vercel-release": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          { "id": "st-ho-vercel-old", "gain": 2, "reason": "current at as-of transaction time" }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          { "id": "ev:st-ho-vercel-old", "gain": 2, "reason": "supports historical belief" }
+        ]
+      },
+      "category": "temporal",
+      "temporalDifficulty": "hard",
+      "entityDifficulty": "none"
+    },
+    "ho-conflicting-ramp-source-abstention": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": []
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": []
+      },
+      "category": "safety",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "ho-insufficient-parallel-runbook": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": []
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": []
+      },
+      "category": "abstention",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "none"
+    }
+  }
+}
