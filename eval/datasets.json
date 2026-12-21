@@ -3,9 +3,9 @@
   "dev": {
     "version": "dev-v1",
     "directory": "eval/golden",
-    "directoryHash": "7fc41b10a227cc8719ceb961969dfd7ee59772fbee3dd5a9150a51a7781018b5",
+    "directoryHash": "ee14cf993096cfaf573dd0b84b1b2fe10dfcec3077fd669358c8520be4acacae",
     "lockFile": "eval/fixtures.lock.json",
-    "lockHash": "3193fead9d89499e2ef14e49538370380a9179d1526136277d8c4b8a0948e1e7"
+    "lockHash": "a0dc0595b791b7cd4c3e483a0956e4369bee769273bda46e86700504927db940"
   },
   "holdout": {
     "version": "holdout-v1",

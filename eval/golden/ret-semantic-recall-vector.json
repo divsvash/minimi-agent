@@ -7,22 +7,79 @@
     "mode": "retrieve",
     "question": "Which CRM made the shortlist?",
     "episodes": [
-      { "id": "ep-crm", "externalId": "ext-crm", "sessionId": "s", "seq": 0, "role": "user", "text": "We shortlisted HubSpot for the CRM.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+      {
+        "id": "ep-crm",
+        "externalId": "ext-crm",
+        "sessionId": "s",
+        "seq": 0,
+        "role": "user",
+        "text": "We shortlisted HubSpot for the CRM.",
+        "occurredAt": "2026-11-03T10:00:00.000Z",
+        "precision": "second",
+        "tz": "UTC",
+        "source": "chat",
+        "createdAt": "2026-11-03T10:00:00.000Z"
+      }
     ],
     "statements": [
-      { "id": "st-1", "subjectId": "ent:hubspot", "predicate": "shortlisted", "objectValue": "CRM", "modality": "shortlisted", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-crm", "quote": "We shortlisted HubSpot for the CRM." }
+      {
+        "id": "st-1",
+        "subjectId": "ent:hubspot",
+        "predicate": "shortlisted",
+        "objectValue": "CRM",
+        "modality": "shortlisted",
+        "recordedAt": "2026-11-03T10:00:00.000Z",
+        "validFrom": "2026-11-03T00:00:00.000Z",
+        "episodeId": "ep-crm",
+        "quote": "We shortlisted HubSpot for the CRM."
+      }
     ],
-    "embedding": { "model": "fixture-embed-v1", "dimensions": 2 },
-    "vectors": { "Which CRM made the shortlist?": [1, 0], "st-1": [1, 0] }
+    "embedding": {
+      "model": "fixture-embed-v1",
+      "dimensions": 2
+    },
+    "vectors": {
+      "Which CRM made the shortlist?": [
+        1,
+        0
+      ],
+      "st-1": [
+        1,
+        0
+      ]
+    }
   },
   "expect": [
-    { "path": "status", "op": "eq", "value": "ok" },
-    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-1" },
-    { "path": "retrieval.statements.0.paths", "op": "includes", "value": "vector" },
-    { "path": "vectorBasis", "op": "eq", "value": "scripted_fake" },
-    { "path": "productionVectorImplemented", "op": "eq", "value": false }
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "retrieval.statements.0.id",
+      "op": "eq",
+      "value": "st-1"
+    },
+    {
+      "path": "retrieval.statements.0.paths",
+      "op": "includes",
+      "value": "vector"
+    },
+    {
+      "path": "vectorBasis",
+      "op": "eq",
+      "value": "scripted_fake"
+    },
+    {
+      "path": "productionVectorImplemented",
+      "op": "eq",
+      "value": true
+    }
   ],
-  "metrics": ["retrieval_recall_at_k", "path_contribution"],
+  "metrics": [
+    "retrieval_recall_at_k",
+    "path_contribution"
+  ],
   "noChangeTrap": false,
   "rationale": "Scripted vectors demonstrate the vector leg's plumbing; they do not measure real semantic quality.",
   "slice": 6

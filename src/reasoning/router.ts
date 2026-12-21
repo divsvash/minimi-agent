@@ -8,12 +8,14 @@ const step = (n: number, op: PlanStep["op"], dependsOn: string[] = [], input: Re
 });
 
 /** One plan factory for router, LLM planner and fallback — same validated shape. */
-export function buildPlan(args: Omit<RetrievalPlan, "planHash">): RetrievalPlan {
+export function buildPlan(args: Omit<RetrievalPlan, "planHash" | "consistency"> & {
+  consistency?: RetrievalPlan["consistency"];
+}): RetrievalPlan {
   const plan = RetrievalPlanSchema.omit({ planHash: true }).parse(args);
   const planHash = "plan:" + ids.sha256(JSON.stringify([
     plan.question, plan.class, plan.source, plan.tz,
     plan.asOfValid ?? null, plan.asOfTx ?? null,
-    plan.entities, plan.predicates, plan.hops,
+    plan.entities, plan.predicates, plan.hops, plan.consistency,
     plan.timeRange ?? null, plan.needsVerification,
     plan.researchBudget ?? null, plan.steps,
   ]));
@@ -94,7 +96,9 @@ export function stepsFor(c: QueryClass, question = ""): PlanStep[] {
 }
 
 /** Rule-based first pass: no LLM, no network, deterministic for a given question. */
-export function routeQuery(input: { question: string; tz?: string; now?: Date }): RetrievalPlan {
+export function routeQuery(input: {
+  question: string; tz?: string; now?: Date; consistency?: "default" | "strong";
+}): RetrievalPlan {
   const classified = classify(input.question);
   return buildPlan({
     question: input.question,
@@ -104,6 +108,7 @@ export function routeQuery(input: { question: string; tz?: string; now?: Date })
     entities: [],
     predicates: [],
     hops: 1,
+    consistency: input.consistency ?? "default",
     needsVerification: classified.needsVerification,
     researchBudget: classified.class === "Q2" || classified.class === "Q3" || classified.class === "Q6"
       ? { maxCalls: 12, strategy: "cover_shortlist" }

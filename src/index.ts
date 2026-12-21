@@ -2,8 +2,18 @@ import { createApp } from "./api/app.js";
 import { migrate } from "./memory/migrate.js";
 import { JobLedger } from "./jobs/ledger.js";
 import { createDriver, neo4jConfigFromEnv } from "./interfaces/neo4j.js";
+import { createEmbeddingProvider, embeddingConfigFromEnv } from "./interfaces/embedding.js";
+import { Neo4jVectorIndex } from "./memory/neo4jVectorIndex.js";
+import { Neo4jLifecycleStore } from "./memory/lifecycleStore.js";
+import { Neo4jStatementStore } from "./memory/statementStore.js";
+import { Neo4jEpisodeReader } from "./memory/episodeReader.js";
+import { EpisodeStore as RawEpisodeStore } from "./memory/episodeStore.js";
+import { ExtractionService } from "./extraction/extractEpisode.js";
+import { ExtractionJobHandler } from "./extraction/extractionJobHandler.js";
+import { EmbeddingJobHandler } from "./jobs/embeddingJobHandler.js";
+import { ids } from "./core/ids.js";
 import { buildResearchRuntime } from "./research/runtime.js";
-import { buildAnswerPersistence, buildReasoningRuntime } from "./reasoning/runtime.js";
+import { buildAnswerPersistence, buildReasoningRuntime, unconfiguredLlm } from "./reasoning/runtime.js";
 import { Neo4jMonitorStore } from "./memory/monitorStore.js";
 import { Neo4jObservationStore } from "./memory/observationStore.js";
 import { Neo4jResolutionStore } from "./memory/resolutionStore.js";
@@ -20,17 +30,72 @@ async function main() {
     leaseSeconds: Number(process.env.JOB_LEASE_SECONDS ?? 120),
     sweepIntervalMs: 30_000,
   });
-  // Answer persistence is built first so the same fenced worker serves both
-  // research and answer jobs, and the reasoning runtime can enqueue answers.
+  // Answer persistence is built first so the same fenced worker serves answer,
+  // extraction, embedding, research and monitoring jobs.
   const answerPersistence = buildAnswerPersistence(driver);
-  const research = buildResearchRuntime(driver, ledger, process.env, undefined, [answerPersistence.answerHandler]);
+  const lifecycle = new Neo4jLifecycleStore(driver);
+  const statements = new Neo4jStatementStore(driver, lifecycle);
+  const resolutionStore = new Neo4jResolutionStore(driver);
+  const resolution = new EntityResolutionService(resolutionStore);
+
+  const embeddingConfig = embeddingConfigFromEnv(process.env);
+  const embeddingProvider = createEmbeddingProvider(embeddingConfig);
+  const vectorIndex = embeddingConfig && embeddingProvider
+    ? new Neo4jVectorIndex(driver, {
+      model: embeddingConfig.model, dimensions: embeddingConfig.dimensions,
+    })
+    : null;
+  if (vectorIndex) await vectorIndex.ensureIndex();
+
+  const embedHandler = embeddingProvider && vectorIndex
+    ? new EmbeddingJobHandler({
+      statements, provider: embeddingProvider, config: vectorIndex.config,
+    })
+    : null;
+
+  const extractionHandler = new ExtractionJobHandler<import("neo4j-driver").ManagedTransaction>({
+    episodes: new Neo4jEpisodeReader(new RawEpisodeStore(driver)),
+    // No production LLM adapter is configured: extraction jobs are explicit
+    // dead letters until one is supplied, not silently faked.
+    extractor: new ExtractionService({ provider: unconfiguredLlm }),
+    statements,
+    resolver: resolution,
+    resolutions: resolutionStore,
+    ...(embedHandler && embeddingProvider && vectorIndex
+      ? {
+        embedding: {
+          config: vectorIndex.config,
+          inputConstructionVersion: embeddingProvider.metadata?.inputConstructionVersion,
+          enqueue: async (tx, statementIds, config) => {
+            const payload = {
+              statementIds,
+              model: config.model,
+              dimensions: config.dimensions,
+              inputConstructionVersion: embeddingProvider.metadata?.inputConstructionVersion ?? "statement-v1",
+            };
+            await ledger.enqueueInTx(
+              tx, "embed", payload,
+              `embed:${ids.sha256(JSON.stringify(payload))}`,
+            );
+          },
+        },
+      }
+      : {}),
+  });
+
+  const extraHandlers = [
+    answerPersistence.answerHandler,
+    extractionHandler,
+    ...(embedHandler ? [embedHandler] : []),
+  ];
+  const research = buildResearchRuntime(driver, ledger, process.env, undefined, extraHandlers);
 
   // Slice 9: monitor scheduling/revalidation share the same worker and ledger.
   const monitoring = buildMonitoringRuntime({
     monitors: new Neo4jMonitorStore(driver),
     research: research.service,
     observations: new Neo4jObservationStore(driver),
-    resolution: new EntityResolutionService(new Neo4jResolutionStore(driver)),
+    resolution,
     ledger,
   });
   research.worker.register(...monitoring.handlers);
@@ -43,7 +108,12 @@ async function main() {
   const dueScanner = setInterval(scanDue, Math.max(5_000, Number(process.env.MONITOR_DUE_SCAN_MS ?? 30_000)));
   dueScanner.unref();
 
-  const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence, { monitoring });
+  const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence, {
+    monitoring,
+    ...(embeddingProvider && vectorIndex
+      ? { vector: { index: vectorIndex, provider: embeddingProvider } }
+      : {}),
+  });
   const { app } = createApp({ driver, research, reasoning, ledger, monitoring });
 
   // In-process sweeper: requeues expired running jobs, reaps invisible provisionals.
@@ -60,7 +130,11 @@ async function main() {
 
   const port = Number(process.env.PORT ?? 3000);
   const server = app.listen(port, () => {
-    console.log(`minimi listening on :${port} (research ${research.configured ? "configured" : "disabled"})`);
+    console.log(
+      `minimi listening on :${port} ` +
+      `(research ${research.configured ? "configured" : "disabled"}, ` +
+      `vector ${vectorIndex ? "configured" : "disabled"})`,
+    );
   });
 
   const shutdown = async (signal: string) => {

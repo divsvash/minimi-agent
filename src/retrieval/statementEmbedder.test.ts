@@ -89,6 +89,7 @@ test("extraction writes embeddings only when an embedder is injected", async () 
   assert.equal((await statements.byId(statements.allStatements()[0]!.id))!.embeddingModel, config.model);
 });
 
-test("production vector leg is explicitly marked not implemented", () => {
-  assert.equal(VECTOR_PRODUCTION_STATUS.implemented, false);
+test("production vector leg is explicitly marked implemented but configuration-gated", () => {
+  assert.equal(VECTOR_PRODUCTION_STATUS.implemented, true);
+  assert.match(VECTOR_PRODUCTION_STATUS.reason, /only active when EMBEDDING_PROVIDER is configured/);
 });

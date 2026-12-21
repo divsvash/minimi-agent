@@ -4,7 +4,7 @@ import { ProviderError, ValidationError } from "../core/errors.js";
 import { ids } from "../core/ids.js";
 import { noopTelemetry, type Telemetry } from "../core/telemetry.js";
 import type { JobLedger } from "../jobs/ledger.js";
-import type { LLMProvider } from "../contracts/ports.js";
+import type { EmbeddingProvider, LLMProvider, VectorIndex } from "../contracts/ports.js";
 import type { AnswerRecord, FlowResult, RetrievalPlan } from "../contracts/schemas.js";
 import type { MonitoringRuntime } from "../monitoring/runtime.js";
 import { Neo4jAnswerStore } from "../memory/answerStore.js";
@@ -38,6 +38,7 @@ export interface AnswerQuestionInput {
   question: string;
   tz?: string;
   entityNames?: string[];
+  consistency?: "default" | "strong";
   limits?: { maxSteps?: number; maxResearchCalls?: number; deadlineMs?: number };
 }
 
@@ -78,6 +79,8 @@ export interface ReasoningRuntimeOptions {
   model?: string;
   /** Only question-relevant monitor outcomes are injected into synthesis. */
   monitoring?: MonitoringRuntime<ManagedTransaction>;
+  /** Production vector leg; absent until a real provider/index are configured. */
+  vector?: { index: VectorIndex; provider: EmbeddingProvider };
   /** Offline seam for verifying the full question → durable record path. */
   flowDeps?: FlowDeps<ManagedTransaction>;
 }
@@ -115,6 +118,7 @@ export function buildReasoningRuntime(
       episodes,
       resolution: resolutionStore,
       fullText: new Neo4jFullTextIndex(driver),
+      ...(options.vector ? { vector: options.vector } : {}),
     }),
     research,
     synthesizer: new StructuredSynthesizer({ provider: llm, model: options.model }),
@@ -141,7 +145,7 @@ export function buildReasoningRuntime(
       if (!question) throw new ValidationError("question is required");
       const tz = input.tz ?? "UTC";
       const planned = await planQuestion(
-        { question, tz, now: clock.now() },
+        { question, tz, now: clock.now(), consistency: input.consistency ?? "default" },
         { llm, telemetry, model: options.model, maxAttempts: 2 },
       );
       const original = planned.plan.needsVerification

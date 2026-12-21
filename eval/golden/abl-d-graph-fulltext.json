@@ -151,7 +151,7 @@
     {
       "path": "productionVectorImplemented",
       "op": "eq",
-      "value": false
+      "value": true
     }
   ],
   "metrics": [

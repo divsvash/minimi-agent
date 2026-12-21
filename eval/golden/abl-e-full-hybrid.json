@@ -152,7 +152,7 @@
     {
       "path": "productionVectorImplemented",
       "op": "eq",
-      "value": false
+      "value": true
     },
     {
       "path": "retrievalTrace.fused.1.paths",

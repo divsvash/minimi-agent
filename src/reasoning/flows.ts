@@ -222,6 +222,7 @@ export function flowHandlers<TX extends object>(
       entities: Array.isArray(input.entities) ? input.entities as string[] : plan.entities,
       predicates: Array.isArray(input.predicates) ? input.predicates as string[] : plan.predicates,
       hops: typeof input.hops === "number" ? input.hops : plan.hops,
+      consistency: (input.consistency as "default" | "strong" | undefined) ?? plan.consistency,
       asOfValid: asDate(input.asOfValid ?? plan.asOfValid),
       asOfTx: asDate(input.asOfTx ?? plan.asOfTx),
     });

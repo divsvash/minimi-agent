@@ -131,7 +131,7 @@ test("the API enqueues fenced answer writes and reads the original record back",
   server.close();
 });
 
-test("the chat endpoint runs the flow and returns fenced answer persistence", async () => {
+test("the chat endpoint runs the flow and returns fenced answer persistence", async (t) => {
   const seen: unknown[] = [];
   const reasoning = {
     answers: {} as ReasoningRuntime["answers"],
@@ -155,6 +155,7 @@ test("the chat endpoint runs the flow and returns fenced answer persistence", as
     },
   } as unknown as ReasoningRuntime;
   const { server, url } = await listen(undefined, reasoning);
+  t.after(() => server.close());
   const res = await fetch(`${url}/chat`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ question: "What did I ask on 3 November?" }),
@@ -168,14 +169,50 @@ test("the chat endpoint runs the flow and returns fenced answer persistence", as
   assert.equal(body.persistence.status, "queued");
   assert.equal(body.persistence.durable, false);
   assert.equal(body.originalAnswerSource, "none");
-  assert.deepEqual(seen, [{ question: "What did I ask on 3 November?", tz: "UTC" }]);
+  assert.deepEqual(seen, [{ question: "What did I ask on 3 November?", tz: "UTC", consistency: "default" }]);
 
   const bad = await fetch(`${url}/chat`, {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ question: "" }),
   });
   assert.equal(bad.status, 400);
-  server.close();
+});
+
+test("the chat endpoint forwards explicit consistency to reasoning", async (t) => {
+  const seen: unknown[] = [];
+  const reasoning = {
+    answers: {} as ReasoningRuntime["answers"],
+    answerHandler: {} as ReasoningRuntime["answerHandler"],
+    persist: async () => ({ jobId: "job-answer", idempotencyKey: "answer:ans-1" }),
+    byId: async () => answer,
+    forVerification: async () => answer,
+    answerQuestion: async (input: unknown) => {
+      seen.push(input);
+      return {
+        question: "Are we sure this is still current?",
+        plan: { steps: [] },
+        result: { answerRecord: answer },
+        persistence: {
+          jobId: "job-answer", idempotencyKey: "answer:ans-1", answerId: answer.id,
+          status: "queued" as const, durable: false as const,
+        },
+        originalAnswerSource: "none" as const,
+        plannerFallback: false, plannerAttempts: 0, llmConfigured: false,
+      };
+    },
+  } as unknown as ReasoningRuntime;
+  const { server, url } = await listen(undefined, reasoning);
+  t.after(() => server.close());
+  const res = await fetch(`${url}/chat`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ question: "Are we sure this is still current?", consistency: "strong" }),
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(seen, [{
+    question: "Are we sure this is still current?",
+    tz: "UTC",
+    consistency: "strong",
+  }]);
 });
 
 test("a queued answer job is not readable until its fenced write commits", async () => {

@@ -228,6 +228,8 @@ export const RetrievalPlanSchema = z.object({
   entities: z.array(z.string()).default([]),
   predicates: z.array(z.string()).default([]),
   hops: z.number().int().min(1).max(2).default(1),
+  /** ADR-011: strong reads skip the vector leg. */
+  consistency: z.enum(["default", "strong"]).default("default"),
   timeRange: z.object({ date: z.string().min(1), tz: z.string().min(1) }).optional(),
   needsVerification: z.boolean().default(false),
   /** Explicit bounded fan-out strategy; research calls are bounded independently of DAG steps. */

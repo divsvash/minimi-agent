@@ -41,7 +41,7 @@ export interface PlannedQuestion {
 
 /** One planning pass, two retries at most, then a safe Q5 default. */
 export async function planQuestion(
-  input: { question: string; tz?: string; now?: Date },
+  input: { question: string; tz?: string; now?: Date; consistency?: "default" | "strong" },
   options: PlannerOptions,
 ): Promise<PlannedQuestion> {
   const routed = routeQuery(input);
@@ -92,6 +92,7 @@ export async function planQuestion(
         entities: data.entities,
         predicates: data.predicates,
         hops: Math.min(Math.max(data.hops, 1), 2),
+        consistency: input.consistency ?? "default",
         timeRange: data.timeRange,
         needsVerification: data.needsVerification,
         researchBudget: { maxCalls: 12, strategy: "cover_shortlist" },
@@ -113,6 +114,7 @@ export async function planQuestion(
       entities: [],
       predicates: [],
       hops: 1,
+      consistency: "default",
       needsVerification: false,
       researchBudget: { maxCalls: 0, strategy: "bounded_partial" },
       timeRange: undefined,

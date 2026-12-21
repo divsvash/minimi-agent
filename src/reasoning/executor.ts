@@ -164,6 +164,7 @@ export async function executePlan(plan: RetrievalPlan, deps: ExecutorDeps): Prom
         entities: plan.entities,
         predicates: plan.predicates,
         hops: plan.hops,
+        consistency: plan.consistency,
         needsVerification: plan.needsVerification,
         researchBudget: plan.researchBudget ?? null,
       },
