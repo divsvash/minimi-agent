@@ -105,6 +105,10 @@ export const StatementSchema = z
     embeddingDimensions: z.number().int().positive().optional(),
     embedding: z.array(z.number()).optional(),
     embeddingStatus: EmbeddingStatusSchema.optional(),
+    embeddingProvider: z.string().min(1).optional(),
+    embeddingModelRevision: z.string().min(1).optional(),
+    embeddingNormalization: z.string().min(1).optional(),
+    embeddingInputConstructionVersion: z.string().min(1).optional(),
     recordedAt: isoDateTime,
     /** Rebuildable projection of the lifecycle event log — never authoritative (ADR-004). */
     status: StatementStatusSchema.optional(),

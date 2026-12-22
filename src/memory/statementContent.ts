@@ -10,7 +10,15 @@ import type { Entity, Statement } from "../contracts/schemas.js";
  */
 export function immutableStatementContent(statement: Omit<
   Statement,
-  "status" | "embedding" | "embeddingModel" | "embeddingDimensions" | "embeddingStatus"
+  | "status"
+  | "embedding"
+  | "embeddingModel"
+  | "embeddingDimensions"
+  | "embeddingStatus"
+  | "embeddingProvider"
+  | "embeddingModelRevision"
+  | "embeddingNormalization"
+  | "embeddingInputConstructionVersion"
 >): unknown[] {
   return [
     statement.subjectId,
@@ -37,7 +45,15 @@ export function immutableStatementContent(statement: Omit<
 /** The same hash Neo4j stores as `Statement.contentHash` and checks on retries. */
 export function statementContentHash(statement: Omit<
   Statement,
-  "status" | "embedding" | "embeddingModel" | "embeddingDimensions" | "embeddingStatus"
+  | "status"
+  | "embedding"
+  | "embeddingModel"
+  | "embeddingDimensions"
+  | "embeddingStatus"
+  | "embeddingProvider"
+  | "embeddingModelRevision"
+  | "embeddingNormalization"
+  | "embeddingInputConstructionVersion"
 >): string {
   return ids.sha256(JSON.stringify(immutableStatementContent(statement)));
 }

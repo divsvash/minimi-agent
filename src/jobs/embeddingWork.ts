@@ -30,7 +30,9 @@ export function embeddingWorkTarget(input: {
   normalization?: string | null;
   inputConstructionVersion?: string | null;
 }): EmbeddingWorkTarget {
-  if (!input.provider) throw new Error("embedding work provider identity is required");
+  if (!input.provider || input.provider === "unknown") {
+    throw new Error("embedding work provider identity must be an explicit configured provider");
+  }
   if (!input.model) throw new Error("embedding work model is required");
   if (!Number.isInteger(input.dimensions) || input.dimensions <= 0) {
     throw new Error("embedding work dimensions must be a positive integer");

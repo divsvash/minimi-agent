@@ -56,6 +56,10 @@ function toStatement(r: Neo4jRecord): Statement {
     embeddingDimensions: p.embeddingDimensions === undefined ? undefined : Number(p.embeddingDimensions),
     embedding: Array.isArray(p.embedding) ? p.embedding.map(Number) : undefined,
     embeddingStatus: (p.embeddingStatus as Statement["embeddingStatus"]) ?? "not_requested",
+    embeddingProvider: p.embeddingProvider === undefined ? undefined : String(p.embeddingProvider),
+    embeddingModelRevision: p.embeddingModelRevision === undefined ? undefined : String(p.embeddingModelRevision),
+    embeddingNormalization: p.embeddingNormalization === undefined ? undefined : String(p.embeddingNormalization),
+    embeddingInputConstructionVersion: p.embeddingInputConstructionVersion === undefined ? undefined : String(p.embeddingInputConstructionVersion),
     recordedAt: asRequiredIso(p.recordedAt),
     status: (p.status as Statement["status"]) ?? "active",
   };
@@ -193,6 +197,8 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
                      s.timePrecision = $timePrecision, s.validity = $validity, s.validTimeZone = $validTimeZone,
                       s.embeddingModel = $embeddingModel, s.embeddingDimensions = $embeddingDimensions,
                       s.embedding = $embedding, s.embeddingStatus = $embeddingStatus,
+                      s.embeddingProvider = $embeddingProvider, s.embeddingModelRevision = $embeddingModelRevision,
+                      s.embeddingNormalization = $embeddingNormalization, s.embeddingInputConstructionVersion = $embeddingInputConstructionVersion,
                      s.recordedAt = datetime($recordedAt), s.status = 'active',
                      s.contentHash = $contentHash
        WITH s
@@ -222,6 +228,10 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         embeddingDimensions: statement.embeddingDimensions ?? null,
         embedding: statement.embedding ?? null,
         embeddingStatus: statement.embeddingStatus ?? "not_requested",
+        embeddingProvider: statement.embeddingProvider ?? null,
+        embeddingModelRevision: statement.embeddingModelRevision ?? null,
+        embeddingNormalization: statement.embeddingNormalization ?? null,
+        embeddingInputConstructionVersion: statement.embeddingInputConstructionVersion ?? null,
         recordedAt: statement.recordedAt,
         contentHash: hash,
       },
@@ -278,6 +288,10 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       model?: string;
       dimensions?: number;
       embedding?: number[];
+      provider?: string | null;
+      modelRevision?: string | null;
+      normalization?: string | null;
+      inputConstructionVersion?: string | null;
     },
   ): Promise<Statement> {
     if (update.status === "available") {
@@ -291,7 +305,11 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
        SET s.embeddingStatus = $status,
            s.embeddingModel = CASE WHEN $model IS NULL THEN s.embeddingModel ELSE $model END,
            s.embeddingDimensions = CASE WHEN $dimensions IS NULL THEN s.embeddingDimensions ELSE $dimensions END,
-           s.embedding = CASE WHEN $embedding IS NULL THEN s.embedding ELSE $embedding END
+           s.embedding = CASE WHEN $embedding IS NULL THEN s.embedding ELSE $embedding END,
+           s.embeddingProvider = CASE WHEN $provider IS NULL THEN s.embeddingProvider ELSE $provider END,
+           s.embeddingModelRevision = CASE WHEN $modelRevision IS NULL THEN s.embeddingModelRevision ELSE $modelRevision END,
+           s.embeddingNormalization = CASE WHEN $normalization IS NULL THEN s.embeddingNormalization ELSE $normalization END,
+           s.embeddingInputConstructionVersion = CASE WHEN $inputConstructionVersion IS NULL THEN s.embeddingInputConstructionVersion ELSE $inputConstructionVersion END
        RETURN s`,
       {
         id,
@@ -299,6 +317,10 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         model: update.model ?? null,
         dimensions: update.dimensions ?? null,
         embedding: update.embedding ?? null,
+        provider: update.provider ?? null,
+        modelRevision: update.modelRevision ?? null,
+        normalization: update.normalization ?? null,
+        inputConstructionVersion: update.inputConstructionVersion ?? null,
       },
     );
     if (records.length === 0) throw new NotFoundError(`statement ${id} does not exist`);

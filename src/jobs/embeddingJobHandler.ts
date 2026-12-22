@@ -100,6 +100,16 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
             model: this.deps.config.model,
             dimensions: this.deps.config.dimensions,
             embedding: vectors[i]!,
+            ...(parsed.shape === "canonical" ? {
+              provider: parsed.payload.provider,
+              // Explicit sentinel so "no revision" is distinguishable from "unknown/missing".
+              modelRevision: parsed.payload.modelRevision ?? "__none__",
+              normalization: parsed.payload.normalization,
+              inputConstructionVersion: parsed.payload.inputConstructionVersion,
+            } : {
+              // Legacy payloads do not carry provider/modelRevision/normalization.
+              inputConstructionVersion: parsed.payload.inputConstructionVersion,
+            }),
           });
         }
       },
@@ -125,18 +135,14 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
       && meta.inputConstructionVersion !== parsed.payload.inputConstructionVersion) return true;
 
     if (parsed.shape === "canonical") {
-      const expectedProvider = meta?.provider ?? this.deps.provider.model; // fallback not used; see below
-      // Provider identity must match the runtime provider identity.
-      const runtimeProvider = meta?.provider ?? "unknown";
-      if (parsed.payload.provider !== runtimeProvider) return true;
-      // Model revision is explicit (null when unavailable). If payload carries a
-      // revision, it must match the runtime revision; if runtime reports a revision,
-      // it must match the payload revision.
+      // Provider identity must be explicit at runtime; missing identity cannot be treated as compatible.
+      const runtimeProvider = meta?.provider;
+      if (!runtimeProvider || parsed.payload.provider !== runtimeProvider) return true;
+      // Model revision is explicit (null when unavailable). Payload must match runtime exactly.
       const runtimeRevision = meta?.modelRevision ?? null;
       if (parsed.payload.modelRevision !== runtimeRevision) return true;
       const runtimeNormalization = meta?.normalization ?? "none";
       if (parsed.payload.normalization !== runtimeNormalization) return true;
-      void expectedProvider;
     }
 
     return false;

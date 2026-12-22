@@ -21,7 +21,7 @@ export async function rebuildVectorIndexes(input: {
   ledger: JobLedger;
   config: VectorIndexConfig;
   /** Provider identity used in work identity (e.g. "hosted", "local"). */
-  provider?: string;
+  provider: string;
   modelRevision?: string | null;
   normalization?: string | null;
   inputConstructionVersion?: string;
@@ -33,7 +33,7 @@ export async function rebuildVectorIndexes(input: {
   const limit = Math.max(1, input.limit ?? 200);
   let enqueued = 0;
   const target = embeddingWorkTarget({
-    provider: input.provider ?? "unknown",
+    provider: input.provider,
     model: input.config.model,
     modelRevision: input.modelRevision ?? null,
     dimensions: input.config.dimensions,

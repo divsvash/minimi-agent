@@ -126,3 +126,36 @@ test("identical logical work requested through extraction and rebuild paths dedu
   assert.equal(extractionWork.key, rebuildWork.key);
   assert.deepEqual(extractionWork.payload, rebuildWork.payload);
 });
+test("missing provider identity cannot produce a valid canonical work key", () => {
+  assert.throws(() => embeddingWorkTarget({
+    provider: "",
+    model: "model-a",
+    dimensions: 2,
+  }), /explicit configured provider/);
+  assert.throws(() => embeddingWorkTarget({
+    provider: "unknown",
+    model: "model-a",
+    dimensions: 2,
+  }), /explicit configured provider/);
+});
+
+test("two distinct provider configurations produce different rebuild enqueue keys", async () => {
+  const { InMemoryLifecycleStore } = await import("../fakes/memoryLifecycleStore.js");
+  const { InMemoryStatementStore } = await import("../fakes/memoryStatementStore.js");
+  const { rebuildVectorIndexes } = await import("../memory/rebuildIndexes.js");
+  const write = {
+    statement: { id: "st-missing", subjectId: "ent:acme", predicate: "supports", objectKind: "literal" as const, objectValue: "x", polarity: "positive" as const, modality: "asserted" as const, assertedBy: "user" as const, epistemicStatus: "user_asserted" as const, confidence: 0.9, validFrom: null, validTo: null, timePrecision: "unknown" as const, validity: "open_ended" as const, recordedAt: "2026-11-01T00:00:00.000Z" },
+    evidence: [{ id: "ev:st-missing", kind: "episode_span" as const, episodeId: "ep", messageExternalId: "ext", spanStart: 0, spanEnd: 1, quote: "x" }],
+    entities: [{ id: "ent:acme", type: "product" as const, canonicalName: "Acme", aliases: [], status: "active" as const, createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z" }],
+  };
+  const mk = async (provider: string) => {
+    const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
+    await statements.insert({}, write);
+    const driver = { session: () => ({ run: async () => ({ records: [] }), close: async () => {} }) } as any;
+    const calls: { key: string }[] = [];
+    const ledger = { enqueue: async (_kind: string, _payload: unknown, key: string) => { calls.push({ key }); return "job"; } } as any;
+    await rebuildVectorIndexes({ driver, statements, ledger, config: { model: "model-a", dimensions: 2 }, provider, modelRevision: null, normalization: "none", inputConstructionVersion: "statement-v1" });
+    return calls[0]!.key;
+  };
+  assert.notEqual(await mk("hosted"), await mk("local"));
+});

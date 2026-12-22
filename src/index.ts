@@ -65,10 +65,24 @@ async function main() {
       ? {
         embedding: {
           config: vectorIndex.config,
-          inputConstructionVersion: embeddingProvider.metadata?.inputConstructionVersion,
+          provider: (() => {
+            const p = embeddingProvider.metadata?.provider ?? embeddingConfig?.kind;
+            if (p !== "hosted" && p !== "local") throw new Error("embedding target requires an explicit configured provider identity");
+            return p;
+          })(),
+          modelRevision: embeddingProvider.metadata?.modelRevision ?? embeddingConfig?.modelRevision ?? null,
+          normalization: embeddingProvider.metadata?.normalization ?? embeddingConfig?.normalization ?? "none",
+          inputConstructionVersion:
+            embeddingProvider.metadata?.inputConstructionVersion
+            ?? embeddingConfig?.inputConstructionVersion
+            ?? "statement-v1",
           enqueue: async (tx, statementId, config) => {
+            const providerIdentity = embeddingProvider.metadata?.provider ?? embeddingConfig?.kind;
+            if (providerIdentity !== "hosted" && providerIdentity !== "local") {
+              throw new Error("embedding enqueue requires an explicit configured provider identity");
+            }
             const target = embeddingWorkTarget({
-              provider: embeddingProvider.metadata?.provider ?? embeddingConfig?.kind ?? "unknown",
+              provider: providerIdentity,
               model: config.model,
               modelRevision: embeddingProvider.metadata?.modelRevision ?? embeddingConfig?.modelRevision ?? null,
               dimensions: config.dimensions,

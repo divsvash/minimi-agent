@@ -6,13 +6,48 @@ import { NotFoundError, ValidationError } from "../core/errors.js";
 import type {
   EntityResolver, ResolutionStore, StatementStore, VectorIndexConfig,
 } from "../contracts/ports.js";
-import type { ResolutionOutcome } from "../contracts/schemas.js";
+import type { ResolutionOutcome, Statement } from "../contracts/schemas.js";
 import type { EpisodeReader } from "../memory/episodeReader.js";
 import type { JobHandler, PreparedJob, WorkerJob } from "../jobs/worker.js";
 import type { ExtractionService } from "./extractEpisode.js";
 import type { StatementEmbedder } from "../retrieval/statementEmbedder.js";
 
 const ExtractPayloadSchema = z.object({ episodeId: z.string().min(1) });
+
+interface EmbeddingTarget {
+  provider: string;
+  model: string;
+  modelRevision: string | null;
+  dimensions: number;
+  normalization: string;
+  inputConstructionVersion: string;
+}
+
+function isCompatibleAvailableEmbedding(
+  statement: Statement | null,
+  target: EmbeddingTarget,
+): boolean {
+  if (!statement) return false;
+  if (statement.embeddingStatus !== "available") return false;
+  if (!Array.isArray(statement.embedding) || statement.embedding.length !== target.dimensions) return false;
+  if (statement.embeddingModel !== target.model) return false;
+  if (statement.embeddingDimensions !== target.dimensions) return false;
+  // Missing/unknown provider identity cannot be considered compatible.
+  if (!target.provider || target.provider === "unknown") return false;
+  if (!statement.embeddingProvider || statement.embeddingProvider === "unknown") return false;
+  if (statement.embeddingProvider !== target.provider) return false;
+  // Missing metadata is not proof of compatibility (do not invent certainty).
+  if (statement.embeddingNormalization === undefined) return false;
+  if (statement.embeddingNormalization !== target.normalization) return false;
+  if (statement.embeddingInputConstructionVersion === undefined) return false;
+  if (statement.embeddingInputConstructionVersion !== target.inputConstructionVersion) return false;
+  // Model revision: stored value must be explicitly present to prove compatibility.
+  // "__none__" is the explicit "no revision reported" sentinel.
+  const targetRevision = target.modelRevision ?? "__none__";
+  if (statement.embeddingModelRevision === undefined) return false;
+  if (statement.embeddingModelRevision !== targetRevision) return false;
+  return true;
+}
 
 export interface ExtractionJobHandlerDeps<TX extends object> {
   episodes: EpisodeReader;
@@ -27,6 +62,9 @@ export interface ExtractionJobHandlerDeps<TX extends object> {
   /** Slice 10: derived embeddings requested asynchronously inside the same fence. */
   embedding?: {
     config: VectorIndexConfig;
+    provider: string;
+    modelRevision?: string | null;
+    normalization?: string | null;
     inputConstructionVersion?: string;
     enqueue(tx: TX, statementId: string, config: VectorIndexConfig): Promise<void>;
   };
@@ -126,11 +164,19 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
       commit: async (tx) => {
         for (const write of writes) await this.deps.statements.insert(tx, write);
         if (this.deps.embedding && !this.deps.embedder) {
-          const statementIds = writes.map((write) => write.statement.id);
-          for (const id of statementIds) {
+          const target = {
+            provider: this.deps.embedding.provider,
+            model: this.deps.embedding.config.model,
+            modelRevision: this.deps.embedding.modelRevision ?? null,
+            dimensions: this.deps.embedding.config.dimensions,
+            normalization: this.deps.embedding.normalization ?? "none",
+            inputConstructionVersion: this.deps.embedding.inputConstructionVersion ?? "statement-v1",
+          };
+          for (const write of writes) {
+            const id = write.statement.id;
+            const existing = await this.deps.statements.byId(id);
+            if (isCompatibleAvailableEmbedding(existing, target)) continue;
             await this.deps.statements.updateEmbedding(tx, id, { status: "pending" });
-          }
-          for (const id of statementIds) {
             await this.deps.embedding.enqueue(tx, id, this.deps.embedding.config);
           }
         }

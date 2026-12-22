@@ -138,3 +138,22 @@ test("legacy batch payload remains processable", async () => {
   assert.equal((await statements.byId("st-embed"))!.embeddingStatus, "available");
 });
 
+test("canonical embedding persists provider/modelRevision/normalization/inputConstructionVersion metadata", async () => {
+  const { statements } = await seeded();
+  const ledger = new InMemoryJobLedger(() => new Date("2026-11-01T01:00:00.000Z"), 120_000, 0);
+  const handler = new EmbeddingJobHandler({ statements, provider: provider([[0.1, 0.2]], { provider: "scripted", modelRevision: "rev-9", normalization: "l2", inputConstructionVersion: "statement-v1" }), config });
+  const worker = new JobWorker(ledger, [handler], { workerId: "embed-worker", leaseRenewMs: 0 });
+  const { embeddingWorkPayload, embeddingWorkTarget } = await import("./embeddingWork.js");
+  const target = embeddingWorkTarget({ provider: "scripted", model: config.model, modelRevision: "rev-9", dimensions: config.dimensions, normalization: "l2", inputConstructionVersion: "statement-v1" });
+  const work = embeddingWorkPayload("st-embed", target);
+  ledger.enqueue("embed", work.payload, work.key, { maxAttempts: 1 });
+
+  const outcome = await worker.runOnce();
+  assert.equal(outcome, "completed");
+  const stored = (await statements.byId("st-embed"))!;
+  assert.equal(stored.embeddingStatus, "available");
+  assert.equal(stored.embeddingProvider, "scripted");
+  assert.equal(stored.embeddingModelRevision, "rev-9");
+  assert.equal(stored.embeddingNormalization, "l2");
+  assert.equal(stored.embeddingInputConstructionVersion, "statement-v1");
+});

@@ -132,6 +132,10 @@ export interface StatementStore<TX extends object = object> {
       model?: string;
       dimensions?: number;
       embedding?: number[];
+      provider?: string | null;
+      modelRevision?: string | null;
+      normalization?: string | null;
+      inputConstructionVersion?: string | null;
     },
   ): Promise<Statement>;
 }

@@ -198,6 +198,10 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       model?: string;
       dimensions?: number;
       embedding?: number[];
+      provider?: string | null;
+      modelRevision?: string | null;
+      normalization?: string | null;
+      inputConstructionVersion?: string | null;
     },
   ): Promise<Statement> {
     const state = isMemoryTransaction(tx) ? tx.workingCopy<StoreState>(this) : this.liveState();
@@ -215,6 +219,10 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       ...(update.model ? { embeddingModel: update.model } : {}),
       ...(update.dimensions ? { embeddingDimensions: update.dimensions } : {}),
       ...(update.embedding ? { embedding: [...update.embedding] } : {}),
+      ...(update.provider ? { embeddingProvider: update.provider } : {}),
+      ...(update.modelRevision ? { embeddingModelRevision: update.modelRevision } : {}),
+      ...(update.normalization ? { embeddingNormalization: update.normalization } : {}),
+      ...(update.inputConstructionVersion ? { embeddingInputConstructionVersion: update.inputConstructionVersion } : {}),
     };
     state.statements.set(id, next);
     return structuredClone(next);
