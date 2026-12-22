@@ -18,6 +18,9 @@ const statements = new Neo4jStatementStore(driver, new Neo4jLifecycleStore(drive
 const result = await rebuildVectorIndexes({
   driver, statements, ledger,
   config: { model: config.model, dimensions: config.dimensions },
+  provider: config.kind,
+  modelRevision: config.modelRevision ?? null,
+  normalization: config.normalization,
   inputConstructionVersion: config.inputConstructionVersion,
   limit: Number(process.env.REBUILD_LIMIT ?? 200),
 });

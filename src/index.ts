@@ -11,7 +11,7 @@ import { EpisodeStore as RawEpisodeStore } from "./memory/episodeStore.js";
 import { ExtractionService } from "./extraction/extractEpisode.js";
 import { ExtractionJobHandler } from "./extraction/extractionJobHandler.js";
 import { EmbeddingJobHandler } from "./jobs/embeddingJobHandler.js";
-import { ids } from "./core/ids.js";
+import { embeddingWorkPayload, embeddingWorkTarget } from "./jobs/embeddingWork.js";
 import { buildResearchRuntime } from "./research/runtime.js";
 import { buildAnswerPersistence, buildReasoningRuntime, unconfiguredLlm } from "./reasoning/runtime.js";
 import { Neo4jMonitorStore } from "./memory/monitorStore.js";
@@ -66,17 +66,20 @@ async function main() {
         embedding: {
           config: vectorIndex.config,
           inputConstructionVersion: embeddingProvider.metadata?.inputConstructionVersion,
-          enqueue: async (tx, statementIds, config) => {
-            const payload = {
-              statementIds,
+          enqueue: async (tx, statementId, config) => {
+            const target = embeddingWorkTarget({
+              provider: embeddingProvider.metadata?.provider ?? embeddingConfig?.kind ?? "unknown",
               model: config.model,
+              modelRevision: embeddingProvider.metadata?.modelRevision ?? embeddingConfig?.modelRevision ?? null,
               dimensions: config.dimensions,
-              inputConstructionVersion: embeddingProvider.metadata?.inputConstructionVersion ?? "statement-v1",
-            };
-            await ledger.enqueueInTx(
-              tx, "embed", payload,
-              `embed:${ids.sha256(JSON.stringify(payload))}`,
-            );
+              normalization: embeddingProvider.metadata?.normalization ?? embeddingConfig?.normalization ?? "none",
+              inputConstructionVersion:
+                embeddingProvider.metadata?.inputConstructionVersion
+                ?? embeddingConfig?.inputConstructionVersion
+                ?? "statement-v1",
+            });
+            const work = embeddingWorkPayload(statementId, target);
+            await ledger.enqueueInTx(tx, "embed", work.payload, work.key);
           },
         },
       }

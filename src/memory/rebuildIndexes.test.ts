@@ -39,20 +39,69 @@ test("rebuild re-enqueues only missing or incompatible embeddings", async () => 
       close: async () => {},
     }),
   } as unknown as Driver;
-  const calls: string[] = [];
+  const calls: { kind: string; payload: unknown; key: string }[] = [];
   const ledger = {
     enqueue: async (kind: string, payload: unknown, key: string) => {
-      calls.push(`${kind}:${key}:${JSON.stringify(payload)}`);
+      calls.push({ kind, payload, key });
       return "job";
     },
   } as unknown as JobLedger;
 
   const result = await rebuildVectorIndexes({
-    driver, statements, ledger, config: { model: "model-a", dimensions: 2 },
+    driver, statements, ledger,
+    config: { model: "model-a", dimensions: 2 },
+    provider: "local",
+    modelRevision: null,
+    normalization: "none",
+    inputConstructionVersion: "statement-v1",
   });
   assert.equal(result.scanned, 2);
   assert.equal(result.enqueued, 1);
   assert.equal(calls.length, 1);
-  assert.match(calls[0]!, /^embed:embed:/);
-  assert.match(calls[0]!, /st-missing/);
+  assert.equal(calls[0]!.kind, "embed");
+  assert.match(calls[0]!.key, /^embed:/);
+  const payload = calls[0]!.payload as Record<string, unknown>;
+  assert.equal(payload.statementId, "st-missing");
+  assert.equal(payload.provider, "local");
+  assert.equal(payload.model, "model-a");
+  assert.equal(payload.dimensions, 2);
+  assert.equal(payload.inputConstructionVersion, "statement-v1");
+  assert.equal("statementIds" in payload, false);
+});
+test("rebuild uses canonical embedding work identity (dedupes with identical logical work)", async () => {
+  const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
+  await statements.insert({}, statement("st-missing"));
+  const driver = {
+    session: () => ({ run: async () => ({ records: [] }), close: async () => {} }),
+  } as unknown as Driver;
+  const calls: { kind: string; payload: unknown; key: string }[] = [];
+  const ledger = {
+    enqueue: async (kind: string, payload: unknown, key: string) => {
+      calls.push({ kind, payload, key });
+      return "job";
+    },
+  } as unknown as JobLedger;
+
+  await rebuildVectorIndexes({
+    driver, statements, ledger,
+    config: { model: "model-a", dimensions: 2 },
+    provider: "local",
+    modelRevision: "rev-1",
+    normalization: "none",
+    inputConstructionVersion: "statement-v1",
+  });
+
+  const { embeddingWorkPayload, embeddingWorkTarget } = await import("../jobs/embeddingWork.js");
+  const work = embeddingWorkPayload("st-missing", embeddingWorkTarget({
+    provider: "local", model: "model-a", modelRevision: "rev-1", dimensions: 2, normalization: "none", inputConstructionVersion: "statement-v1",
+  }));
+  assert.equal(calls[0]!.key, work.key);
+  assert.deepEqual(calls[0]!.payload, work.payload);
+});
+
+test("different configurations do not deduplicate", async () => {
+  const { embeddingWorkPayload, embeddingWorkTarget } = await import("../jobs/embeddingWork.js");
+  const a = embeddingWorkPayload("st-1", embeddingWorkTarget({ provider: "local", model: "model-a", modelRevision: null, dimensions: 2, normalization: "none", inputConstructionVersion: "statement-v1" }));
+  const b = embeddingWorkPayload("st-1", embeddingWorkTarget({ provider: "local", model: "model-b", modelRevision: null, dimensions: 2, normalization: "none", inputConstructionVersion: "statement-v1" }));
+  assert.notEqual(a.key, b.key);
 });

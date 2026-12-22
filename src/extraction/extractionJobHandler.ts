@@ -28,7 +28,7 @@ export interface ExtractionJobHandlerDeps<TX extends object> {
   embedding?: {
     config: VectorIndexConfig;
     inputConstructionVersion?: string;
-    enqueue(tx: TX, statementIds: string[], config: VectorIndexConfig): Promise<void>;
+    enqueue(tx: TX, statementId: string, config: VectorIndexConfig): Promise<void>;
   };
   clock?: Clock;
 }
@@ -130,7 +130,9 @@ export class ExtractionJobHandler<TX extends object> implements JobHandler<TX> {
           for (const id of statementIds) {
             await this.deps.statements.updateEmbedding(tx, id, { status: "pending" });
           }
-          await this.deps.embedding.enqueue(tx, statementIds, this.deps.embedding.config);
+          for (const id of statementIds) {
+            await this.deps.embedding.enqueue(tx, id, this.deps.embedding.config);
+          }
         }
         if (this.deps.resolutions) {
           for (const outcome of resolutionOutcomes) {
