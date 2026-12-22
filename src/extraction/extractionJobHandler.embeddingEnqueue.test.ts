@@ -145,9 +145,12 @@ test("extraction and rebuild enqueue paths produce identical logical work identi
   // Rebuild actual enqueue path.
   const statements2 = new InMemoryStatementStore(new InMemoryLifecycleStore());
   await statements2.insert({}, write);
-  const driver = { session: () => ({ run: async () => ({ records: [] }), close: async () => {} }) } as any;
+  const driver = { session: () => ({ run: async () => ({ records: [] }), executeWrite: async (fn: (tx: unknown) => Promise<unknown>) => fn({}), close: async () => {} }) } as any;
   const rebuildCalls: { payload: unknown; key: string }[] = [];
-  const ledger = { enqueue: async (_kind: string, payload: unknown, key: string) => { rebuildCalls.push({ payload, key }); return "job"; } } as any;
+  const ledger = {
+    enqueue: async (_kind: string, payload: unknown, key: string) => { rebuildCalls.push({ payload, key }); return "job"; },
+    enqueueInTx: async (_tx: unknown, _kind: string, payload: unknown, key: string) => { rebuildCalls.push({ payload, key }); return "job"; },
+  } as any;
   const { rebuildVectorIndexes } = await import("../memory/rebuildIndexes.js");
   await rebuildVectorIndexes({
     driver, statements: statements2, ledger,

@@ -7,6 +7,16 @@ import { InMemoryLifecycleStore } from "../fakes/memoryLifecycleStore.js";
 import { InMemoryStatementStore } from "../fakes/memoryStatementStore.js";
 import { rebuildVectorIndexes } from "./rebuildIndexes.js";
 
+function fakeDriver() {
+  return {
+    session: () => ({
+      run: async () => ({ records: [] }),
+      executeWrite: async (fn: (tx: unknown) => Promise<unknown>) => fn({}),
+      close: async () => {},
+    }),
+  } as unknown as Driver;
+}
+
 const statement = (id: string): StatementWrite => ({
   statement: {
     id, subjectId: "ent:acme", predicate: "supports", objectKind: "literal",
@@ -31,17 +41,17 @@ test("rebuild re-enqueues only missing or incompatible embeddings", async () => 
   await statements.insert({}, statement("st-missing"));
   await statements.updateEmbedding({}, "st-ok", {
     status: "available", model: "model-a", dimensions: 2, embedding: [0.1, 0.2],
+    provider: "local", modelRevision: "__none__", normalization: "none", inputConstructionVersion: "statement-v1",
   });
 
-  const driver = {
-    session: () => ({
-      run: async () => ({ records: [] }),
-      close: async () => {},
-    }),
-  } as unknown as Driver;
+  const driver = fakeDriver();
   const calls: { kind: string; payload: unknown; key: string }[] = [];
   const ledger = {
     enqueue: async (kind: string, payload: unknown, key: string) => {
+      calls.push({ kind, payload, key });
+      return "job";
+    },
+    enqueueInTx: async (_tx: unknown, kind: string, payload: unknown, key: string) => {
       calls.push({ kind, payload, key });
       return "job";
     },
@@ -71,12 +81,14 @@ test("rebuild re-enqueues only missing or incompatible embeddings", async () => 
 test("rebuild uses canonical embedding work identity (dedupes with identical logical work)", async () => {
   const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
   await statements.insert({}, statement("st-missing"));
-  const driver = {
-    session: () => ({ run: async () => ({ records: [] }), close: async () => {} }),
-  } as unknown as Driver;
+  const driver = fakeDriver();
   const calls: { kind: string; payload: unknown; key: string }[] = [];
   const ledger = {
     enqueue: async (kind: string, payload: unknown, key: string) => {
+      calls.push({ kind, payload, key });
+      return "job";
+    },
+    enqueueInTx: async (_tx: unknown, kind: string, payload: unknown, key: string) => {
       calls.push({ kind, payload, key });
       return "job";
     },

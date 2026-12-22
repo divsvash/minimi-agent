@@ -111,6 +111,12 @@ export class JobLedger {
   ): Promise<string> {
     // Default nextRunAt is backdated a few seconds: a new job must be eligible
     // immediately even if the Neo4j host clock drifts backwards briefly.
+    // ON MATCH is conditional: only dead jobs are revived automatically.
+    // Pending/running/completed are left untouched (no duplicate active work,
+    // no unnecessary completed-job revival). Revive resets attempts/error/lease/
+    // worker/nextRunAt so an exhausted dead job is claimable again; claimGeneration
+    // is preserved (monotonic) and the next claim increments it, invalidating any
+    // previous worker generation.
     const { records } = await tx.run(
       `MERGE (j:Job {idempotencyKey: $key})
        ON CREATE SET j.id = $id, j.kind = $kind, j.payloadJson = $payload,
@@ -118,6 +124,14 @@ export class JobLedger {
                      j.maxAttempts = $maxAttempts, j.claimGeneration = 0,
                      j.nextRunAt = coalesce(datetime($nextRunAt), datetime() - duration({seconds: 5})),
                      j.createdAt = datetime()
+       ON MATCH SET j.status = CASE WHEN j.status = 'dead' THEN 'pending' ELSE j.status END,
+                    j.attempts = CASE WHEN j.status = 'dead' THEN 0 ELSE j.attempts END,
+                    j.workerId = CASE WHEN j.status = 'dead' THEN null ELSE j.workerId END,
+                    j.leaseUntil = CASE WHEN j.status = 'dead' THEN null ELSE j.leaseUntil END,
+                    j.lastError = CASE WHEN j.status = 'dead' THEN null ELSE j.lastError END,
+                    j.nextRunAt = CASE WHEN j.status = 'dead'
+                      THEN coalesce(datetime($nextRunAt), datetime() - duration({seconds: 5}))
+                      ELSE j.nextRunAt END
        RETURN j.id AS id`,
       {
         key: idempotencyKey,

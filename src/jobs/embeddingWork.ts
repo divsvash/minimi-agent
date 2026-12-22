@@ -1,5 +1,6 @@
 import { ids } from "../core/ids.js";
 import { STATEMENT_EMBEDDING_INPUT_VERSION } from "../retrieval/embeddingInput.js";
+import type { Statement } from "../contracts/schemas.js";
 
 export const EMBEDDING_WORK_IDENTITY_VERSION = "embed-work-v1" as const;
 
@@ -109,3 +110,40 @@ export function isLegacyEmbeddingWorkPayload(value: unknown): value is LegacyEmb
     && typeof v.dimensions === "number"
     && !("statementId" in v);
 }
+
+/** Exact Phase B compatibility rule (single source of truth). */
+export function isCompatibleAvailableEmbedding(
+  statement: Pick<Statement,
+    | "embeddingStatus"
+    | "embedding"
+    | "embeddingModel"
+    | "embeddingDimensions"
+    | "embeddingProvider"
+    | "embeddingModelRevision"
+    | "embeddingNormalization"
+    | "embeddingInputConstructionVersion"
+  > | null | undefined,
+  target: EmbeddingWorkTarget,
+): boolean {
+  if (!statement) return false;
+  if (statement.embeddingStatus !== "available") return false;
+  if (!Array.isArray(statement.embedding) || statement.embedding.length !== target.dimensions) return false;
+  if (statement.embeddingModel !== target.model) return false;
+  if (statement.embeddingDimensions !== target.dimensions) return false;
+  // Missing/unknown provider identity cannot be considered compatible.
+  if (!target.provider || target.provider === "unknown") return false;
+  if (!statement.embeddingProvider || statement.embeddingProvider === "unknown") return false;
+  if (statement.embeddingProvider !== target.provider) return false;
+  // Missing metadata is not proof of compatibility (do not invent certainty).
+  if (statement.embeddingNormalization === undefined) return false;
+  if (statement.embeddingNormalization !== target.normalization) return false;
+  if (statement.embeddingInputConstructionVersion === undefined) return false;
+  if (statement.embeddingInputConstructionVersion !== target.inputConstructionVersion) return false;
+  // Model revision: stored value must be explicitly present to prove compatibility.
+  // "__none__" is the explicit "no revision reported" sentinel.
+  const targetRevision = target.modelRevision ?? "__none__";
+  if (statement.embeddingModelRevision === undefined) return false;
+  if (statement.embeddingModelRevision !== targetRevision) return false;
+  return true;
+}
+

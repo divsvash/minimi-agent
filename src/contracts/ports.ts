@@ -93,6 +93,10 @@ export interface ActiveAtFilter {
   episodeIds?: string[];
   predicate?: string;
   modality?: Statement["modality"];
+  /** Deterministic cursor for bounded scans: only statements with id > afterId. */
+  afterId?: string;
+  /** Bounded scan size. When set with/without afterId, results are ordered by id ASC for deterministic paging. */
+  limit?: number;
 }
 
 /**
@@ -123,7 +127,11 @@ export interface StatementStore<TX extends object = object> {
    * The same statement id with different immutable content is a ConflictError.
    */
   insert(tx: TX, write: StatementWrite): Promise<Statement>;
-  /** Derived embedding metadata only; immutable Statement content and id are unchanged. */
+  /** Derived embedding metadata only; immutable Statement content and id are unchanged.
+   *  When `onlyIfNotCompatibleAvailableWith` is provided, the write is a no-op (returns
+   *  current statement) if the current embedding is already compatible-available with that
+   *  target, or if the update would overwrite an existing available embedding with a
+   *  different config (stale/older result protection). */
   updateEmbedding(
     tx: TX,
     id: string,
@@ -136,6 +144,16 @@ export interface StatementStore<TX extends object = object> {
       modelRevision?: string | null;
       normalization?: string | null;
       inputConstructionVersion?: string | null;
+    },
+    options?: {
+      onlyIfNotCompatibleAvailableWith?: {
+        provider: string;
+        model: string;
+        modelRevision: string | null;
+        dimensions: number;
+        normalization: string;
+        inputConstructionVersion: string;
+      };
     },
   ): Promise<Statement>;
 }

@@ -6,6 +6,7 @@ import { immutableEntityContent, immutableStatementContent } from "../memory/sta
 import { statementValidAt } from "../temporal/intervals.js";
 import { projectStatus, visibleAt } from "../temporal/projection.js";
 import { isMemoryTransaction, type Snapshottable } from "./memoryTransaction.js";
+import { isCompatibleAvailableEmbedding, type EmbeddingWorkTarget } from "../jobs/embeddingWork.js";
 
 interface StoreState {
   statements: Map<string, Statement>;
@@ -112,7 +113,12 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
     const txCutoff = filter.asOfTx ? filter.asOfTx.getTime() : null;
     const ids = filter.ids ? new Set(filter.ids) : null;
     const episodeIds = filter.episodeIds ? new Set(filter.episodeIds) : null;
-    return this.sortedStatements()
+    const paged = typeof filter.limit === "number" || filter.afterId !== undefined;
+    const base = paged
+      ? [...this.statements.values()].sort((a, b) => a.id.localeCompare(b.id))
+      : this.sortedStatements();
+    let out = base
+      .filter((s) => !filter.afterId || s.id > filter.afterId)
       .filter((s) => !ids || ids.has(s.id))
       .filter((s) => !episodeIds || this.evidenceFor(s.id).some((e) => e.episodeId && episodeIds.has(e.episodeId)))
       .filter((s) => !filter.asOfValid || statementValidAt(s, filter.asOfValid))
@@ -122,6 +128,8 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       .filter((s) => !filter.modality || s.modality === filter.modality)
       .filter((s) => visibleAt(s.id, events, filter.asOfTx))
       .map((s) => this.projected(s, events));
+    if (typeof filter.limit === "number") out = out.slice(0, Math.max(0, Math.trunc(filter.limit)));
+    return out;
   }
 
   async insert(tx: object, write: StatementWrite): Promise<Statement> {
@@ -203,6 +211,7 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       normalization?: string | null;
       inputConstructionVersion?: string | null;
     },
+    options?: { onlyIfNotCompatibleAvailableWith?: EmbeddingWorkTarget },
   ): Promise<Statement> {
     const state = isMemoryTransaction(tx) ? tx.workingCopy<StoreState>(this) : this.liveState();
     const current = state.statements.get(id);
@@ -211,6 +220,15 @@ export class InMemoryStatementStore implements StatementStore<object>, Snapshott
       if (!update.model || !update.dimensions || !update.embedding
         || update.dimensions !== update.embedding.length) {
         throw new ValidationError("an available embedding requires model, dimensions and vector");
+      }
+    }
+    const target = options?.onlyIfNotCompatibleAvailableWith;
+    if (target) {
+      // Never downgrade/overwrite an already-compatible-available embedding.
+      if (isCompatibleAvailableEmbedding(current, target)) return structuredClone(current);
+      // Never overwrite an existing available embedding with a different config (stale/older result).
+      if (update.status === "available" && current.embeddingStatus === "available") {
+        return structuredClone(current);
       }
     }
     const next: Statement = {

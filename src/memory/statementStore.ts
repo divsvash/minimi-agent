@@ -3,6 +3,7 @@ import { newSession } from "../interfaces/neo4j.js";
 import { ConflictError, NotFoundError, ValidationError } from "../core/errors.js";
 import type { EmbeddingStatus, Statement } from "../contracts/schemas.js";
 import type { ActiveAtFilter, LifecycleStore, StatementStore, StatementWrite } from "../contracts/ports.js";
+import { isCompatibleAvailableEmbedding, type EmbeddingWorkTarget } from "../jobs/embeddingWork.js";
 import type { LifecycleEvent } from "../contracts/schemas.js";
 import { validateStatementWrite } from "./validateStatementWrite.js";
 import { statementContentHash } from "./statementContent.js";
@@ -132,6 +133,10 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       clauses.push("EXISTS { MATCH (s)-[:SUPPORTED_BY]->(ev:Evidence) WHERE ev.episodeId IN $episodeIds }");
       params.episodeIds = filter.episodeIds;
     }
+    if (filter.afterId) {
+      clauses.push("s.id > $afterId");
+      params.afterId = filter.afterId;
+    }
     if (filter.subjectId) params.subjectId = filter.subjectId;
     if (filter.predicate) {
       clauses.push("s.predicate = $predicate");
@@ -141,6 +146,10 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       clauses.push("s.modality = $modality");
       params.modality = filter.modality;
     }
+    const paged = typeof filter.limit === "number" || filter.afterId !== undefined;
+    const order = paged ? "ORDER BY s.id ASC" : "ORDER BY s.recordedAt";
+    const limitClause = typeof filter.limit === "number" ? " LIMIT $limit" : "";
+    if (typeof filter.limit === "number") params.limit = Math.trunc(filter.limit);
     const match = filter.subjectId
       ? "MATCH (s:Statement)-[:SUBJECT]->(:Entity {id: $subjectId})"
       : "MATCH (s:Statement)";
@@ -148,7 +157,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
     const session = newSession(this.driver, "READ");
     let statements: Statement[];
     try {
-      const { records } = await session.run(`${match}${where} RETURN s ORDER BY s.recordedAt`, params);
+      const { records } = await session.run(`${match}${where} RETURN s ${order}${limitClause}`, params);
       statements = records.map(toStatement);
     } finally {
       await session.close();
@@ -293,6 +302,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       normalization?: string | null;
       inputConstructionVersion?: string | null;
     },
+    options?: { onlyIfNotCompatibleAvailableWith?: EmbeddingWorkTarget },
   ): Promise<Statement> {
     if (update.status === "available") {
       if (!update.model || !update.dimensions || !update.embedding
@@ -300,6 +310,25 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
         throw new ValidationError("an available embedding requires model, dimensions and vector");
       }
     }
+
+    const target = options?.onlyIfNotCompatibleAvailableWith;
+    if (target) {
+      // Acquire write lock on the statement row before read/check/write to prevent
+      // stale concurrent writers from overwriting a newer compatible-available result.
+      const locked = await tx.run(
+        `MATCH (s:Statement {id:$id}) SET s.__embedWriteGuard = true RETURN s`,
+        { id },
+      );
+      if (locked.records.length === 0) throw new NotFoundError(`statement ${id} does not exist`);
+      const current = toStatement(locked.records[0]!);
+      const blocked = isCompatibleAvailableEmbedding(current, target)
+        || (update.status === "available" && current.embeddingStatus === "available");
+      if (blocked) {
+        await tx.run(`MATCH (s:Statement {id:$id}) REMOVE s.__embedWriteGuard`, { id });
+        return this.projected(current, await this.events());
+      }
+    }
+
     const { records } = await tx.run(
       `MATCH (s:Statement {id:$id})
        SET s.embeddingStatus = $status,
@@ -310,6 +339,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
            s.embeddingModelRevision = CASE WHEN $modelRevision IS NULL THEN s.embeddingModelRevision ELSE $modelRevision END,
            s.embeddingNormalization = CASE WHEN $normalization IS NULL THEN s.embeddingNormalization ELSE $normalization END,
            s.embeddingInputConstructionVersion = CASE WHEN $inputConstructionVersion IS NULL THEN s.embeddingInputConstructionVersion ELSE $inputConstructionVersion END
+       REMOVE s.__embedWriteGuard
        RETURN s`,
       {
         id,

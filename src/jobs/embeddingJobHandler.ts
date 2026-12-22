@@ -6,7 +6,9 @@ import { statementEmbeddingInput } from "../retrieval/embeddingInput.js";
 import { validateEmbedding } from "../retrieval/vectorConfig.js";
 import {
   EMBEDDING_WORK_IDENTITY_VERSION,
+  embeddingWorkTarget,
   isLegacyEmbeddingWorkPayload,
+  type EmbeddingWorkTarget,
   type LegacyEmbeddingWorkPayload,
 } from "./embeddingWork.js";
 
@@ -54,6 +56,16 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
     if (existing.length === 0) {
       return { summary: "no statements to embed", commit: async () => {} };
     }
+    const guardTarget: EmbeddingWorkTarget | undefined = parsed.shape === "canonical"
+      ? embeddingWorkTarget({
+          provider: parsed.payload.provider,
+          model: parsed.payload.model,
+          modelRevision: parsed.payload.modelRevision,
+          dimensions: parsed.payload.dimensions,
+          normalization: parsed.payload.normalization,
+          inputConstructionVersion: parsed.payload.inputConstructionVersion,
+        })
+      : undefined;
 
     if (this.incompatible(parsed)) {
       return {
@@ -62,7 +74,7 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
           for (const id of statementIds) {
             await this.deps.statements.updateEmbedding(tx, id, {
               status: "incompatible_model_or_dimension",
-            });
+            }, guardTarget ? { onlyIfNotCompatibleAvailableWith: guardTarget } : undefined);
           }
         },
       };
@@ -79,7 +91,7 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
             for (const id of statementIds) {
               await this.deps.statements.updateEmbedding(tx, id, {
                 status: "incompatible_model_or_dimension",
-              });
+              }, guardTarget ? { onlyIfNotCompatibleAvailableWith: guardTarget } : undefined);
             }
           },
         };
@@ -95,6 +107,18 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
       summary: `embedded ${existing.length} statements`,
       commit: async (tx) => {
         for (let i = 0; i < existing.length; i++) {
+          const target = guardTarget ?? (() => {
+            const provider = this.deps.provider.metadata?.provider;
+            if (provider !== "hosted" && provider !== "local") return undefined;
+            return embeddingWorkTarget({
+              provider,
+              model: this.deps.config.model,
+              modelRevision: this.deps.provider.metadata?.modelRevision ?? null,
+              dimensions: this.deps.config.dimensions,
+              normalization: this.deps.provider.metadata?.normalization ?? "none",
+              inputConstructionVersion: parsed.payload.inputConstructionVersion,
+            });
+          })();
           await this.deps.statements.updateEmbedding(tx, existing[i]!.id, {
             status: "available",
             model: this.deps.config.model,
@@ -110,16 +134,26 @@ export class EmbeddingJobHandler<TX extends object> implements JobHandler<TX> {
               // Legacy payloads do not carry provider/modelRevision/normalization.
               inputConstructionVersion: parsed.payload.inputConstructionVersion,
             }),
-          });
+          }, target ? { onlyIfNotCompatibleAvailableWith: target } : undefined);
         }
       },
     };
   }
 
   async onTerminalFailure(job: WorkerJob, error: string, tx: TX): Promise<void> {
-    const { statementIds } = this.parse(job);
-    for (const id of statementIds) {
-      await this.deps.statements.updateEmbedding(tx, id, { status: "failed" });
+    const parsed = this.parse(job);
+    const guardTarget: EmbeddingWorkTarget | undefined = parsed.shape === "canonical"
+      ? embeddingWorkTarget({
+          provider: parsed.payload.provider,
+          model: parsed.payload.model,
+          modelRevision: parsed.payload.modelRevision,
+          dimensions: parsed.payload.dimensions,
+          normalization: parsed.payload.normalization,
+          inputConstructionVersion: parsed.payload.inputConstructionVersion,
+        })
+      : undefined;
+    for (const id of parsed.statementIds) {
+      await this.deps.statements.updateEmbedding(tx, id, { status: "failed" }, guardTarget ? { onlyIfNotCompatibleAvailableWith: guardTarget } : undefined);
     }
     void error;
   }

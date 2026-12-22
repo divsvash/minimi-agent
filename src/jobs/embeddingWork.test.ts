@@ -151,9 +151,12 @@ test("two distinct provider configurations produce different rebuild enqueue key
   const mk = async (provider: string) => {
     const statements = new InMemoryStatementStore(new InMemoryLifecycleStore());
     await statements.insert({}, write);
-    const driver = { session: () => ({ run: async () => ({ records: [] }), close: async () => {} }) } as any;
+    const driver = { session: () => ({ run: async () => ({ records: [] }), executeWrite: async (fn: (tx: unknown) => Promise<unknown>) => fn({}), close: async () => {} }) } as any;
     const calls: { key: string }[] = [];
-    const ledger = { enqueue: async (_kind: string, _payload: unknown, key: string) => { calls.push({ key }); return "job"; } } as any;
+    const ledger = {
+      enqueue: async (_kind: string, _payload: unknown, key: string) => { calls.push({ key }); return "job"; },
+      enqueueInTx: async (_tx: unknown, _kind: string, _payload: unknown, key: string) => { calls.push({ key }); return "job"; },
+    } as any;
     await rebuildVectorIndexes({ driver, statements, ledger, config: { model: "model-a", dimensions: 2 }, provider, modelRevision: null, normalization: "none", inputConstructionVersion: "statement-v1" });
     return calls[0]!.key;
   };

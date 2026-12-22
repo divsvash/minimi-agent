@@ -76,11 +76,24 @@ export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable
     this.order.push(...next.order);
   }
 
-  /** Idempotent by `idempotencyKey`, matching the Neo4j MERGE-on-create contract. */
+  /** Idempotent by `idempotencyKey`, matching the Neo4j MERGE semantics.
+   *  Dead jobs are conditionally revived (automatic redrive); pending/running/completed
+   *  are left untouched. Revive resets attempts/error/lease/worker/nextRunAt;
+   *  claimGeneration is preserved (monotonic) so the next claim invalidates old workers. */
   enqueue(kind: string, payload: unknown, idempotencyKey: string, opts: MemoryEnqueueOptions = {}): string {
     const db = this.state({});
     for (const job of db.jobs.values()) {
-      if (job.idempotencyKey === idempotencyKey) return job.id;
+      if (job.idempotencyKey === idempotencyKey) {
+        if (job.status === "dead") {
+          job.status = "pending";
+          job.attempts = 0;
+          job.workerId = null;
+          job.leaseUntil = null;
+          job.lastError = null;
+          job.nextRunAt = opts.nextRunAt ?? new Date(this.clock().getTime() - 5_000);
+        }
+        return job.id;
+      }
     }
     const now = this.clock();
     const job: MemoryJob = {
@@ -103,7 +116,17 @@ export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable
   ): Promise<string> {
     const db = this.state(tx);
     for (const job of db.jobs.values()) {
-      if (job.idempotencyKey === idempotencyKey) return job.id;
+      if (job.idempotencyKey === idempotencyKey) {
+        if (job.status === "dead") {
+          job.status = "pending";
+          job.attempts = 0;
+          job.workerId = null;
+          job.leaseUntil = null;
+          job.lastError = null;
+          job.nextRunAt = opts.nextRunAt ?? new Date(this.clock().getTime() - 5_000);
+        }
+        return job.id;
+      }
     }
     const now = this.clock();
     const job: MemoryJob = {
