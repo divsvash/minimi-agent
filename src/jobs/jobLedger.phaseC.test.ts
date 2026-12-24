@@ -137,3 +137,71 @@ test("enqueueInTx also conditionally revives dead same-key jobs", async () => {
   assert.equal(ledger.job(id)!.status, "pending");
   assert.equal(ledger.job(id)!.attempts, 0);
 });
+test("manual redrive only revives dead jobs and preserves generation fencing", async () => {
+  const ledger = new InMemoryJobLedger(fixedNow, 120_000, 0);
+  const id = ledger.enqueue("embed", { x: 1 }, "k-manual", { maxAttempts: 1 });
+  const oldClaim = (await ledger.claimNext("w-old"))!;
+  assert.equal(await ledger.fail(id, oldClaim.claimGeneration, "w-old", "dead"), "dead");
+
+  await ledger.redrive(id);
+  const revived = ledger.job(id)!;
+  assert.equal(revived.status, "pending");
+  assert.equal(revived.attempts, 0);
+  assert.equal(revived.workerId, null);
+  assert.equal(revived.leaseUntil, null);
+  assert.equal(revived.lastError, null);
+  assert.equal(revived.claimGeneration, oldClaim.claimGeneration); // preserved (monotonic)
+
+  const newClaim = (await ledger.claimNext("w-new"))!;
+  assert.equal(newClaim.id, id);
+  assert.equal(newClaim.claimGeneration, oldClaim.claimGeneration + 1);
+
+  // Old worker cannot commit/complete/fail after manual redrive + reclaim.
+  await assert.rejects(
+    () => ledger.commitFencedOutput(id, oldClaim.claimGeneration, "w-old", async () => "bad"),
+    (err: unknown) => err instanceof FencingError,
+  );
+  assert.equal(await ledger.complete(id, oldClaim.claimGeneration, "w-old"), false);
+  assert.equal(await ledger.fail(id, oldClaim.claimGeneration, "w-old", "late"), "rejected");
+  assert.equal(await ledger.complete(id, newClaim.claimGeneration, "w-new"), true);
+});
+
+test("manual redrive does not affect running/pending/completed jobs", async () => {
+  const ledger = new InMemoryJobLedger(fixedNow, 120_000, 0);
+
+  // Running: no-op.
+  const runningId = ledger.enqueue("embed", { x: 1 }, "k-run", { maxAttempts: 3 });
+  const claimed = (await ledger.claimNext("w1"))!;
+  assert.equal(claimed.id, runningId);
+  await ledger.redrive(runningId);
+  const running = ledger.job(runningId)!;
+  assert.equal(running.status, "running");
+  assert.equal(running.workerId, "w1");
+  assert.equal(running.attempts, 1);
+  assert.equal(running.claimGeneration, claimed.claimGeneration);
+
+  // Pending: no-op.
+  const pendingId = ledger.enqueue("embed", { x: 2 }, "k-pend", { maxAttempts: 3 });
+  const before = { ...ledger.job(pendingId)! };
+  await ledger.redrive(pendingId);
+  const pending = ledger.job(pendingId)!;
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.attempts, before.attempts);
+  assert.equal(pending.nextRunAt?.getTime(), before.nextRunAt?.getTime());
+
+  // Completed: no-op.
+  const completedId = ledger.enqueue("embed", { x: 3 }, "k-comp", { maxAttempts: 3 });
+  // drain pendingId first
+  const c2 = (await ledger.claimNext("w2"))!;
+  assert.equal(c2.id, pendingId);
+  assert.equal(await ledger.complete(pendingId, c2.claimGeneration, "w2"), true);
+  const c3 = (await ledger.claimNext("w2"))!;
+  assert.equal(c3.id, completedId);
+  assert.equal(await ledger.complete(completedId, c3.claimGeneration, "w2"), true);
+  const beforeCompleted = { ...ledger.job(completedId)! };
+  await ledger.redrive(completedId);
+  const completed = ledger.job(completedId)!;
+  assert.equal(completed.status, "completed");
+  assert.equal(completed.attempts, beforeCompleted.attempts);
+  assert.equal(completed.claimGeneration, beforeCompleted.claimGeneration);
+});

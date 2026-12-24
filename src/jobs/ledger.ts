@@ -493,13 +493,17 @@ export class JobLedger {
     }
   }
 
-  /** Manual re-drive of a dead job (explicit human/operator action). */
+  /** Manual re-drive of a dead job (explicit human/operator action).
+   *  Same recovery contract as enqueue-based dead-job revive: only dead jobs,
+   *  resets attempts/error/lease/worker/nextRunAt, preserves monotonic
+   *  claimGeneration so any previously claimed worker remains fenced. */
   async redrive(jobId: string): Promise<void> {
     const session = newSession(this.driver, "WRITE");
     try {
       await session.run(
         `MATCH (j:Job {id: $id, status: 'dead'})
-         SET j.status='pending', j.attempts=0, j.nextRunAt=datetime() - duration({seconds: 5}), j.lastError=null`,
+         SET j.status='pending', j.attempts=0, j.workerId=null, j.leaseUntil=null,
+             j.nextRunAt=datetime() - duration({seconds: 5}), j.lastError=null`,
         { id: jobId },
       );
     } finally {

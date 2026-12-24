@@ -239,6 +239,19 @@ export class InMemoryJobLedger implements JobWorkerLedger<object>, Snapshottable
     }
   }
 
+  /** Manual re-drive of a dead job (same recovery contract as enqueue revive). */
+  async redrive(jobId: string): Promise<void> {
+    const job = this.byId.get(jobId);
+    if (!job || job.status !== "dead") return;
+    job.status = "pending";
+    job.attempts = 0;
+    job.workerId = null;
+    job.leaseUntil = null;
+    job.lastError = null;
+    job.nextRunAt = new Date(this.clock().getTime() - 5_000);
+    // claimGeneration preserved (monotonic) - next claim increments and fences old workers.
+  }
+
   async fail(
     jobId: string,
     claimGeneration: number,
