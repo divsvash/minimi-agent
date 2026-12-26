@@ -1,4 +1,5 @@
 import type { Driver, ManagedTransaction, Record as Neo4jRecord } from "neo4j-driver";
+import { int } from "neo4j-driver";
 import { newSession } from "../interfaces/neo4j.js";
 import { ConflictError, NotFoundError, ValidationError } from "../core/errors.js";
 import type { EmbeddingStatus, Statement } from "../contracts/schemas.js";
@@ -149,7 +150,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
     const paged = typeof filter.limit === "number" || filter.afterId !== undefined;
     const order = paged ? "ORDER BY s.id ASC" : "ORDER BY s.recordedAt";
     const limitClause = typeof filter.limit === "number" ? " LIMIT $limit" : "";
-    if (typeof filter.limit === "number") params.limit = Math.trunc(filter.limit);
+    if (typeof filter.limit === "number") params.limit = int(Math.trunc(filter.limit));
     const match = filter.subjectId
       ? "MATCH (s:Statement)-[:SUBJECT]->(:Entity {id: $subjectId})"
       : "MATCH (s:Statement)";
