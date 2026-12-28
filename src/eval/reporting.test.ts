@@ -30,7 +30,7 @@ function mkMetrics(overrides: Partial<EvalMetrics> = {}): EvalMetrics {
     falseUnchangedViolations: 0, falseMergeViolations: 0,
     correctionTemporalCorrectness: 1, retrievalRecallAtK: 1,
     ir: { cases: 0, recallAt1: null, recallAt3: null, recallAt5: null, recallAt10: null, mrr: null, ndcgAt5: null },
-    citationValidity: 1, unsupportedClaimRate: null, entityGrounding: 1, pathContribution: 1,
+    citationValidity: 1, evidenceSpanValidity: 1, unsupportedClaimRate: null, entityGrounding: 1, pathContribution: 1,
     verdictAccuracy: 1, falseNoChangeViolations: 0,
     plannerFallbackRate: 1, planValidity: 1, flowCompletion: 1, evidenceContinuity: 1, fanoutLimit: 1,
     monitorFalseChangeRate: null, monitorFalseVerifiedUnchangedRate: 1, monitorFalseVerifiedUnchangedViolations: 0,
@@ -76,10 +76,10 @@ describe("threshold evaluation", () => {
     ]);
     const report = evaluateThresholds({ devMetrics: mkMetrics(), devMatrix: matrix, devResults: [], holdoutResults: [] });
     assert.equal(report.hasFailures, false);
-    const citation = report.checks.find(c => c.name === "citation_precision_proxy_citation_validity");
-    assert.equal(citation?.status, "pass");
+    const citation = report.checks.find(c => c.name === "citation_precision");
+    assert.equal(citation?.status, "not_measured");
     const span = report.checks.find(c => c.name === "evidence_span_validity");
-    assert.equal(span?.status, "not_measured");
+    assert.equal(span?.status, "pass");
     const holdout = report.checks.find(c => c.name === "holdout_recall_at5_regression");
     assert.equal(holdout?.status, "inconclusive");
   });

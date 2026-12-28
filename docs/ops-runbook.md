@@ -1,0 +1,87 @@
+﻿# Ops Runbook (Slice 11)
+
+This runbook documents local/container operation, verification, backup/restore, and hardening controls. It does not claim public deployment was executed.
+
+## Prerequisites
+- Node >= 20
+- Docker (for Neo4j / container runs)
+- Neo4j 5.26.0-community (pinned in `docker-compose.yml`)
+
+## Local dev
+```bash
+npm install
+npm run db:up
+npm run dev
+```
+Health: `GET /health`. Migrations run on startup (`npm run db:migrate` is also idempotent).
+
+## Verification commands
+```bash
+npx tsc --noEmit
+npm run build
+npm run test:unit
+npm run eval
+npx tsx src/eval/run.ts --report docs/eval-results.md --holdout-dir eval/holdout --holdout-lock eval/holdout.lock.json --check-thresholds
+```
+Integration tests are destructive to the target Neo4j DB (except `:SchemaVersion`) and must run only against a disposable DB:
+```bash
+npm run test:integration
+```
+
+## Invariant check (read-only)
+```bash
+npm run memory:check
+# or: npx tsx src/memory/memoryCheckCli.ts
+```
+Checks (Slice 11 / architecture): every Statement has >=1 Evidence; no `validTo < validFrom`; no orphan `MERGED_INTO` targets; episode-span evidence references existing Episode; no self-merge; SUPERSEDES targets exist. Exits non-zero on issues.
+
+## Rebuild derived indexes / embeddings
+```bash
+npm run rebuild:indexes
+# or: npx tsx src/memory/rebuildIndexesCli.ts
+```
+Requires embedding config (`EMBEDDING_PROVIDER`, model/dimensions). Bounded/idempotent: scans active statements by cursor, enqueues missing/incompatible embedding work only, preserves compatible-available embeddings. Re-run is safe (canonical work keys).
+
+## Replay / reconciliation
+```bash
+npm run memory:replay
+```
+Replays outbox/pending work through the durable fenced ledger. Idempotent by job idempotency keys.
+
+## Kill switch / cost budget (LLM)
+- `LLM_KILL_SWITCH=1` (or `true`): halts LLM spend before provider call (`BudgetExceededError`, no provider call).
+- `LLM_BUDGET_USD=<number>`: rejects calls that would exceed recorded budget.
+- Default: no kill switch, no budget limit.
+Implementation: `src/core/costGuard.ts` (`CostGuard` + `guardedLLMProvider`). Wire `guardedLLMProvider(...)` around any real LLM provider.
+
+## Backup / restore (Neo4j)
+Use a disposable/test target for restore drills. Do not restore over an unknown production DB.
+
+### Backup (Docker volume)
+1. Stop app writes (stop API/workers).
+2. Create a Neo4j dump (community-compatible via `neo4j-admin` in container):
+```bash
+docker compose stop neo4j
+docker run --rm -v minimi-agent_neo4j-data:/data -v ${PWD}/backups:/backups neo4j:5.26.0-community neo4j-admin database dump neo4j --to-path=/backups
+docker compose start neo4j
+```
+(Adjust volume name to your compose project name.)
+
+### Restore
+```bash
+docker compose stop neo4j
+docker run --rm -v minimi-agent_neo4j-data:/data -v ${PWD}/backups:/backups neo4j:5.26.0-community neo4j-admin database load neo4j --from-path=/backups --overwrite-destination=true
+docker compose start neo4j
+```
+After restore: run `npm run db:migrate` (idempotent) and `npm run memory:check`.
+
+## Container / Aura notes
+- Local container stack: `docker-compose.yml` (Neo4j only, pinned).
+- App container (minimal): see `Dockerfile`. Provide env vars (`NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, etc.). Do not bake secrets.
+- Aura: use `neo4j+s://` URI and Aura credentials; ensure APOC/full-text/vector capabilities match requirements; run migrations; run `memory:check`; do not point integration tests at Aura.
+- Cold public deploy is an environment/credentials-dependent operation and was **not executed** in this workspace.
+
+## Dead letters
+- `GET /jobs/dead` lists dead jobs.
+- `POST /jobs/:id/redrive` redrives a dead job (idempotent/guarded by ledger semantics).
+- `GET /jobs/:id` shows status and answer readability.

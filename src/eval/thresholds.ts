@@ -1,4 +1,4 @@
-﻿import { PREDeclARED_THRESHOLDS } from "./metricDefinitions.js";
+import { PREDeclARED_THRESHOLDS } from "./metricDefinitions.js";
 import type { EvalMetrics, CaseResult } from "./metrics.js";
 import type { BaselineMatrix } from "./baselineMatrix.js";
 
@@ -32,24 +32,26 @@ export function evaluateThresholds(opts: {
   const checks: ThresholdCheck[] = [];
   const t = PREDeclARED_THRESHOLDS;
 
-  const citation = num(opts.devMetrics.citationValidity);
+  // Citation precision requires support/entailment numerator (cited evidence that supports its claim).
+  // The codebase's citation_validity tag/score is exact-span matching (evidence span validity) mixed with
+  // structural citation checks; it is NOT citation precision. Do not claim citation precision passed.
   checks.push({
-    name: "citation_precision_proxy_citation_validity",
-    status: citation === null ? "not_measured" : citation >= t.citationPrecision ? "pass" : "fail",
-    actual: citation,
-    expected: `>= ${t.citationPrecision}`,
-    detail: citation === null
-      ? "No executed citation_validity cases."
-      : `citationValidity pass-rate=${citation.toFixed(4)} (deterministic structural proxy, not semantic entailment).`,
-  });
-
-  // Evidence span validity: no dedicated aggregate metric in EvalMetrics; report honestly.
-  checks.push({
-    name: "evidence_span_validity",
+    name: "citation_precision",
     status: "not_measured",
     actual: null,
+    expected: `>= ${t.citationPrecision}`,
+    detail: "Not measured. citation_precision requires support judgments (cited evidence supports its claim). Existing citation_validity cases/scores measure exact-span/structural validity, not semantic support.",
+  });
+
+  const span = num(opts.devMetrics.evidenceSpanValidity);
+  checks.push({
+    name: "evidence_span_validity",
+    status: span === null ? "not_measured" : Math.abs(span - t.evidenceSpanValidity) < 1e-9 ? "pass" : "fail",
+    actual: span,
     expected: `== ${t.evidenceSpanValidity}`,
-    detail: "No dedicated evidence-span-validity aggregate metric wired into EvalMetrics; fixture-level span checks exist but are not aggregated as this named metric.",
+    detail: span === null
+      ? "No executed cases recorded evidence_span_validity score."
+      : `Mean exact source-span match fraction=${span.toFixed(4)} (deterministic structural check; not semantic support).`,
   });
 
   const falseVerified = opts.devMetrics.monitorFalseVerifiedUnchangedViolations;
@@ -78,7 +80,7 @@ export function evaluateThresholds(opts: {
     expected: `>= ${t.hybridRecallAt5Advantage} (dev)`,
     detail: adv === null
       ? "Hybrid/single-leg recall@5 not available from ablation matrix."
-      : `hybrid recall@5 advantage over best single leg=${adv.toFixed(4)}.`,
+      : `hybrid (E) recall@5 advantage over best individual single leg (A/B/C)=${adv.toFixed(4)}. D is combined, not a single leg; threshold unchanged.`,
   });
 
   // Holdout regression: compare mean recall@5 over holdout cases that have IR (qrels with relevance/judgement).

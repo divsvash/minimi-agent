@@ -68,6 +68,7 @@ test("extraction enqueue constructs canonical per-statement payload/key per stat
     statements,
     embedding: {
       config: { model: "model-a", dimensions: 2 },
+      provider: "hosted",
       inputConstructionVersion: "statement-v1",
       enqueue: async (tx, statementId, config) => {
         calls.push({ tx, statementId, config });
@@ -119,6 +120,7 @@ test("extraction and rebuild enqueue paths produce identical logical work identi
     statements,
     embedding: {
       config: { model: "model-a", dimensions: 2 },
+      provider: "hosted",
       inputConstructionVersion: "statement-v1",
       enqueue: async (_tx, statementId, config) => {
         extractionCalls.push({ statementId, config });

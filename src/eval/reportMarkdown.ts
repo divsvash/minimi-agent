@@ -48,7 +48,8 @@ export function renderEvalReportMarkdown(opts: {
   const row = (k: string, v: string) => lines.push(`| ${k} | ${v} |`);
   row("temporal_correctness", pct(d.metrics.temporalCorrectness));
   row("correction_temporal_correctness", pct(d.metrics.correctionTemporalCorrectness));
-  row("citation_validity (proxy)", pct(d.metrics.citationValidity));
+  row("citation_validity (case pass-rate, structural tag; not citation precision)", pct(d.metrics.citationValidity));
+  row("evidence_span_validity (mean exact-span fraction)", pct(d.metrics.evidenceSpanValidity));
   row("verdict_accuracy", pct(d.metrics.verdictAccuracy));
   row("entity_grounding", pct(d.metrics.entityGrounding));
   row("retrieval_recall_at_k (gate)", pct(d.metrics.retrievalRecallAtK));
@@ -71,8 +72,11 @@ export function renderEvalReportMarkdown(opts: {
     lines.push(`| ${r.config} | ${r.legs.join("+") || "(none)"} | ${r.status} | ${r.recallAt5 ?? "n/a"} | ${r.mrr ?? "n/a"} | ${r.ndcgAt5 ?? "n/a"} | ${r.retrievalPass === null ? "n/a" : r.retrievalPass} | ${r.notes.join("; ") || ""} |`);
   }
   lines.push("");
-  lines.push(`- Hybrid advantage over best single-leg recall@5: ${opts.matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
-  lines.push(`- Hybrid >= every single leg (recall@5): ${opts.matrix.hybridBeatsAllSingleLegs ?? "n/a"}`);
+  lines.push(`- Best individual leg recall@5 (A/B/C only): ${opts.matrix.bestSingleLegRecallAt5 ?? "n/a"} (${opts.matrix.bestSingleLegConfig ?? "n/a"})`);
+  lines.push(`- Best ablation recall@5 overall (A-E, includes combined D): ${opts.matrix.bestAblationRecallAt5 ?? "n/a"}`);
+  lines.push(`- Hybrid (E) advantage over best individual single leg: ${opts.matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
+  lines.push(`- Hybrid >= every individual single leg (recall@5): ${opts.matrix.hybridBeatsAllSingleLegs ?? "n/a"}`);
+  lines.push(`- Note: D (graph+fulltext) is a combined ablation, not a single leg. The hybrid-vs-single-leg threshold compares E to A/B/C only; conclusion is unchanged.`);
   lines.push("");
 
   lines.push("## Threshold checks (predeclared)");
@@ -106,7 +110,7 @@ export function renderEvalReportMarkdown(opts: {
   lines.push("- Real-provider extraction/research semantic quality: not measured.");
   lines.push("- Neo4j integration/index behavior: not measured by this offline eval run.");
   lines.push("- Cold/warm production latency: not measured.");
-  lines.push("- Evidence-span-validity aggregate named metric is not wired into EvalMetrics (fixture checks exist; aggregate reported as not measured).");
+  lines.push("- Citation precision (support/entailment) is not measured; existing citation_validity signals are structural/exact-span, not semantic support.");
   lines.push("");
   return lines.join("\n");
 }

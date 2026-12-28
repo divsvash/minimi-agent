@@ -87,6 +87,8 @@ export interface EvalMetrics {
   /** Computed Statement-level IR metrics; distinct from retrievalRecallAtK pass-rate. */
   ir: IRAggregate;
   citationValidity: number | null;
+  /** Mean exact source-span match fraction from SUT evidence resolution (deterministic). Not citation precision/support. */
+  evidenceSpanValidity: number | null;
   unsupportedClaimRate: number | null;
   entityGrounding: number | null;
   pathContribution: number | null;
@@ -175,6 +177,7 @@ export function computeMetrics(results: CaseResult[]): EvalMetrics {
     retrievalRecallAtK: passRate(results, "retrieval_recall_at_k"),
     ir: aggregateIR(results),
     citationValidity: passRate(results, "citation_validity"),
+    evidenceSpanValidity: meanScore(results, "evidence_span_validity") ?? meanScore(results, "citation_validity"),
     unsupportedClaimRate: passRate(results, "unsupported_claim_rate"),
     entityGrounding: passRate(results, "entity_grounding"),
     pathContribution: passRate(results, "path_contribution"),

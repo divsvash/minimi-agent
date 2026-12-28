@@ -1,9 +1,9 @@
 ﻿#!/usr/bin/env tsx
 /**
  * Evaluation harness entry point (ADR-012).
- *   npm run eval            — run all golden cases; exits 1 on any failure, 2 on fixture drift
- *   npm run eval:bless      — re-pin fixture drift hashes after an intentional fixture change
- *   npm run eval -- --json  — machine-readable report on stdout
+ *   npm run eval            â€” run all golden cases; exits 1 on any failure, 2 on fixture drift
+ *   npm run eval:bless      â€” re-pin fixture drift hashes after an intentional fixture change
+ *   npm run eval -- --json  â€” machine-readable report on stdout
  *   npm run eval -- --report docs/eval-results.md --check-thresholds
  */
 import { pathToFileURL } from "node:url";
@@ -93,7 +93,8 @@ export function formatReport(report: EvalReport): string {
   lines.push(`IR cases (qrels):                ${m.ir.cases}`);
   lines.push(`IR recall@1/@3/@5/@10:           ${pct(m.ir.recallAt1)} / ${pct(m.ir.recallAt3)} / ${pct(m.ir.recallAt5)} / ${pct(m.ir.recallAt10)}`);
   lines.push(`IR MRR / nDCG@5:                 ${pct(m.ir.mrr)} / ${pct(m.ir.ndcgAt5)}`);
-  lines.push(`citation validity:               ${pct(m.citationValidity)}`);
+  lines.push(`citation validity (structural):  ${pct(m.citationValidity)}`);
+  lines.push(`evidence span validity:          ${pct(m.evidenceSpanValidity)}`);
   lines.push(`unsupported claim rate:          ${pct(m.unsupportedClaimRate)}`);
   lines.push(`entity grounding:                ${pct(m.entityGrounding)}`);
   lines.push(`candidate path contribution:     ${pct(m.pathContribution)}`);
@@ -118,7 +119,7 @@ export function formatReport(report: EvalReport): string {
   lines.push(
     report.cost.basis === "measured"
       ? `provider cost USD:             ${report.cost.totalUsd.toFixed(6)} (measured from ${report.cost.providerCalls} provider call(s) across ${report.cost.casesWithProviderCalls} executed case(s))`
-      : "provider cost:                 NOT MEASURED — 0 provider calls recorded; zero is not a measured provider cost",
+      : "provider cost:                 NOT MEASURED â€” 0 provider calls recorded; zero is not a measured provider cost",
   );
 
   const ex = report.extraction;
@@ -143,13 +144,13 @@ export function formatReport(report: EvalReport): string {
     );
   }
   lines.push(
-    `challenge completion: ${challengeStatus} — cases ${challenge.executedCases}/${challenge.totalCases} executed; ` +
+    `challenge completion: ${challengeStatus} â€” cases ${challenge.executedCases}/${challenge.totalCases} executed; ` +
     `scenarios complete ${challenge.completeScenarios}/${challenge.totalScenarios}, ` +
     `executable ${challenge.executableScenarios}/${challenge.totalScenarios}, ` +
     `fully executable ${challenge.fullyExecutableScenarios}/${challenge.totalScenarios}`,
   );
   lines.push(
-    `run status: ${runStatus} — ${m.executed}/${m.total} cases executed, ${m.pending} pending, ${m.failed} failed` +
+    `run status: ${runStatus} â€” ${m.executed}/${m.total} cases executed, ${m.pending} pending, ${m.failed} failed` +
     (evaluationComplete ? "" : "; this is NOT a complete hiring-challenge evaluation"),
   );
   return lines.join("\n");
@@ -164,7 +165,7 @@ async function runOne(dir: string, lockFile: string, opts: EvalCliOptions): Prom
         ...drift.missing.map((f) => `missing: ${f}`),
         ...drift.added.map((f) => `added:   ${f}`),
       ].join("\n  ");
-      return { drift: `fixture drift detected — re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
+      return { drift: `fixture drift detected â€” re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
     }
   }
   const cases = await loadCases(dir);
@@ -222,7 +223,10 @@ export async function runEval(opts: EvalCliOptions): Promise<{ report?: EvalRepo
     for (const r of matrix.rows) {
       parts.push(`  ${r.config}: status=${r.status} recall@5=${r.recallAt5 ?? "n/a"} mrr=${r.mrr ?? "n/a"} ndcg@5=${r.ndcgAt5 ?? "n/a"}`);
     }
-    parts.push(`  hybrid advantage recall@5 over best single leg: ${matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
+    parts.push(`  best individual leg recall@5 (A/B/C only): ${matrix.bestSingleLegRecallAt5 ?? "n/a"} (${matrix.bestSingleLegConfig ?? "n/a"})`);
+    parts.push(`  best ablation recall@5 overall (A-E, includes combined D): ${matrix.bestAblationRecallAt5 ?? "n/a"}`);
+    parts.push(`  hybrid (E) advantage over best individual single leg: ${matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
+    parts.push(`  note: D is combined (graph+fulltext), not a single leg; threshold compares E to A/B/C only`);
     parts.push("threshold checks:");
     for (const c of thresholds.checks) {
       parts.push(`  [${c.status}] ${c.name}: actual=${c.actual ?? "n/a"} expected ${c.expected}`);

@@ -169,7 +169,13 @@ export const retrievalHandler: SutHandler = async (input, usage, scores) => {
   scores.record("retrieval_admitted_candidates", result.trace.actual.admittedCandidates);
   scores.record("retrieval_fused_candidates", result.trace.actual.fusedCandidates);
   scores.record("retrieval_final_candidates", result.trace.actual.finalCandidates);
-  scores.record("citation_validity", evidence.length === 0 ? 0 : evidence.filter((e) => e.exact).length / evidence.length);
+  // Exact source-span match fraction (deterministic). This is evidence-span validity, NOT citation precision/support.
+  // Null/omitted when no evidence resolved (denominator would be zero) per metric definition.
+  if (evidence.length > 0) {
+    const evidenceSpanValidity = evidence.filter((e) => e.exact).length / evidence.length;
+    scores.record("evidence_span_validity", evidenceSpanValidity);
+    scores.record("citation_validity", evidenceSpanValidity); // backward-compat name; see evidence_span_validity
+  }
 
   return {
     status: "ok",

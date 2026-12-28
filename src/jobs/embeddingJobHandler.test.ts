@@ -96,7 +96,7 @@ test("model or input-version mismatch is incompatible without retry", async () =
 test("canonical per-statement payload processes only the target statement", async () => {
   const { statements } = await seeded();
   // Add a second statement that must remain untouched.
-  await statements.insert({}, { ...write, statement: { ...write.statement, id: "st-other" }, evidence: [{ ...write.evidence[0], id: "ev:other" }] });
+  await statements.insert({}, { ...write, statement: { ...write.statement, id: "st-other" }, evidence: [{ ...write.evidence[0]!, id: "ev:other", kind: "episode_span" as const }] });
 
   const ledger = new InMemoryJobLedger(() => new Date("2026-11-01T01:00:00.000Z"), 120_000, 0);
   const handler = new EmbeddingJobHandler({ statements, provider: provider([[0.1, 0.2]]), config });
@@ -114,7 +114,7 @@ test("canonical per-statement payload processes only the target statement", asyn
 
 test("terminal failure affects only the target Statement for canonical payload", async () => {
   const { statements } = await seeded();
-  await statements.insert({}, { ...write, statement: { ...write.statement, id: "st-other" }, evidence: [{ ...write.evidence[0], id: "ev:other" }] });
+  await statements.insert({}, { ...write, statement: { ...write.statement, id: "st-other" }, evidence: [{ ...write.evidence[0]!, id: "ev:other", kind: "episode_span" as const }] });
 
   const failing: EmbeddingProvider = { model: "model-a", metadata: { provider: "scripted", dimensions: 2, normalization: "none", inputConstructionVersion: "statement-v1", modelRevision: undefined, available: true }, embed: async () => { throw new ProviderError("provider down", true); } };
   const ledger = new InMemoryJobLedger(() => new Date("2026-11-01T01:00:00.000Z"), 120_000, 0);

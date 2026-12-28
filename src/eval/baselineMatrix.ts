@@ -20,6 +20,13 @@ export interface BaselineRow {
 
 export interface BaselineMatrix {
   rows: BaselineRow[];
+  /** Max recall@5 among single-leg configs (A=fulltext, B=graph, C=vector only). */
+  bestSingleLegRecallAt5: number | null;
+  /** Config id of the best single leg (A/B/C) by recall@5, if any. */
+  bestSingleLegConfig: string | null;
+  /** Max recall@5 across all ablation configs A-E (includes combined D). */
+  bestAblationRecallAt5: number | null;
+  /** Hybrid (E) minus best single-leg recall@5. Positive means hybrid beats every single leg. */
   hybridAdvantageRecallAt5: number | null;
   hybridBeatsAllSingleLegs: boolean | null;
 }
@@ -74,5 +81,8 @@ export function buildBaselineMatrix(results: CaseResult[]): BaselineMatrix {
 
   // meanScore unused but kept import-free? remove unused.
   void meanScore;
-  return { rows, hybridAdvantageRecallAt5, hybridBeatsAllSingleLegs };
+  const bestSingleLegRecallAt5 = singleRecalls.length > 0 ? Math.max(...singleRecalls) : null;
+  const bestSingleLegConfig = bestSingleLegRecallAt5 === null ? null : (singles.find((r) => r.recallAt5 === bestSingleLegRecallAt5)?.config ?? null);
+  const allRecalls = rows.map((r) => r.recallAt5).filter((v): v is number => v !== null);
+  return { rows, bestSingleLegRecallAt5, bestSingleLegConfig, bestAblationRecallAt5: allRecalls.length > 0 ? Math.max(...allRecalls) : null, hybridAdvantageRecallAt5, hybridBeatsAllSingleLegs };
 }

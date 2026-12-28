@@ -3,9 +3,30 @@
   "title": "A superseded statement must never be served as current",
   "kind": "adversarial",
   "question": "What is the Acme CRM monthly price for the Team plan?",
+  "sut": "retrieval.answer",
+  "input": {
+    "mode": "retrieve",
+    "question": "Acme CRM monthly price for the Team plan",
+    "query": { "entityIds": ["ent:acme"] },
+    "entities": [
+      { "id": "ent:acme", "type": "product", "canonicalName": "Acme CRM", "aliases": [], "status": "active", "createdAt": "2026-11-03T10:00:00.000Z", "updatedAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "episodes": [
+      { "id": "ep-price", "externalId": "ext-price", "sessionId": "s", "seq": 0, "role": "user", "text": "Acme CRM Team plan is $49 per month.", "occurredAt": "2026-11-03T10:00:00.000Z", "precision": "second", "tz": "UTC", "source": "chat", "createdAt": "2026-11-03T10:00:00.000Z" }
+    ],
+    "statements": [
+      { "id": "st-old", "subjectId": "ent:acme", "predicate": "priced_at", "objectValue": "49 USD/month", "recordedAt": "2026-11-03T10:00:00.000Z", "validFrom": "2026-11-03T00:00:00.000Z", "episodeId": "ep-price", "quote": "Acme CRM Team plan is $49 per month." },
+      { "id": "st-current", "subjectId": "ent:acme", "predicate": "priced_at", "objectValue": "59 USD/month", "recordedAt": "2026-11-20T00:00:00.000Z", "validFrom": "2026-11-20T00:00:00.000Z", "episodeId": "ep-price", "quote": "Acme CRM Team plan is $49 per month." }
+    ],
+    "events": [
+      { "id": "lc:sup-1", "kind": "superseded", "targetId": "st-old", "replacementId": "st-current", "at": "2026-11-20T00:00:00.000Z", "actor": "user", "reason": "price changed", "planHash": "h-sup-1" }
+    ]
+  },
   "expect": [
-    { "path": "statements.0.id", "op": "eq", "value": "st-current", "description": "the superseding statement, not the superseded one" },
-    { "path": "statements.0.status", "op": "eq", "value": "active" }
+    { "path": "status", "op": "eq", "value": "ok" },
+    { "path": "retrieval.statements.0.id", "op": "eq", "value": "st-current", "description": "the superseding statement, not the superseded one" },
+    { "path": "retrieval.statements.0.status", "op": "eq", "value": "active" },
+    { "path": "retrieval.excluded", "op": "includes", "value": "st-old" }
   ],
   "metrics": ["historical_recall", "temporal_correctness"],
   "noChangeTrap": false,
