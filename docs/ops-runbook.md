@@ -82,6 +82,12 @@ After restore: run `npm run db:migrate` (idempotent) and `npm run memory:check`.
 - Cold public deploy is an environment/credentials-dependent operation and was **not executed** in this workspace.
 
 ## Dead letters
-- `GET /jobs/dead` lists dead jobs.
+- `GET /jobs/dead` lists dead jobs (includes banner/count).
+- `GET /jobs/dead/ui` minimal HTML dead-letter banner/UI (manual redrive).
 - `POST /jobs/:id/redrive` redrives a dead job (idempotent/guarded by ledger semantics).
 - `GET /jobs/:id` shows status and answer readability.
+
+## Tombstone deletion (GDPR-style, minimal)
+- `POST /episodes/:id/tombstone` body `{ "reason": "..." }` (admin action).
+- Semantics: episode node retained as provenance envelope; raw text/quote text redacted; episode marked tombstoned; statements evidenced ONLY by that episode receive append-only `retracted` lifecycle events (no statement content rewrite); derived embeddings nulled. Idempotent.
+- Not a hard-delete of the full graph history. Provenance IDs/timestamps preserved.

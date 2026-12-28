@@ -1,4 +1,4 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createApp } from "./app.js";
@@ -64,7 +64,7 @@ test("a configured runtime enqueues bounded research jobs", async () => {
     method: "POST", headers: { "content-type": "application/json" },
     body: JSON.stringify({ entity: { name: "Acme" }, attribute: "anything" }),
   });
-  assert.equal(bad.status, 400, "unknown attributes are refused — no unrestricted crawling");
+  assert.equal(bad.status, 400, "unknown attributes are refused â€” no unrestricted crawling");
   server.close();
 });
 
@@ -325,3 +325,37 @@ test("monitor endpoints expose lifecycle, history and scoped freshness", async (
   assert.equal((await fetch(`${url}/freshness?subjectId=ent%3Aother&attribute=pricing.amount`)).status, 404);
   server.close();
 });
+
+test("health and dead-letter UI expose banner/count and redrive uses ledger", async () => {
+  const redriven: string[] = [];
+  const ledger = {
+    deadJobs: async () => [{ id: "job-dead-1", kind: "extract", status: "dead", attempts: 3, lastError: "boom", payloadJson: "{}", claimGeneration: 2 }],
+    redrive: async (id: string) => { redriven.push(id); },
+    jobById: async () => null,
+  } as unknown as JobLedger;
+  const { server, url } = await listen(undefined, undefined, ledger);
+
+  const health = await fetch(`${url}/health`).then((r) => r.json());
+  assert.equal(health.ok, true);
+  assert.equal(health.deadLetters, 1);
+  assert.equal(health.banner, "dead_letters_present");
+
+  const dead = await fetch(`${url}/jobs/dead`).then((r) => r.json());
+  assert.equal(dead.deadLetterCount, 1);
+  assert.equal(dead.jobs[0].id, "job-dead-1");
+
+  const ui = await fetch(`${url}/jobs/dead/ui`).then(async (r) => ({ status: r.status, type: r.headers.get("content-type"), body: await r.text() }));
+  assert.equal(ui.status, 200);
+  assert.match(String(ui.type), /html/);
+  assert.match(ui.body, /Dead-letter jobs/);
+  assert.match(ui.body, /jobs\/dead/);
+  assert.match(ui.body, /Redrive/);
+
+  const redrive = await fetch(`${url}/jobs/job-dead-1/redrive`, { method: "POST" });
+  assert.equal(redrive.status, 200);
+  assert.deepEqual(redriven, ["job-dead-1"]);
+
+  server.close();
+});
+
+

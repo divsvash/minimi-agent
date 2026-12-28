@@ -1,9 +1,9 @@
 ﻿#!/usr/bin/env tsx
 /**
  * Evaluation harness entry point (ADR-012).
- *   npm run eval            â€” run all golden cases; exits 1 on any failure, 2 on fixture drift
- *   npm run eval:bless      â€” re-pin fixture drift hashes after an intentional fixture change
- *   npm run eval -- --json  â€” machine-readable report on stdout
+ *   npm run eval            — run all golden cases; exits 1 on any failure, 2 on fixture drift
+ *   npm run eval:bless      — re-pin fixture drift hashes after an intentional fixture change
+ *   npm run eval -- --json  — machine-readable report on stdout
  *   npm run eval -- --report docs/eval-results.md --check-thresholds
  */
 import { pathToFileURL } from "node:url";
@@ -119,7 +119,7 @@ export function formatReport(report: EvalReport): string {
   lines.push(
     report.cost.basis === "measured"
       ? `provider cost USD:             ${report.cost.totalUsd.toFixed(6)} (measured from ${report.cost.providerCalls} provider call(s) across ${report.cost.casesWithProviderCalls} executed case(s))`
-      : "provider cost:                 NOT MEASURED â€” 0 provider calls recorded; zero is not a measured provider cost",
+      : "provider cost:                 NOT MEASURED — 0 provider calls recorded; zero is not a measured provider cost",
   );
 
   const ex = report.extraction;
@@ -144,13 +144,13 @@ export function formatReport(report: EvalReport): string {
     );
   }
   lines.push(
-    `challenge completion: ${challengeStatus} â€” cases ${challenge.executedCases}/${challenge.totalCases} executed; ` +
+    `challenge completion: ${challengeStatus} — cases ${challenge.executedCases}/${challenge.totalCases} executed; ` +
     `scenarios complete ${challenge.completeScenarios}/${challenge.totalScenarios}, ` +
     `executable ${challenge.executableScenarios}/${challenge.totalScenarios}, ` +
     `fully executable ${challenge.fullyExecutableScenarios}/${challenge.totalScenarios}`,
   );
   lines.push(
-    `run status: ${runStatus} â€” ${m.executed}/${m.total} cases executed, ${m.pending} pending, ${m.failed} failed` +
+    `run status: ${runStatus} — ${m.executed}/${m.total} cases executed, ${m.pending} pending, ${m.failed} failed` +
     (evaluationComplete ? "" : "; this is NOT a complete hiring-challenge evaluation"),
   );
   return lines.join("\n");
@@ -165,7 +165,7 @@ async function runOne(dir: string, lockFile: string, opts: EvalCliOptions): Prom
         ...drift.missing.map((f) => `missing: ${f}`),
         ...drift.added.map((f) => `added:   ${f}`),
       ].join("\n  ");
-      return { drift: `fixture drift detected â€” re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
+      return { drift: `fixture drift detected — re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
     }
   }
   const cases = await loadCases(dir);

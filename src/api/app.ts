@@ -6,6 +6,7 @@ import { noopTelemetry, MemoryTelemetry } from "../core/telemetry.js";
 import type { ResearchRuntime } from "../research/runtime.js";
 import type { ReasoningRuntime } from "../reasoning/runtime.js";
 import type { JobLedger } from "../jobs/ledger.js";
+import { tombstoneEpisode } from "../memory/tombstone.js";
 import {
   AnswerRecordSchema, MonitorDefinitionSchema,
 } from "../contracts/schemas.js";
@@ -96,7 +97,11 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.use(express.json({ limit: "256kb" }));
 
-  app.get("/health", (_req, res) => res.json({ ok: true }));
+  app.get("/health", ah(async (_req, res) => {
+    let deadLetters = 0;
+    try { deadLetters = (await ledger.deadJobs()).length; } catch { /* health stays readable */ }
+    res.json({ ok: true, deadLetters, banner: deadLetters > 0 ? "dead_letters_present" : null });
+  }));
 
   /** Ingest one conversational turn. Episode + outbox job commit atomically. */
   app.post("/episodes", ah(async (req, res) => {
@@ -288,7 +293,52 @@ export function createApp(deps: AppDeps) {
 
   /** Dead-letter visibility + manual re-drive (ADR-010). */
   app.get("/jobs/dead", ah(async (_req, res) => {
-    res.json({ jobs: await ledger.deadJobs() });
+    const jobs = await ledger.deadJobs();
+    res.json({ jobs, deadLetterCount: jobs.length, banner: jobs.length > 0 ? "dead_letters_present" : null });
+  }));
+
+  /** Minimal dead-letter UI/banner (Slice 11). No external assets. */
+  app.get("/jobs/dead/ui", ah(async (_req, res) => {
+    res.type("html").send(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimi Dead Letters</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:24px;line-height:1.4;background:#fafaf8;color:#1f1f1d}
+.banner{padding:12px 14px;border-radius:8px;background:#fff3cd;border:1px solid #e6d28a;margin-bottom:16px}
+.ok{background:#eef8ee;border-color:#b9dbb9}
+table{border-collapse:collapse;width:100%;background:#fff} th,td{border:1px solid #ddd;padding:8px;text-align:left;vertical-align:top;font-size:14px}
+button{padding:6px 10px;cursor:pointer} pre{white-space:pre-wrap;word-break:break-word;margin:0}
+.muted{color:#666}
+</style></head><body>
+<h1>Dead-letter jobs</h1>
+<div id="banner" class="banner">Loading...</div>
+<p class="muted">Manual redrive uses the existing fenced ledger redrive path. Refresh after redrive.</p>
+<div id="root">Loading...</div>
+<script>
+async function load(){
+  const r = await fetch('/jobs/dead');
+  const data = await r.json();
+  const jobs = data.jobs || [];
+  const b = document.getElementById('banner');
+  if(jobs.length===0){ b.className='banner ok'; b.textContent='No dead-letter jobs.'; }
+  else { b.className='banner'; b.textContent = jobs.length + ' dead-letter job(s) require attention.'; }
+  const root = document.getElementById('root');
+  if(jobs.length===0){ root.innerHTML='<p class="muted">Empty.</p>'; return; }
+  root.innerHTML = '<table><thead><tr><th>ID</th><th>Kind</th><th>Attempts</th><th>Error</th><th>Action</th></tr></thead><tbody>'
+    + jobs.map(j => '<tr><td><code>'+esc(j.id)+'</code></td><td>'+esc(j.kind)+'</td><td>'+esc(String(j.attempts??''))+'</td><td><pre>'+esc(String(j.lastError??''))+'</pre></td><td><button onclick="redrive(\\''+escAttr(j.id)+'\\')">Redrive</button></td></tr>').join('')
+    + '</tbody></table>';
+}
+async function redrive(id){
+  if(!confirm('Redrive job '+id+'?')) return;
+  const r = await fetch('/jobs/'+encodeURIComponent(id)+'/redrive', {method:'POST'});
+  const t = await r.text();
+  alert(r.ok ? 'Redrived: '+t : 'Error: '+t);
+  load();
+}
+function esc(s){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'); }
+function escAttr(s){ return esc(s).replaceAll("'","&#39;"); }
+load().catch(e=>{ document.getElementById('banner').textContent='Failed to load: '+e; });
+</script></body></html>`);
   }));
   /** Job status + whether its answer is actually readable, before claiming durability. */
   app.get("/jobs/:id", ah(async (req, res) => {
@@ -314,6 +364,13 @@ export function createApp(deps: AppDeps) {
   app.post("/jobs/:id/redrive", ah(async (req, res) => {
     await ledger.redrive(String(req.params.id));
     res.json({ ok: true });
+  }));
+
+  /** GDPR-style tombstone (Slice 11). Redacts episode raw text/quotes, retracts exclusively-evidenced statements. */
+  app.post("/episodes/:id/tombstone", ah(async (req, res) => {
+    const reason = typeof (req.body as any)?.reason === "string" && (req.body as any).reason.trim() ? String((req.body as any).reason) : "privacy_request";
+    const result = await tombstoneEpisode(driver, { episodeId: String(req.params.id), reason });
+    res.json(result);
   }));
 
   // Final error middleware — unexpected failures become controlled 500s, never unhandled rejections
