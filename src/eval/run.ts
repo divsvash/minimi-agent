@@ -1,15 +1,20 @@
-#!/usr/bin/env tsx
+﻿#!/usr/bin/env tsx
 /**
  * Evaluation harness entry point (ADR-012).
  *   npm run eval            — run all golden cases; exits 1 on any failure, 2 on fixture drift
  *   npm run eval:bless      — re-pin fixture drift hashes after an intentional fixture change
  *   npm run eval -- --json  — machine-readable report on stdout
+ *   npm run eval -- --report docs/eval-results.md --check-thresholds
  */
 import { pathToFileURL } from "node:url";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { mkdir, writeFile } from "node:fs/promises";
 import { loadCases, runCases, checkDrift, bless, type EvalReport } from "./harness.js";
 import { sutRegistry } from "./registry.js";
 import { loadQrels } from "./qrels.js";
+import { buildBaselineMatrix } from "./baselineMatrix.js";
+import { evaluateThresholds } from "./thresholds.js";
+import { renderEvalReportMarkdown } from "./reportMarkdown.js";
 
 export interface EvalCliOptions {
   dir: string;
@@ -18,6 +23,10 @@ export interface EvalCliOptions {
   blessMode: boolean;
   /** drift check on by default; disable only for debugging (--no-drift-check). */
   driftCheck: boolean;
+  reportPath?: string;
+  checkThresholds?: boolean;
+  holdoutDir?: string;
+  holdoutLockFile?: string;
 }
 
 export function parseArgs(argv: string[], cwd: string = process.cwd()): EvalCliOptions {
@@ -27,6 +36,7 @@ export function parseArgs(argv: string[], cwd: string = process.cwd()): EvalCliO
     json: false,
     blessMode: false,
     driftCheck: true,
+    checkThresholds: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]!;
@@ -36,6 +46,10 @@ export function parseArgs(argv: string[], cwd: string = process.cwd()): EvalCliO
       case "--json": opts.json = true; break;
       case "--bless": opts.blessMode = true; break;
       case "--no-drift-check": opts.driftCheck = false; break;
+      case "--report": opts.reportPath = argv[++i]!; break;
+      case "--check-thresholds": opts.checkThresholds = true; break;
+      case "--holdout-dir": opts.holdoutDir = argv[++i]!; break;
+      case "--holdout-lock": opts.holdoutLockFile = argv[++i]!; break;
       default: throw new Error(`unknown flag: ${arg}`);
     }
   }
@@ -49,7 +63,7 @@ export function formatReport(report: EvalReport): string {
     lines.push(`${mark}  ${r.id}  (${r.summary})`);
     if (r.status === "fail") {
       for (const a of r.assertions.filter((a) => !a.pass)) {
-        lines.push(`      ✗ ${a.message ?? a.path}; actual=${JSON.stringify(a.actual)}`);
+        lines.push(`      - ${a.message ?? a.path}; actual=${JSON.stringify(a.actual)}`);
       }
     }
   }
@@ -100,7 +114,6 @@ export function formatReport(report: EvalReport): string {
   lines.push(`monitor cost per run:            ${m.monitorCostPerRun?.toFixed(2) ?? "n/a"} scripted calls`);
   lines.push(`citation coverage:             ${pct(m.citationCoverage)}`);
   lines.push(`false-unchanged violations:    ${m.falseUnchangedViolations} (must be 0)`);
-  lines.push(`false merges (critical):       ${m.falseMergeViolations} (must be 0)`);
   lines.push(`latency ms  p50=${m.latencyMs.p50.toFixed(1)}  p95=${m.latencyMs.p95.toFixed(1)}  max=${m.latencyMs.max.toFixed(1)}`);
   lines.push(
     report.cost.basis === "measured"
@@ -142,32 +155,85 @@ export function formatReport(report: EvalReport): string {
   return lines.join("\n");
 }
 
-export async function runEval(opts: EvalCliOptions): Promise<{ report?: EvalReport; exitCode: number; output: string }> {
-  if (opts.blessMode) {
-    await bless(opts.dir, opts.lockFile);
-    return { exitCode: 0, output: `blessed fixtures in ${opts.dir} -> ${opts.lockFile}` };
-  }
+async function runOne(dir: string, lockFile: string, opts: EvalCliOptions): Promise<EvalReport | { drift: string }> {
   if (opts.driftCheck) {
-    const drift = await checkDrift(opts.dir, opts.lockFile);
+    const drift = await checkDrift(dir, lockFile);
     if (!drift.ok) {
       const detail = [
         ...drift.mismatched.map((f) => `changed: ${f}`),
         ...drift.missing.map((f) => `missing: ${f}`),
         ...drift.added.map((f) => `added:   ${f}`),
       ].join("\n  ");
-      return { exitCode: 2, output: `fixture drift detected — re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
+      return { drift: `fixture drift detected — re-run with --bless only if the fixture change was intentional:\n  ${detail}` };
     }
   }
-  const cases = await loadCases(opts.dir);
+  const cases = await loadCases(dir);
   let qrels: Awaited<ReturnType<typeof loadQrels>> | undefined;
   try {
-    qrels = await loadQrels(join(opts.dir, "..", "qrels.json"));
+    qrels = await loadQrels(join(dir, "..", "qrels.json"));
   } catch {
     // Qrels are optional for standalone/temp suites; IR metrics stay null.
   }
-  const report = await runCases(cases, sutRegistry, qrels);
-  const output = opts.json ? JSON.stringify(report, null, 2) : formatReport(report);
-  return { report, exitCode: report.failures > 0 ? 1 : 0, output };
+  return runCases(cases, sutRegistry, qrels);
+}
+
+export async function runEval(opts: EvalCliOptions): Promise<{ report?: EvalReport; holdoutReport?: EvalReport; exitCode: number; output: string }> {
+  if (opts.blessMode) {
+    await bless(opts.dir, opts.lockFile);
+    return { exitCode: 0, output: `blessed fixtures in ${opts.dir} -> ${opts.lockFile}` };
+  }
+
+  const dev = await runOne(opts.dir, opts.lockFile, opts);
+  if ("drift" in dev) return { exitCode: 2, output: dev.drift };
+
+  let holdoutReport: EvalReport | undefined;
+  if (opts.holdoutDir) {
+    const holdoutLock = opts.holdoutLockFile ?? join(opts.holdoutDir, "..", "holdout.lock.json");
+    const hold = await runOne(opts.holdoutDir, holdoutLock, opts);
+    if ("drift" in hold) return { exitCode: 2, output: hold.drift, report: dev };
+    holdoutReport = hold;
+  }
+
+  const matrix = buildBaselineMatrix(dev.results);
+  const thresholds = evaluateThresholds({
+    devMetrics: dev.metrics,
+    devMatrix: matrix,
+    holdoutMetrics: holdoutReport?.metrics ?? null,
+    devResults: dev.results,
+    holdoutResults: holdoutReport?.results ?? [],
+  });
+
+  if (opts.reportPath) {
+    const md = renderEvalReportMarkdown({ dev, holdout: holdoutReport, matrix, thresholds });
+    await mkdir(dirname(opts.reportPath), { recursive: true });
+    await writeFile(opts.reportPath, md, "utf8");
+  }
+
+  const parts: string[] = [];
+  parts.push(opts.json ? JSON.stringify({ dev, holdout: holdoutReport ?? null, baselineMatrix: matrix, thresholds }, null, 2) : formatReport(dev));
+  if (holdoutReport && !opts.json) {
+    parts.push("");
+    parts.push("=== holdout ===");
+    parts.push(formatReport(holdoutReport));
+  }
+  if (!opts.json) {
+    parts.push("");
+    parts.push("baseline matrix (A-E):");
+    for (const r of matrix.rows) {
+      parts.push(`  ${r.config}: status=${r.status} recall@5=${r.recallAt5 ?? "n/a"} mrr=${r.mrr ?? "n/a"} ndcg@5=${r.ndcgAt5 ?? "n/a"}`);
+    }
+    parts.push(`  hybrid advantage recall@5 over best single leg: ${matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
+    parts.push("threshold checks:");
+    for (const c of thresholds.checks) {
+      parts.push(`  [${c.status}] ${c.name}: actual=${c.actual ?? "n/a"} expected ${c.expected}`);
+    }
+    if (opts.reportPath) parts.push(`report written: ${opts.reportPath}`);
+  }
+
+  let exitCode = dev.failures > 0 ? 1 : 0;
+  if (holdoutReport && holdoutReport.failures > 0) exitCode = 1;
+  if (opts.checkThresholds && thresholds.hasFailures) exitCode = 1;
+  return { report: dev, holdoutReport, exitCode, output: parts.join("\n") };
 }
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
@@ -182,3 +248,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(2);
   });
 }
+
+
