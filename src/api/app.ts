@@ -88,6 +88,20 @@ export interface AppDeps {
   monitoring?: MonitoringRuntime<import("neo4j-driver").ManagedTransaction>;
 }
 
+function requireAdmin(req: Request, res: Response): boolean {
+  const required = process.env.ADMIN_API_TOKEN;
+  if (!required) {
+    res.status(503).json({ error: "admin_endpoint_disabled", message: "Set ADMIN_API_TOKEN to enable destructive admin endpoints." });
+    return false;
+  }
+  const auth = String(req.header("authorization") ?? "");
+  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  const header = String(req.header("x-admin-token") ?? "").trim();
+  if ((bearer && bearer === required) || (header && header === required)) return true;
+  res.status(401).json({ error: "unauthorized" });
+  return false;
+}
+
 export function createApp(deps: AppDeps) {
   const telemetry = deps.telemetry ?? noopTelemetry;
   const { driver } = deps;
@@ -330,8 +344,11 @@ async function load(){
 }
 async function redrive(id){
   if(!confirm('Redrive job '+id+'?')) return;
-  const r = await fetch('/jobs/'+encodeURIComponent(id)+'/redrive', {method:'POST'});
+  let token = sessionStorage.getItem('minimi_admin_token') || '';
+  if(!token){ token = prompt('Admin token (x-admin-token):') || ''; if(token) sessionStorage.setItem('minimi_admin_token', token); }
+  const r = await fetch('/jobs/'+encodeURIComponent(id)+'/redrive', {method:'POST', headers: token ? {'x-admin-token': token} : {}});
   const t = await r.text();
+  if(r.status===401 || r.status===503){ sessionStorage.removeItem('minimi_admin_token'); }
   alert(r.ok ? 'Redrived: '+t : 'Error: '+t);
   load();
 }
@@ -362,12 +379,14 @@ load().catch(e=>{ document.getElementById('banner').textContent='Failed to load:
     });
   }));
   app.post("/jobs/:id/redrive", ah(async (req, res) => {
+    if (!requireAdmin(req, res)) return;
     await ledger.redrive(String(req.params.id));
     res.json({ ok: true });
   }));
 
-  /** GDPR-style tombstone (Slice 11). Redacts episode raw text/quotes, retracts exclusively-evidenced statements. */
+  /** GDPR-style tombstone/redaction (Slice 11). Destructive privacy operation; requires ADMIN_API_TOKEN. */
   app.post("/episodes/:id/tombstone", ah(async (req, res) => {
+    if (!requireAdmin(req, res)) return;
     const reason = typeof (req.body as any)?.reason === "string" && (req.body as any).reason.trim() ? String((req.body as any).reason) : "privacy_request";
     const result = await tombstoneEpisode(driver, { episodeId: String(req.params.id), reason });
     res.json(result);

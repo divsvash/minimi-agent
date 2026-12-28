@@ -327,6 +327,8 @@ test("monitor endpoints expose lifecycle, history and scoped freshness", async (
 });
 
 test("health and dead-letter UI expose banner/count and redrive uses ledger", async () => {
+  const prev = process.env.ADMIN_API_TOKEN;
+  process.env.ADMIN_API_TOKEN = "test-admin-token";
   const redriven: string[] = [];
   const ledger = {
     deadJobs: async () => [{ id: "job-dead-1", kind: "extract", status: "dead", attempts: 3, lastError: "boom", payloadJson: "{}", claimGeneration: 2 }],
@@ -351,11 +353,12 @@ test("health and dead-letter UI expose banner/count and redrive uses ledger", as
   assert.match(ui.body, /jobs\/dead/);
   assert.match(ui.body, /Redrive/);
 
-  const redrive = await fetch(`${url}/jobs/job-dead-1/redrive`, { method: "POST" });
+  const redrive = await fetch(`${url}/jobs/job-dead-1/redrive`, { method: "POST", headers: { "x-admin-token": "test-admin-token" } });
   assert.equal(redrive.status, 200);
   assert.deepEqual(redriven, ["job-dead-1"]);
 
   server.close();
+  if (prev === undefined) delete process.env.ADMIN_API_TOKEN; else process.env.ADMIN_API_TOKEN = prev;
 });
 
 
