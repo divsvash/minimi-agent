@@ -336,7 +336,7 @@ export class JobLedger {
         await this.testHooks?.afterFenceCheck?.();
         await tx.run(
           `MATCH (j:Job {id: $id})
-           SET j.status = 'completed', j.completedAt = datetime()`,
+           SET j.status = 'completed', j.completedAt = datetime(), j.lastError = null`,
           { id: jobId },
         );
         // promote provisional outputs of this generation — visible only now

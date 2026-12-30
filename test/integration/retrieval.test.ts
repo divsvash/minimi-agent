@@ -1,7 +1,7 @@
-import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import type { ManagedTransaction } from "neo4j-driver";
-import { freshDatabase, closeDatabase, type TestContext } from "./helpers.js";
+import { freshDatabase, closeDatabase, wipeData, type TestContext } from "./helpers.js";
 import { newSession } from "../../src/interfaces/neo4j.js";
 import { EpisodeStore } from "../../src/memory/episodeStore.js";
 import { Neo4jStatementStore } from "../../src/memory/statementStore.js";
@@ -19,6 +19,7 @@ let ctx: TestContext;
 const TEXT = "We shortlisted HubSpot for the CRM.";
 
 before(async () => { ctx = await freshDatabase(); });
+beforeEach(async () => { await wipeData(ctx); });
 after(async () => { await closeDatabase(ctx); });
 
 const write: StatementWrite = {
@@ -118,3 +119,4 @@ test("evidence resolves to the exact originating episode span", async () => {
   assert.equal(resolved[0]!.exact, true);
   assert.equal(resolved[0]!.quote, TEXT);
 });
+

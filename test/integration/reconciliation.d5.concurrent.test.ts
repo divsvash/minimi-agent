@@ -1,6 +1,6 @@
-﻿import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
-import { freshDatabase, closeDatabase, type TestContext } from "./helpers.js";
+import { freshDatabase, closeDatabase, wipeData, type TestContext } from "./helpers.js";
 import { newSession } from "../../src/interfaces/neo4j.js";
 import { JobLedger } from "../../src/jobs/ledger.js";
 import { Neo4jLifecycleStore } from "../../src/memory/lifecycleStore.js";
@@ -98,3 +98,4 @@ test("D5.3 two concurrent reconciliation invocations converge without duplicate 
   const bad = await q<any>("MATCH (j:Job {kind:'embed'}) WHERE NOT j.status IN ['pending','running','completed','dead'] RETURN count(j) AS n");
   assert.equal(Number(bad[0].n), 0);
 });
+

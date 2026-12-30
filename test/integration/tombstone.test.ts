@@ -18,8 +18,10 @@ async function read<T = any>(cypher: string, params: Record<string, unknown> = {
   try { const r = await s.run(cypher, params); return r.records.map(x => x.toObject() as T); } finally { await s.close(); }
 }
 
+let seqCounter = 0;
 async function seedEpisodeWithStatement(opts: { episodeId: string; statementId: string; evidenceId: string; alsoEvidenceFrom?: string }) {
-  await write(`CREATE (e:Episode {id:$eid, externalId:$ext, sessionId:'s1', seq:0, role:'user', text:'secret text', occurredAt:datetime('2026-11-01T00:00:00Z'), precision:'second', tz:'UTC', source:'chat', createdAt:datetime('2026-11-01T00:00:00Z')})`, { eid: opts.episodeId, ext: `ext-${opts.episodeId}` });
+  const seq = seqCounter++;
+  await write(`CREATE (e:Episode {id:$eid, externalId:$ext, sessionId:'s1', seq:$seq, role:'user', text:'secret text', occurredAt:datetime('2026-11-01T00:00:00Z'), precision:'second', tz:'UTC', source:'chat', createdAt:datetime('2026-11-01T00:00:00Z')})`, { eid: opts.episodeId, ext: `ext-${opts.episodeId}`, seq });
   await write(`CREATE (s:Statement {id:$sid, subjectId:'ent:1', predicate:'said', objectKind:'literal', objectValue:'v', polarity:'positive', modality:'asserted', assertedBy:'user', epistemicStatus:'user_asserted', confidence:0.9, validFrom:null, validTo:null, timePrecision:'unknown', validity:'open_ended', recordedAt:datetime('2026-11-01T00:00:00Z'), status:'active'})`, { sid: opts.statementId });
   await write(`MATCH (s:Statement {id:$sid}) CREATE (ev:Evidence {id:$evid, kind:'episode_span', episodeId:$eid, messageExternalId:$ext, spanStart:0, spanEnd:6, quote:'secret'}) CREATE (s)-[:SUPPORTED_BY]->(ev)`, { sid: opts.statementId, evid: opts.evidenceId, eid: opts.episodeId, ext: `ext-${opts.episodeId}` });
   if (opts.alsoEvidenceFrom) {
@@ -51,7 +53,7 @@ test("tombstone does not retract statements that still have evidence from anothe
   const eid = "ep-shared";
   const other = "ep-other";
   const sid = "st-shared";
-  await write(`CREATE (e:Episode {id:$eid, externalId:'ext-other', sessionId:'s1', seq:1, role:'user', text:'other text', occurredAt:datetime('2026-11-01T00:00:00Z'), precision:'second', tz:'UTC', source:'chat', createdAt:datetime('2026-11-01T00:00:00Z')})`, { eid: other });
+  await write(`CREATE (e:Episode {id:$eid, externalId:'ext-other', sessionId:'s1', seq:$seq, role:'user', text:'other text', occurredAt:datetime('2026-11-01T00:00:00Z'), precision:'second', tz:'UTC', source:'chat', createdAt:datetime('2026-11-01T00:00:00Z')})`, { eid: other, seq: seqCounter++ });
   await seedEpisodeWithStatement({ episodeId: eid, statementId: sid, evidenceId: "ev-shared", alsoEvidenceFrom: other });
 
   const res = await tombstoneEpisode(ctx.driver, { episodeId: eid, reason: "privacy" });

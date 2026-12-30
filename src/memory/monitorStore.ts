@@ -1,4 +1,5 @@
-import type { Driver, ManagedTransaction } from "neo4j-driver";
+﻿import type { Driver, ManagedTransaction } from "neo4j-driver";
+import { int } from "neo4j-driver";
 import { ConflictError } from "../core/errors.js";
 import { newSession } from "../interfaces/neo4j.js";
 import type { MonitorStore } from "../contracts/ports.js";
@@ -6,8 +7,19 @@ import type {
   MonitorDefinition, MonitorEvent, MonitorFactState, MonitorRun, MonitorState, MonitorStatus,
 } from "../contracts/schemas.js";
 
-const iso = (value: unknown): string =>
-  value instanceof Date ? value.toISOString() : value == null ? "" : String(value);
+const iso = (value: unknown): string => {
+  if (value instanceof Date) return value.toISOString();
+  if (value && typeof (value as { toStandardDate?: unknown }).toStandardDate === "function") {
+    return (value as { toStandardDate: () => Date }).toStandardDate().toISOString();
+  }
+  if (value == null) return "";
+  const s = String(value);
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const d = new Date(s);
+    if (!Number.isNaN(d.getTime())) return d.toISOString();
+  }
+  return s;
+};
 const json = (value: unknown): string => JSON.stringify(value ?? null);
 const parse = <T>(value: unknown, fallback: T): T => {
   if (typeof value !== "string") return fallback;
@@ -135,7 +147,7 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
       `MATCH (m:Monitor {status:'active'})
        WHERE m.nextDueAt <= datetime($now)
        RETURN properties(m) AS p ORDER BY m.nextDueAt, m.id LIMIT $limit`,
-      { now: now.toISOString(), limit },
+      { now: now.toISOString(), limit: int(Math.trunc(limit)) },
     );
     return rows.map(toState);
   }
@@ -153,7 +165,7 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     const rows = await this.read<Record<string, unknown>>(
       `MATCH (r:MonitorRun {monitorId:$id})
        RETURN properties(r) AS p ORDER BY r.windowEnd DESC, r.key DESC LIMIT $limit`,
-      { id: monitorId, limit },
+      { id: monitorId, limit: int(Math.trunc(limit)) },
     );
     return rows.map(toRun);
   }
@@ -163,7 +175,7 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
       `MATCH (r:MonitorRun)
        WHERE ANY(f IN r.factsJson WHERE f.subjectId = $subject AND f.attribute = $attribute)
        RETURN properties(r) AS p ORDER BY r.windowEnd DESC, r.key DESC LIMIT $limit`,
-      { subject: subjectId, attribute, limit },
+      { subject: subjectId, attribute, limit: int(Math.trunc(limit)) },
     );
     return rows.map(toRun);
   }
@@ -400,3 +412,4 @@ export class Neo4jMonitorStore implements MonitorStore<ManagedTransaction> {
     );
   }
 }
+

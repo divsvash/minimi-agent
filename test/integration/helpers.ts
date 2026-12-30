@@ -259,3 +259,13 @@ export async function expireLease(ctx: TestContext, jobId: string): Promise<void
   await s.run("MATCH (j:Job {id: $id}) SET j.leaseUntil = datetime() - duration({minutes: 5})", { id: jobId });
   await s.close();
 }
+
+/** Wipe all data but keep schema/migrations. Use in beforeEach for tests that share a file-level DB. */
+export async function wipeData(ctx: TestContext): Promise<void> {
+  const s = newSession(ctx.driver, "WRITE");
+  try {
+    await s.run("MATCH (n) WHERE NOT n:SchemaVersion DETACH DELETE n");
+  } finally {
+    await s.close();
+  }
+}

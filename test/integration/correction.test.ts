@@ -1,7 +1,7 @@
-import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import type { ManagedTransaction } from "neo4j-driver";
-import { freshDatabase, closeDatabase, expireLease, type TestContext } from "./helpers.js";
+import { freshDatabase, closeDatabase, expireLease, wipeData, type TestContext } from "./helpers.js";
 import { newSession } from "../../src/interfaces/neo4j.js";
 import { FencingError } from "../../src/core/errors.js";
 import { JobLedger } from "../../src/jobs/ledger.js";
@@ -20,6 +20,7 @@ let ctx: TestContext;
 const AT = "2026-11-20T00:00:00.000Z";
 
 before(async () => { ctx = await freshDatabase(); });
+beforeEach(async () => { await wipeData(ctx); });
 after(async () => { await closeDatabase(ctx); });
 
 async function count(cypher: string, params: Record<string, unknown> = {}): Promise<number> {
@@ -32,16 +33,16 @@ async function count(cypher: string, params: Record<string, unknown> = {}): Prom
   }
 }
 
-async function seedEpisode(id: string): Promise<void> {
+async function seedEpisode(id: string, seq = 0): Promise<void> {
   const s = newSession(ctx.driver, "WRITE");
   try {
     await s.run(
       `CREATE (e:Episode {
-         id: $id, externalId: $externalId, sessionId: 'sess-temporal', seq: 0,
+         id: $id, externalId: $externalId, sessionId: 'sess-temporal', seq: $seq,
          role: 'user', text: 'quoted evidence', occurredAt: datetime($at),
          precision: 'day', tz: 'UTC', source: 'chat', createdAt: datetime($at)
        })`,
-      { id, externalId: `ext-${id}`, at: AT },
+      { id, externalId: `ext-${id}`, at: AT, seq },
     );
   } finally {
     await s.close();
@@ -102,6 +103,7 @@ function fixture() {
 
 test("a correction persists an append-only event and a SUPERSEDES edge", async () => {
   await persist(write("st-original", "2026-11-03T00:00:00.000Z"));
+  await seedEpisode("ep-st-new", 1);
   const lifecycle = new Neo4jLifecycleStore(ctx.driver);
   const statements = new Neo4jStatementStore(ctx.driver, lifecycle);
   const fingerprint = statementContentHash((await statements.byId("st-original"))!);
@@ -157,3 +159,4 @@ test("a stale worker cannot commit lifecycle output", async () => {
   assert.equal((await statements.byId("st-stale"))!.status, "active");
   assert.equal(await count("MATCH (:Statement {id:'st-stale'}) RETURN count(*) AS n"), 1);
 });
+

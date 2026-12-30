@@ -24,7 +24,7 @@ import { FakeLLMProvider } from "../../src/fakes/providers.js";
  * Requires Docker (`npm run test:integration`). Nothing here runs without it.
  *
  * Provider is the deterministic in-memory fake, so these tests verify
- * persistence, fencing, provenance and idempotency — NOT semantic quality.
+ * persistence, fencing, provenance and idempotency â€” NOT semantic quality.
  */
 
 let ctx: TestContext;
@@ -41,16 +41,18 @@ after(async () => {
 
 // ---------------------------------------------------------------- helpers
 
+let _epSeq = 0;
 async function createEpisode(id: string, text: string): Promise<void> {
+  const seq = _epSeq++;
   const s = newSession(ctx.driver, "WRITE");
   try {
     await s.run(
       `CREATE (e:Episode {
-         id: $id, externalId: $externalId, sessionId: 'sess-extract', seq: 0,
+         id: $id, externalId: $externalId, sessionId: 'sess-extract', seq: $seq,
          role: 'user', text: $text, occurredAt: datetime($at),
          precision: 'second', tz: 'UTC', source: 'chat', createdAt: datetime($at)
        })`,
-      { id, externalId: `ext-${id}`, text, at: AT },
+      { id, externalId: `ext-${id}`, text, at: AT, seq },
     );
   } finally {
     await s.close();
@@ -194,7 +196,7 @@ test("an extract job persists validated statements with exact spans and full pro
 
   const job = await jobById(jobId);
   assert.equal(job.status, "completed");
-  assert.equal(job.lastError, null);
+  assert.equal(job.lastError ?? null, null);
 });
 
 test("reprocessing the same episode is idempotent: no duplicate statements or evidence", async () => {
@@ -243,7 +245,7 @@ test("a fenced-out worker's prepared extraction output commits nothing", async (
   const { ledger, handler } = build(providerFor([candidateFor(text)]), "w-stale");
   const jobId = await ledger.enqueue("extract", { episodeId: "ep-int-stale" }, "int:stale", { maxAttempts: 1 });
 
-  // The stale worker claims and prepares — the provider call happens OUTSIDE the fence.
+  // The stale worker claims and prepares â€” the provider call happens OUTSIDE the fence.
   const claimed = await ledger.claimNext("w-stale");
   assert.ok(claimed);
   assert.equal(claimed!.id, jobId);
@@ -456,3 +458,5 @@ test("subject query paths agree after resolution re-points SUBJECT", async () =>
   assert.deepEqual(await statements.forSubject(mentionScopedId), [], "old mention id no longer owns the statement");
   assert.deepEqual(await statements.activeAt({ subjectId: mentionScopedId }), []);
 });
+
+

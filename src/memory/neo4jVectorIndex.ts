@@ -38,6 +38,14 @@ export class Neo4jVectorIndex implements VectorIndex {
     try {
       await session.run(cypher);
       this.ready = true;
+    } catch (err) {
+      // Concurrent CREATE INDEX IF NOT EXISTS can race in Neo4j; equivalent-index means the goal is satisfied.
+      const msg = err instanceof Error ? err.message : String(err);
+      if (/already exists|equivalent index/i.test(msg)) {
+        this.ready = true;
+      } else {
+        throw err;
+      }
     } finally {
       await session.close();
     }

@@ -29,25 +29,25 @@ export async function tombstoneEpisode(driver: Driver, input: { episodeId: strin
   const session = newSession(driver, "WRITE");
   try {
     return await session.executeWrite(async (tx) => {
-      // Atomic claim: only one tx can tombstone a not-yet-tombstoned episode.
+      // Atomic claim: take write lock via SET then evaluate in same tx (no APOC).
       const claim = await tx.run(
         `MATCH (e:Episode {id: $id})
-         WHERE e.tombstonedAt IS NULL
-         SET e.tombstonedAt = datetime($at),
-             e.tombstoneReason = $reason,
-             e.text = '[redacted]',
-             e.embedding = null,
-             e.embeddingStatus = 'failed',
-             e.embeddingError = 'tombstoned'
-         RETURN e.id AS id`,
+         SET e.__tombstoneLock = coalesce(e.__tombstoneLock, 0) + 1
+         WITH e, (e.tombstonedAt IS NULL) AS canClaim
+         SET e.tombstonedAt = CASE WHEN canClaim THEN datetime($at) ELSE e.tombstonedAt END,
+             e.tombstoneReason = CASE WHEN canClaim THEN $reason ELSE e.tombstoneReason END,
+             e.text = CASE WHEN canClaim THEN '[redacted]' ELSE e.text END,
+             e.embedding = CASE WHEN canClaim THEN null ELSE e.embedding END,
+             e.embeddingStatus = CASE WHEN canClaim THEN 'failed' ELSE e.embeddingStatus END,
+             e.embeddingError = CASE WHEN canClaim THEN 'tombstoned' ELSE e.embeddingError END
+         REMOVE e.__tombstoneLock
+         RETURN e.id AS id, canClaim`,
         { id: input.episodeId, at, reason: input.reason },
       );
 
-      if (claim.records.length === 0) {
-        const exists = await tx.run(`MATCH (e:Episode {id:$id}) RETURN e.tombstonedAt AS tombstonedAt`, { id: input.episodeId });
-        const rec = exists.records[0];
-        if (!rec) throw new NotFoundError(`episode not found: ${input.episodeId}`);
-        // already tombstoned (idempotent)
+      const claimRec = claim.records[0];
+      if (!claimRec) throw new NotFoundError(`episode not found: ${input.episodeId}`);
+      if (!claimRec.get("canClaim")) {
         return { episodeId: input.episodeId, tombstoned: false, redactedStatements: [] };
       }
 

@@ -1,7 +1,7 @@
-import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import type { ManagedTransaction } from "neo4j-driver";
-import { freshDatabase, closeDatabase, type TestContext } from "./helpers.js";
+import { freshDatabase, closeDatabase, wipeData, type TestContext } from "./helpers.js";
 import { newSession } from "../../src/interfaces/neo4j.js";
 import { Neo4jObservationStore } from "../../src/memory/observationStore.js";
 import type { Capture, Observation } from "../../src/contracts/schemas.js";
@@ -10,6 +10,7 @@ import type { Capture, Observation } from "../../src/contracts/schemas.js";
 
 let ctx: TestContext;
 before(async () => { ctx = await freshDatabase(); });
+beforeEach(async () => { await wipeData(ctx); });
 after(async () => { await closeDatabase(ctx); });
 
 const observation = (id: string, obsKey: string, value: number): Observation => ({
@@ -90,3 +91,4 @@ test("Neo4j persists immutable observations and one capture per fetch attempt", 
   assert.equal(await count("MATCH (:Capture)-[:OBSERVED]->(:Observation) RETURN count(*) AS n"), 1);
   assert.equal((await store.byObsKey("key-1"))!.value, 4900);
 });
+

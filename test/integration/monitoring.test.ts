@@ -1,4 +1,4 @@
-import { test, before, after } from "node:test";
+import { test, before, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { ConflictError } from "../../src/core/errors.js";
 import { fixedClock } from "../../src/core/clock.js";
@@ -10,13 +10,14 @@ import type { MonitorHandlerDeps } from "../../src/monitoring/handlers.js";
 import { MonitorRunHandler } from "../../src/monitoring/handlers.js";
 import { buildMonitoringRuntime } from "../../src/monitoring/runtime.js";
 import { createMonitor, reviseMonitor } from "../../src/monitoring/lifecycle.js";
-import { freshDatabase, closeDatabase, type TestContext } from "./helpers.js";
+import { freshDatabase, closeDatabase, wipeData, type TestContext } from "./helpers.js";
 
 let ctx: TestContext;
 
 before(async () => {
   ctx = await freshDatabase();
 });
+beforeEach(async () => { await wipeData(ctx); });
 
 after(async () => {
   await closeDatabase(ctx);
@@ -123,7 +124,12 @@ test("a pause transaction that wins before a fenced run commit blocks all output
     windowStart: state.nextDueAt, windowEnd: END,
     overdueMs: 30 * 60 * 1000, missedCadences: 0, backfillSkipped: false,
   }, `monitor:run:${definition.id}:1:${state.nextDueAt}:${END}`);
-  const job = await ledger.claimNext("worker-run");
+  // claimNext may return the monitor.schedule job created by runtime.create(); drain it to reach the run job.
+  let job = await ledger.claimNext("worker-run");
+  while (job && job.id !== runJobId) {
+    await ledger.complete(job.id, job.claimGeneration!, "worker-run");
+    job = await ledger.claimNext("worker-run");
+  }
   assert.ok(job, "the monitor run job must be claimable");
   assert.equal(job!.id, runJobId);
 
@@ -349,3 +355,4 @@ test("stale schedule advancement is rejected by compare-and-set", async () => {
   )), ConflictError);
   assert.equal((await store.byId(created.definition.id))!.nextDueAt, "2026-11-01T02:00:00.000Z");
 });
+
