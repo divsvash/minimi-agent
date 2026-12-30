@@ -144,14 +144,16 @@ export class Neo4jResolutionStore implements ResolutionStore<ManagedTransaction>
     // as extracted; only the graph's identity edges are re-pointed.
     await tx.run(
       `MATCH (s:Statement {id: $statementId})-[r:SUBJECT]->(from:Entity {id: $fromEntityId})
+       MATCH (to:Entity {id: $toEntityId})
        DELETE r
-       MERGE (s)-[:SUBJECT]->(to:Entity {id: $toEntityId})`,
+       MERGE (s)-[:SUBJECT]->(to)`,
       args,
     );
     await tx.run(
       `MATCH (s:Statement {id: $statementId})-[r:OBJECT]->(from:Entity {id: $fromEntityId})
+       MATCH (to:Entity {id: $toEntityId})
        DELETE r
-       MERGE (s)-[:OBJECT]->(to:Entity {id: $toEntityId})`,
+       MERGE (s)-[:OBJECT]->(to)`,
       args,
     );
   }
@@ -197,15 +199,17 @@ export class Neo4jResolutionStore implements ResolutionStore<ManagedTransaction>
     await tx.run(
       `UNWIND $ids AS sid
        MATCH (s:Statement {id: sid})-[r:SUBJECT]->(src:Entity {id: $sourceId})
+       MATCH (n:Entity {id: $newId})
        DELETE r
-       MERGE (s)-[:SUBJECT]->(n:Entity {id: $newId})`,
+       MERGE (s)-[:SUBJECT]->(n)`,
       { ids: event.statementIds, sourceId: event.sourceId, newId: created.id },
     );
     await tx.run(
       `UNWIND $ids AS sid
        MATCH (s:Statement {id: sid})-[r:OBJECT]->(src:Entity {id: $sourceId})
+       MATCH (n:Entity {id: $newId})
        DELETE r
-       MERGE (s)-[:OBJECT]->(n:Entity {id: $newId})`,
+       MERGE (s)-[:OBJECT]->(n)`,
       { ids: event.statementIds, sourceId: event.sourceId, newId: created.id },
     );
     await tx.run(
@@ -255,6 +259,9 @@ export class Neo4jResolutionStore implements ResolutionStore<ManagedTransaction>
 function iso(value: unknown): string {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === "string") return value;
+  if (value && typeof (value as { toStandardDate?: unknown }).toStandardDate === "function") {
+    return (value as { toStandardDate: () => Date }).toStandardDate().toISOString();
+  }
   if (value && typeof value === "object" && "toString" in value) {
     const text = String(value);
     const parsed = new Date(text);

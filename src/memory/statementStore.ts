@@ -14,7 +14,11 @@ import { projectStatus, visibleAt } from "../temporal/projection.js";
 const asIso = (v: unknown): string | null => {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return v.toISOString();
-  const d = new Date(String(v));
+  if (v && typeof (v as { toStandardDate?: unknown }).toStandardDate === "function") {
+    return (v as { toStandardDate: () => Date }).toStandardDate().toISOString();
+  }
+  const s = String(v);
+  const d = new Date(s);
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 };
 
@@ -272,6 +276,14 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
       );
     }
 
+    const epCheck = await tx.run(
+      `MATCH (ep:Episode {id: $episodeId}) RETURN ep.tombstonedAt IS NULL AS ok`,
+      { episodeId },
+    );
+    if (epCheck.records.length === 0 || epCheck.records[0]?.get("ok") !== true) {
+      throw new NotFoundError(`episode ${episodeId} does not exist or is tombstoned`);
+    }
+
     await tx.run(
       `MATCH (s:Statement {id: $id})
        WITH s
@@ -283,6 +295,7 @@ export class Neo4jStatementStore implements StatementStore<ManagedTransaction> {
        MERGE (s)-[:SUPPORTED_BY]->(e)
        WITH s, ev
        MATCH (ep:Episode {id: ev.episodeId})
+       WHERE ep.tombstonedAt IS NULL
        MERGE (ep)-[:ASSERTS]->(s)`,
       { id: statement.id, evidence },
     );

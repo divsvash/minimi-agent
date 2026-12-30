@@ -44,7 +44,7 @@ export class EpisodeStore {
   async byId(id: string): Promise<EpisodeProps | null> {
     const s = newSession(this.driver, "READ");
     try {
-      const { records } = await s.run("MATCH (e:Episode {id: $id}) RETURN e", { id });
+      const { records } = await s.run("MATCH (e:Episode {id: $id}) WHERE e.tombstonedAt IS NULL RETURN e", { id });
       return records[0] ? toProps(records[0]) : null;
     } finally {
       await s.close();
@@ -57,8 +57,8 @@ export class EpisodeStore {
     try {
       const q =
         role === undefined
-          ? "MATCH (e:Episode) WHERE e.occurredAt >= datetime($from) AND e.occurredAt < datetime($to) RETURN e ORDER BY e.occurredAt, e.seq"
-          : "MATCH (e:Episode) WHERE e.occurredAt >= datetime($from) AND e.occurredAt < datetime($to) AND e.role = $role RETURN e ORDER BY e.occurredAt, e.seq";
+          ? "MATCH (e:Episode) WHERE e.tombstonedAt IS NULL AND e.occurredAt >= datetime($from) AND e.occurredAt < datetime($to) RETURN e ORDER BY e.occurredAt, e.seq"
+          : "MATCH (e:Episode) WHERE e.tombstonedAt IS NULL AND e.occurredAt >= datetime($from) AND e.occurredAt < datetime($to) AND e.role = $role RETURN e ORDER BY e.occurredAt, e.seq";
       const { records } = await s.run(q, { from: from.toISOString(), to: to.toISOString(), role });
       return records.map(toProps);
     } finally {
@@ -71,7 +71,7 @@ export class EpisodeStore {
     const s = newSession(this.driver, "READ");
     try {
       const { records } = await s.run(
-        "CALL db.index.fulltext.queryNodes('episode_text', $q) YIELD node AS e RETURN e ORDER BY e.occurredAt",
+        "CALL db.index.fulltext.queryNodes('episode_text', $q) YIELD node AS e WHERE e.tombstonedAt IS NULL RETURN e ORDER BY e.occurredAt",
         { q: text },
       );
       return records.map(toProps);
@@ -85,7 +85,7 @@ export class EpisodeStore {
     const s = newSession(this.driver, "READ");
     try {
       const { records } = await s.run(
-        `MATCH (e:Episode) WHERE e.createdAt < datetime($olderThan)
+        `MATCH (e:Episode) WHERE e.tombstonedAt IS NULL AND e.createdAt < datetime($olderThan)
          AND NOT EXISTS {
            MATCH (e)-[:PENDING_EXTRACTION]->(:Job {kind: 'extract', status: 'completed'})
          }

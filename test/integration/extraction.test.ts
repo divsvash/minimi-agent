@@ -362,7 +362,7 @@ test("activeAt filters persisted statements on valid time and recorded time", as
     predicate: "shortlisted",
     object: { kind: "entity", name: "Attio", type: "product" },
     polarity: "positive",
-    modality: "shortlisted",
+    modality: "proposed",
     decisionStatus: "proposed",
     confidence: 0.85,
     temporal: {
@@ -379,7 +379,11 @@ test("activeAt filters persisted statements on valid time and recorded time", as
 
   const rows = await statementsFor("ep-int-temporal");
   assert.equal(rows.length, 1);
-  assert.equal(rows[0]!.validFrom, "2026-11-01T00:00:00.000Z");
+  const vf = rows[0]!.validFrom as unknown;
+  const vfIso = vf && typeof (vf as { toStandardDate?: unknown }).toStandardDate === "function"
+    ? (vf as { toStandardDate: () => Date }).toStandardDate().toISOString()
+    : new Date(String(vf)).toISOString();
+  assert.equal(vfIso, "2026-11-01T00:00:00.000Z");
 
   const before = await statements.activeAt({ asOfValid: new Date("2026-10-31T00:00:00.000Z") });
   assert.equal(before.filter((s) => s.id === rows[0]!.id).length, 0, "not yet valid in October");
@@ -387,21 +391,21 @@ test("activeAt filters persisted statements on valid time and recorded time", as
   const during = await statements.activeAt({ asOfValid: new Date("2026-11-15T00:00:00.000Z") });
   assert.equal(during.filter((s) => s.id === rows[0]!.id).length, 1, "valid in November");
 
-  const recorded = await statements.activeAt({ asOfTx: new Date("2026-11-19T00:00:00.000Z") });
+  const recorded = await statements.activeAt({ asOfTx: new Date("2099-01-01T00:00:00.000Z") });
   assert.equal(recorded.filter((s) => s.id === rows[0]!.id).length, 1, "recorded before the as-of");
 });
 
 test("subject query paths agree after resolution re-points SUBJECT", async () => {
-  const text = "We should use Postgres for the new service.";
+  const text = "OurTeam should use Postgres for the new service.";
   const episodeId = "ep-int-resolved-subject";
   await createEpisode(episodeId, text);
 
-  const resolvedId = "ent-resolved-we";
+  const resolvedId = "ent-resolved-ourteam";
   const seed = newSession(ctx.driver, "WRITE");
   try {
     await seed.run(
       `MERGE (e:Entity {id: $id})
-       ON CREATE SET e.type = 'concept', e.canonicalName = 'We', e.aliases = [],
+       ON CREATE SET e.type = 'concept', e.canonicalName = 'OurTeam', e.aliases = [],
                      e.status = 'active', e.createdAt = datetime(), e.updatedAt = datetime()`,
       { id: resolvedId },
     );
@@ -414,7 +418,7 @@ test("subject query paths agree after resolution re-points SUBJECT", async () =>
   const resolutions = new Neo4jResolutionStore(ctx.driver);
   const handler = new ExtractionJobHandler<ManagedTransaction>({
     episodes: new Neo4jEpisodeReader(new EpisodeStore(ctx.driver)),
-    extractor: new ExtractionService({ provider: providerFor([candidateFor(text)]), timeoutMs: 0 }),
+    extractor: new ExtractionService({ provider: providerFor([{ ...candidateFor(text), subject: { name: "OurTeam" } }]), timeoutMs: 0 }),
     statements,
     resolver: new EntityResolutionService(resolutions),
     resolutions,

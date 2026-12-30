@@ -86,3 +86,75 @@ test("tombstone failure leaves state unchanged (no partial redaction)", async ()
   const st = await read<{ status: string }>("MATCH (s:Statement {id:$sid}) RETURN s.status AS status", { sid });
   assert.equal(st[0].status, "active");
 });
+
+test("tombstoned episode is suppressed from episode reads/search/range/reconciliation; exclusively-evidenced statement is not recallable", async () => {
+  const eid = "ep-recall";
+  const sid = "st-recall";
+  await seedEpisodeWithStatement({ episodeId: eid, statementId: sid, evidenceId: "ev-recall" });
+
+  // baseline: episode is visible
+  const { EpisodeStore } = await import("../../src/memory/episodeStore.js");
+  const episodes = new EpisodeStore(ctx.driver);
+  assert.ok(await episodes.byId(eid));
+  const range = await episodes.byOccurredRange(new Date("2026-10-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"));
+  assert.ok(range.some(e => e.id === eid));
+
+  await tombstoneEpisode(ctx.driver, { episodeId: eid, reason: "privacy", at: "2026-12-29T00:00:00Z" });
+
+  // episode no longer visible through normal reads/search/range/reconciliation
+  assert.equal(await episodes.byId(eid), null);
+  const range2 = await episodes.byOccurredRange(new Date("2026-10-01T00:00:00Z"), new Date("2026-12-01T00:00:00Z"));
+  assert.equal(range2.some(e => e.id === eid), false);
+  const search = await episodes.search("secret");
+  assert.equal(search.some(e => e.id === eid), false);
+  const pending = await episodes.withoutCompletedExtraction(new Date("2099-01-01T00:00:00Z"));
+  assert.equal(pending.some(e => e.id === eid), false);
+
+  // exclusively-evidenced statement was retracted and must not be active
+  const st = await read<{ status: string }>("MATCH (s:Statement {id:$sid}) RETURN s.status AS status", { sid });
+  assert.equal(st[0].status, "retracted");
+
+  // activeAt must not return it (lifecycle gate)
+  const { Neo4jStatementStore } = await import("../../src/memory/statementStore.js");
+  const { Neo4jLifecycleStore } = await import("../../src/memory/lifecycleStore.js");
+  const store = new Neo4jStatementStore(ctx.driver, new Neo4jLifecycleStore(ctx.driver));
+  const active = await store.activeAt({ ids: [sid], asOfValid: new Date("2026-11-01T00:00:00Z"), asOfTx: new Date("2026-12-30T00:00:00Z") });
+  assert.equal(active.length, 0);
+
+  // evidence quote is redacted
+  const ev = await read<{ quote: string }>("MATCH (:Statement {id:$sid})-[:SUPPORTED_BY]->(ev:Evidence) RETURN ev.quote AS quote", { sid });
+  assert.deepEqual(ev.map(e => e.quote), ["[redacted]"]);
+});
+
+test("shared-evidence statement remains recallable after tombstone of one episode; tombstoned episode stays hidden", async () => {
+  const eid = "ep-shared-recall";
+  const other = "ep-shared-keep";
+  const sid = "st-shared-recall";
+  await write(`CREATE (e:Episode {id:$eid, externalId:'ext-shared-keep', sessionId:'s1', seq:$seq, role:'user', text:'keep text', occurredAt:datetime('2026-11-02T00:00:00Z'), precision:'second', tz:'UTC', source:'chat', createdAt:datetime('2026-11-02T00:00:00Z')})`, { eid: other, seq: seqCounter++ });
+  await seedEpisodeWithStatement({ episodeId: eid, statementId: sid, evidenceId: "ev-shared-recall", alsoEvidenceFrom: other });
+
+  await tombstoneEpisode(ctx.driver, { episodeId: eid, reason: "privacy", at: "2026-12-29T00:00:00Z" });
+
+  // tombstoned episode hidden
+  const { EpisodeStore } = await import("../../src/memory/episodeStore.js");
+  const episodes = new EpisodeStore(ctx.driver);
+  assert.equal(await episodes.byId(eid), null);
+  // other episode still visible
+  assert.ok(await episodes.byId(other));
+
+  // shared statement remains active and recallable
+  const st = await read<{ status: string }>("MATCH (s:Statement {id:$sid}) RETURN s.status AS status", { sid });
+  assert.equal(st[0].status, "active");
+  const { Neo4jStatementStore } = await import("../../src/memory/statementStore.js");
+  const { Neo4jLifecycleStore } = await import("../../src/memory/lifecycleStore.js");
+  const store = new Neo4jStatementStore(ctx.driver, new Neo4jLifecycleStore(ctx.driver));
+  const active = await store.activeAt({ ids: [sid], asOfValid: new Date("2026-11-02T00:00:00Z"), asOfTx: new Date("2026-12-30T00:00:00Z") });
+  assert.equal(active.length, 1);
+  assert.equal(active[0].id, sid);
+
+  // only tombstoned evidence redacted
+  const quotes = await read<{ episodeId: string; quote: string }>("MATCH (:Statement {id:$sid})-[:SUPPORTED_BY]->(ev:Evidence) RETURN ev.episodeId AS episodeId, ev.quote AS quote ORDER BY ev.episodeId", { sid });
+  const byEp = Object.fromEntries(quotes.map(q => [q.episodeId, q.quote]));
+  assert.equal(byEp[eid], "[redacted]");
+  assert.equal(byEp[other], "secret2");
+});
