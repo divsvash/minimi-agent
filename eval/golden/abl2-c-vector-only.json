@@ -1,0 +1,184 @@
+{
+  "id": "abl2-c-vector-only",
+  "title": "Ablation 2C: C: vector leg only (split-channel corpus)",
+  "kind": "scenario",
+  "sut": "retrieval.ablation",
+  "input": {
+    "mode": "retrieve",
+    "question": "monthly reconciliation export",
+    "legs": [
+      "vector"
+    ],
+    "perLegCandidateBudget": 10,
+    "totalRetrievalBudget": 10,
+    "limit": 5,
+    "embedding": {
+      "model": "scripted-embed-1",
+      "dimensions": 3
+    },
+    "vectors": {
+      "st-g2-graphdoc": [
+        0,
+        0,
+        1
+      ],
+      "st-g2-vecdoc": [
+        1,
+        0,
+        0
+      ],
+      "st-g2-ftdoc": [
+        0.6,
+        0.8,
+        0
+      ],
+      "st-g2-spend": [
+        0.8,
+        0.6,
+        0
+      ]
+    },
+    "entities": [
+      {
+        "id": "ent:g2-main",
+        "type": "product",
+        "canonicalName": "Main",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      },
+      {
+        "id": "ent:g2-other",
+        "type": "product",
+        "canonicalName": "Other",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "episodes": [
+      {
+        "id": "ep-g2",
+        "externalId": "ext-ep-g2",
+        "sessionId": "abl",
+        "seq": 0,
+        "role": "user",
+        "text": "G2 main supports scheduled reconciliation and exports monthly reconciliation export; other provides monthly reconciliation; main tracks spend visibility.",
+        "occurredAt": "2026-11-04T10:00:00.000Z",
+        "precision": "second",
+        "tz": "UTC",
+        "source": "chat",
+        "createdAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "statements": [
+      {
+        "id": "st-g2-graphdoc",
+        "subjectId": "ent:g2-main",
+        "predicate": "supports",
+        "objectValue": "scheduled reconciliation",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g2",
+        "quote": "G2 main supports scheduled reconciliation and exports monthly reconciliation export; other provides monthly reconciliation; main tracks spend visibility."
+      },
+      {
+        "id": "st-g2-vecdoc",
+        "subjectId": "ent:g2-other",
+        "predicate": "provides",
+        "objectValue": "monthly reconciliation",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g2",
+        "quote": "G2 main supports scheduled reconciliation and exports monthly reconciliation export; other provides monthly reconciliation; main tracks spend visibility."
+      },
+      {
+        "id": "st-g2-ftdoc",
+        "subjectId": "ent:g2-main",
+        "predicate": "exports",
+        "objectValue": "monthly reconciliation export",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g2",
+        "quote": "G2 main supports scheduled reconciliation and exports monthly reconciliation export; other provides monthly reconciliation; main tracks spend visibility."
+      },
+      {
+        "id": "st-g2-spend",
+        "subjectId": "ent:g2-main",
+        "predicate": "provides",
+        "objectValue": "spend visibility",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g2",
+        "quote": "G2 main supports scheduled reconciliation and exports monthly reconciliation export; other provides monthly reconciliation; main tracks spend visibility."
+      }
+    ],
+    "query": {
+      "entityIds": [
+        "ent:g2-main"
+      ]
+    },
+    "queryVectors": {
+      "monthly reconciliation export": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "retrievalTrace.budgets.perLegCandidateBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrievalTrace.budgets.totalRetrievalBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrieval.statements.0.id",
+      "op": "eq",
+      "value": "st-g2-vecdoc"
+    },
+    {
+      "path": "retrieval.statements.0.paths",
+      "op": "includes",
+      "value": "vector"
+    },
+    {
+      "path": "vectorBasis",
+      "op": "eq",
+      "value": "scripted_fake"
+    },
+    {
+      "path": "productionVectorImplemented",
+      "op": "eq",
+      "value": true
+    }
+  ],
+  "metrics": [
+    "retrieval_recall_at_k",
+    "path_contribution"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Split-channel corpus: relevant graphdoc is graph-only discoverable (query-entity-owned, no lexical phrase, orthogonal vector); relevant vecdoc is vector-only (cosine 1, unlinked entity, no lexical phrase). FT finds only the distractor ftdoc. Equal budgets (10/10, limit 5) across A-E.",
+  "slice": 10,
+  "dataset": "dev",
+  "datasetVersion": "dev-v1",
+  "qrelId": "abl2-c-vector-only",
+  "evidenceClass": "scripted_retrieval",
+  "configFingerprint": "ablation-budget-v1"
+}

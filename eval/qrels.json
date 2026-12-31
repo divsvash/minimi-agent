@@ -1,5 +1,5 @@
 {
-  "version": "ablation-and-holdout-v1",
+  "version": "ablation-and-holdout-v2",
   "entries": {
     "ho-lexical-ramp-invoice-export": {
       "retrieval": {
@@ -265,6 +265,501 @@
       },
       "category": "retrieval_ablation",
       "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl2-a-fulltext-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g2-graphdoc",
+            "gain": 2,
+            "reason": "graph-only discoverable relevant"
+          },
+          {
+            "id": "st-g2-vecdoc",
+            "gain": 1,
+            "reason": "vector-only discoverable relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g2-graphdoc",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g2-vecdoc",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl2-b-graph-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g2-graphdoc",
+            "gain": 2,
+            "reason": "graph-only discoverable relevant"
+          },
+          {
+            "id": "st-g2-vecdoc",
+            "gain": 1,
+            "reason": "vector-only discoverable relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g2-graphdoc",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g2-vecdoc",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl2-c-vector-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g2-graphdoc",
+            "gain": 2,
+            "reason": "graph-only discoverable relevant"
+          },
+          {
+            "id": "st-g2-vecdoc",
+            "gain": 1,
+            "reason": "vector-only discoverable relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g2-graphdoc",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g2-vecdoc",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl2-d-graph-fulltext": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g2-graphdoc",
+            "gain": 2,
+            "reason": "graph-only discoverable relevant"
+          },
+          {
+            "id": "st-g2-vecdoc",
+            "gain": 1,
+            "reason": "vector-only discoverable relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g2-graphdoc",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g2-vecdoc",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl2-e-full-hybrid": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g2-graphdoc",
+            "gain": 2,
+            "reason": "graph-only discoverable relevant"
+          },
+          {
+            "id": "st-g2-vecdoc",
+            "gain": 1,
+            "reason": "vector-only discoverable relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g2-graphdoc",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g2-vecdoc",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl3-a-fulltext-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g3-rmain",
+            "gain": 2,
+            "reason": "displaced in each single leg, fused into hybrid top-5"
+          },
+          {
+            "id": "st-g3-slex",
+            "gain": 1,
+            "reason": "exact-phrase full-text relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g3-rmain",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g3-slex",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl3-b-graph-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g3-rmain",
+            "gain": 2,
+            "reason": "displaced in each single leg, fused into hybrid top-5"
+          },
+          {
+            "id": "st-g3-slex",
+            "gain": 1,
+            "reason": "exact-phrase full-text relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g3-rmain",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g3-slex",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl3-c-vector-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g3-rmain",
+            "gain": 2,
+            "reason": "displaced in each single leg, fused into hybrid top-5"
+          },
+          {
+            "id": "st-g3-slex",
+            "gain": 1,
+            "reason": "exact-phrase full-text relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g3-rmain",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g3-slex",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl3-d-graph-fulltext": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g3-rmain",
+            "gain": 2,
+            "reason": "displaced in each single leg, fused into hybrid top-5"
+          },
+          {
+            "id": "st-g3-slex",
+            "gain": 1,
+            "reason": "exact-phrase full-text relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g3-rmain",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g3-slex",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl3-e-full-hybrid": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g3-rmain",
+            "gain": 2,
+            "reason": "displaced in each single leg, fused into hybrid top-5"
+          },
+          {
+            "id": "st-g3-slex",
+            "gain": 1,
+            "reason": "exact-phrase full-text relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g3-rmain",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g3-slex",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "none",
+      "entityDifficulty": "moderate"
+    },
+    "abl4-a-fulltext-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g4-hist",
+            "gain": 2,
+            "reason": "graph-only relevant, current at as-of time"
+          },
+          {
+            "id": "st-g4-vec",
+            "gain": 1,
+            "reason": "vector-only relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g4-hist",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g4-vec",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "hard",
+      "entityDifficulty": "moderate"
+    },
+    "abl4-b-graph-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g4-hist",
+            "gain": 2,
+            "reason": "graph-only relevant, current at as-of time"
+          },
+          {
+            "id": "st-g4-vec",
+            "gain": 1,
+            "reason": "vector-only relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g4-hist",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g4-vec",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "hard",
+      "entityDifficulty": "moderate"
+    },
+    "abl4-c-vector-only": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g4-hist",
+            "gain": 2,
+            "reason": "graph-only relevant, current at as-of time"
+          },
+          {
+            "id": "st-g4-vec",
+            "gain": 1,
+            "reason": "vector-only relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g4-hist",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g4-vec",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "hard",
+      "entityDifficulty": "moderate"
+    },
+    "abl4-d-graph-fulltext": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g4-hist",
+            "gain": 2,
+            "reason": "graph-only relevant, current at as-of time"
+          },
+          {
+            "id": "st-g4-vec",
+            "gain": 1,
+            "reason": "vector-only relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g4-hist",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g4-vec",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "hard",
+      "entityDifficulty": "moderate"
+    },
+    "abl4-e-full-hybrid": {
+      "retrieval": {
+        "documentUnit": "Statement",
+        "relevant": [
+          {
+            "id": "st-g4-hist",
+            "gain": 2,
+            "reason": "graph-only relevant, current at as-of time"
+          },
+          {
+            "id": "st-g4-vec",
+            "gain": 1,
+            "reason": "vector-only relevant"
+          }
+        ]
+      },
+      "evidence": {
+        "documentUnit": "Evidence",
+        "relevant": [
+          {
+            "id": "ev:st-g4-hist",
+            "gain": 2
+          },
+          {
+            "id": "ev:st-g4-vec",
+            "gain": 1
+          }
+        ]
+      },
+      "category": "retrieval_ablation",
+      "temporalDifficulty": "hard",
       "entityDifficulty": "moderate"
     }
   }

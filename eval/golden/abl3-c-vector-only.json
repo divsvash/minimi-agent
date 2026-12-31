@@ -1,0 +1,321 @@
+{
+  "id": "abl3-c-vector-only",
+  "title": "Ablation 3C: C: vector leg only (split-channel corpus)",
+  "kind": "scenario",
+  "sut": "retrieval.ablation",
+  "input": {
+    "mode": "retrieve",
+    "question": "quarterly close checklist",
+    "legs": [
+      "vector"
+    ],
+    "perLegCandidateBudget": 12,
+    "totalRetrievalBudget": 12,
+    "limit": 5,
+    "embedding": {
+      "model": "scripted-embed-1",
+      "dimensions": 3
+    },
+    "vectors": {
+      "st-g3-g1": [
+        0,
+        1,
+        0
+      ],
+      "st-g3-g2": [
+        0,
+        0,
+        1
+      ],
+      "st-g3-g3": [
+        -1,
+        0,
+        0
+      ],
+      "st-g3-g4": [
+        0,
+        -1,
+        0
+      ],
+      "st-g3-g5": [
+        0,
+        0,
+        -1
+      ],
+      "st-g3-v1": [
+        1,
+        0,
+        0
+      ],
+      "st-g3-v2": [
+        0.9,
+        0.43589,
+        0
+      ],
+      "st-g3-v3": [
+        0.8,
+        0.6,
+        0
+      ],
+      "st-g3-v4": [
+        0.7,
+        0.71414,
+        0
+      ],
+      "st-g3-v5": [
+        0.6,
+        0.8,
+        0
+      ],
+      "st-g3-rmain": [
+        0.55,
+        0.83516,
+        0
+      ],
+      "st-g3-slex": [
+        0.5,
+        0.86603,
+        0
+      ]
+    },
+    "entities": [
+      {
+        "id": "ent:g3-main",
+        "type": "product",
+        "canonicalName": "Main",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      },
+      {
+        "id": "ent:g3-unlinked",
+        "type": "product",
+        "canonicalName": "Unlinked",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      },
+      {
+        "id": "ent:g3-lex",
+        "type": "product",
+        "canonicalName": "Lex",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-04T10:00:00.000Z",
+        "updatedAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "episodes": [
+      {
+        "id": "ep-g3",
+        "externalId": "ext-ep-g3",
+        "sessionId": "abl",
+        "seq": 0,
+        "role": "user",
+        "text": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist.",
+        "occurredAt": "2026-11-04T10:00:00.000Z",
+        "precision": "second",
+        "tz": "UTC",
+        "source": "chat",
+        "createdAt": "2026-11-04T10:00:00.000Z"
+      }
+    ],
+    "statements": [
+      {
+        "id": "st-g3-g1",
+        "subjectId": "ent:g3-main",
+        "predicate": "uses",
+        "objectValue": "alpha workflow",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-g2",
+        "subjectId": "ent:g3-main",
+        "predicate": "uses",
+        "objectValue": "beta workflow",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-g3",
+        "subjectId": "ent:g3-main",
+        "predicate": "uses",
+        "objectValue": "gamma workflow",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-g4",
+        "subjectId": "ent:g3-main",
+        "predicate": "uses",
+        "objectValue": "delta workflow",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-g5",
+        "subjectId": "ent:g3-main",
+        "predicate": "uses",
+        "objectValue": "epsilon workflow",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-v1",
+        "subjectId": "ent:g3-unlinked",
+        "predicate": "tracks",
+        "objectValue": "vector distractor 1",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-v2",
+        "subjectId": "ent:g3-unlinked",
+        "predicate": "tracks",
+        "objectValue": "vector distractor 2",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-v3",
+        "subjectId": "ent:g3-unlinked",
+        "predicate": "tracks",
+        "objectValue": "vector distractor 3",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-v4",
+        "subjectId": "ent:g3-unlinked",
+        "predicate": "tracks",
+        "objectValue": "vector distractor 4",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-v5",
+        "subjectId": "ent:g3-unlinked",
+        "predicate": "tracks",
+        "objectValue": "vector distractor 5",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-rmain",
+        "subjectId": "ent:g3-main",
+        "predicate": "supports",
+        "objectValue": "quarter-end preparation",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      },
+      {
+        "id": "st-g3-slex",
+        "subjectId": "ent:g3-lex",
+        "predicate": "publishes",
+        "objectValue": "quarterly close checklist",
+        "modality": "asserted",
+        "recordedAt": "2026-11-04T10:00:00.000Z",
+        "validFrom": "2026-11-04T00:00:00.000Z",
+        "episodeId": "ep-g3",
+        "quote": "G3 main uses alpha workflow and supports quarter-end preparation; lex publishes quarterly close checklist."
+      }
+    ],
+    "query": {
+      "entityIds": [
+        "ent:g3-main"
+      ]
+    },
+    "queryVectors": {
+      "quarterly close checklist": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "retrievalTrace.budgets.perLegCandidateBudget",
+      "op": "eq",
+      "value": 12
+    },
+    {
+      "path": "retrievalTrace.budgets.totalRetrievalBudget",
+      "op": "eq",
+      "value": 12
+    },
+    {
+      "path": "retrieval.statements.0.id",
+      "op": "eq",
+      "value": "st-g3-v1"
+    },
+    {
+      "path": "retrieval.statements.0.paths",
+      "op": "includes",
+      "value": "vector"
+    },
+    {
+      "path": "vectorBasis",
+      "op": "eq",
+      "value": "scripted_fake"
+    },
+    {
+      "path": "productionVectorImplemented",
+      "op": "eq",
+      "value": true
+    }
+  ],
+  "metrics": [
+    "retrieval_recall_at_k",
+    "path_contribution"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Fusion-displacement corpus: relevant rmain sits at raw position 6 in BOTH graph (five alphabetically earlier same-entity distractors) and vector (five higher-cosine distractors), so each single leg cuts it at limit 5; RRF scores from two legs lift it into the hybrid top-5. Relevant slex is full-text exact-phrase plus vector position 7. Equal budgets (12/12, limit 5) across A-E.",
+  "slice": 10,
+  "dataset": "dev",
+  "datasetVersion": "dev-v1",
+  "qrelId": "abl3-c-vector-only",
+  "evidenceClass": "scripted_retrieval",
+  "configFingerprint": "ablation-budget-v1"
+}

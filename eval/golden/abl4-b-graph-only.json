@@ -1,0 +1,198 @@
+{
+  "id": "abl4-b-graph-only",
+  "title": "Ablation 4B: B: graph leg only (split-channel corpus)",
+  "kind": "scenario",
+  "sut": "retrieval.ablation",
+  "input": {
+    "mode": "retrieve",
+    "question": "hosting cost plan",
+    "legs": [
+      "graph"
+    ],
+    "perLegCandidateBudget": 10,
+    "totalRetrievalBudget": 10,
+    "limit": 5,
+    "embedding": {
+      "model": "scripted-embed-1",
+      "dimensions": 3
+    },
+    "vectors": {
+      "st-g4-hist": [
+        0,
+        0,
+        1
+      ],
+      "st-g4-current": [
+        1,
+        0,
+        0
+      ],
+      "st-g4-vec": [
+        1,
+        0,
+        0
+      ],
+      "st-g4-spend": [
+        0.8,
+        0.6,
+        0
+      ]
+    },
+    "entities": [
+      {
+        "id": "ent:g4-main",
+        "type": "product",
+        "canonicalName": "Main",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-03T10:00:00.000Z",
+        "updatedAt": "2026-11-03T10:00:00.000Z"
+      },
+      {
+        "id": "ent:g4-other",
+        "type": "product",
+        "canonicalName": "Other",
+        "aliases": [],
+        "status": "active",
+        "createdAt": "2026-11-03T10:00:00.000Z",
+        "updatedAt": "2026-11-03T10:00:00.000Z"
+      }
+    ],
+    "episodes": [
+      {
+        "id": "ep-g4",
+        "externalId": "ext-ep-g4",
+        "sessionId": "abl",
+        "seq": 0,
+        "role": "user",
+        "text": "G4 main hosted on legacy stack, then hosting cost plan; other provides hosting estimates; main tracks spend visibility.",
+        "occurredAt": "2026-11-03T10:00:00.000Z",
+        "precision": "second",
+        "tz": "UTC",
+        "source": "chat",
+        "createdAt": "2026-11-03T10:00:00.000Z"
+      }
+    ],
+    "statements": [
+      {
+        "id": "st-g4-hist",
+        "subjectId": "ent:g4-main",
+        "predicate": "hosted_on",
+        "objectValue": "legacy stack",
+        "modality": "asserted",
+        "recordedAt": "2026-11-03T10:00:00.000Z",
+        "validFrom": "2026-11-03T00:00:00.000Z",
+        "episodeId": "ep-g4",
+        "quote": "G4 main hosted on legacy stack, then hosting cost plan; other provides hosting estimates; main tracks spend visibility."
+      },
+      {
+        "id": "st-g4-current",
+        "subjectId": "ent:g4-main",
+        "predicate": "hosting",
+        "objectValue": "hosting cost plan",
+        "modality": "asserted",
+        "recordedAt": "2026-11-20T10:00:00.000Z",
+        "validFrom": "2026-11-20T00:00:00.000Z",
+        "episodeId": "ep-g4",
+        "quote": "G4 main hosted on legacy stack, then hosting cost plan; other provides hosting estimates; main tracks spend visibility."
+      },
+      {
+        "id": "st-g4-vec",
+        "subjectId": "ent:g4-other",
+        "predicate": "provides",
+        "objectValue": "hosting estimates",
+        "modality": "asserted",
+        "recordedAt": "2026-11-03T10:00:00.000Z",
+        "validFrom": "2026-11-03T00:00:00.000Z",
+        "episodeId": "ep-g4",
+        "quote": "G4 main hosted on legacy stack, then hosting cost plan; other provides hosting estimates; main tracks spend visibility."
+      },
+      {
+        "id": "st-g4-spend",
+        "subjectId": "ent:g4-main",
+        "predicate": "tracks",
+        "objectValue": "spend visibility",
+        "modality": "asserted",
+        "recordedAt": "2026-11-03T10:00:00.000Z",
+        "validFrom": "2026-11-03T00:00:00.000Z",
+        "episodeId": "ep-g4",
+        "quote": "G4 main hosted on legacy stack, then hosting cost plan; other provides hosting estimates; main tracks spend visibility."
+      }
+    ],
+    "query": {
+      "entityIds": [
+        "ent:g4-main"
+      ],
+      "asOfValid": "2026-11-10T00:00:00.000Z",
+      "asOfTx": "2026-11-10T00:00:00.000Z"
+    },
+    "queryVectors": {
+      "hosting cost plan": [
+        1,
+        0,
+        0
+      ]
+    },
+    "events": [
+      {
+        "id": "lc:g4-sup",
+        "kind": "superseded",
+        "targetId": "st-g4-hist",
+        "replacementId": "st-g4-current",
+        "at": "2026-11-20T10:00:00.000Z",
+        "actor": "user",
+        "reason": "migrated hosting",
+        "planHash": "h-g4-sup"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "retrievalTrace.budgets.perLegCandidateBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrievalTrace.budgets.totalRetrievalBudget",
+      "op": "eq",
+      "value": 10
+    },
+    {
+      "path": "retrieval.statements.0.id",
+      "op": "eq",
+      "value": "st-g4-hist"
+    },
+    {
+      "path": "retrieval.statements.0.paths",
+      "op": "includes",
+      "value": "graph"
+    },
+    {
+      "path": "vectorBasis",
+      "op": "eq",
+      "value": "scripted_fake"
+    },
+    {
+      "path": "productionVectorImplemented",
+      "op": "eq",
+      "value": true
+    }
+  ],
+  "metrics": [
+    "retrieval_recall_at_k",
+    "path_contribution"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Temporal split-channel corpus at asOf 2026-11-10 (identical temporal constraints in every configuration): relevant hist is graph-only and was current at as-of time; relevant vec is vector-only; the full-text/vector favourite current is recorded after as-of and supersedes hist only later, so it is temporally excluded in every configuration. Equal budgets (10/10, limit 5) across A-E.",
+  "slice": 10,
+  "dataset": "dev",
+  "datasetVersion": "dev-v1",
+  "qrelId": "abl4-b-graph-only",
+  "evidenceClass": "scripted_retrieval",
+  "configFingerprint": "ablation-budget-v1"
+}

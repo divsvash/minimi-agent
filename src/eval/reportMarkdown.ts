@@ -77,7 +77,30 @@ export function renderEvalReportMarkdown(opts: {
   lines.push(`- Hybrid (E) advantage over best individual single leg: ${opts.matrix.hybridAdvantageRecallAt5 ?? "n/a"}`);
   lines.push(`- Hybrid >= every individual single leg (recall@5): ${opts.matrix.hybridBeatsAllSingleLegs ?? "n/a"}`);
   lines.push(`- Note: D (graph+fulltext) is a combined ablation, not a single leg. The hybrid-vs-single-leg threshold compares E to A/B/C only; conclusion is unchanged.`);
+  if (opts.matrix.ablationGroups.length > 1) {
+    lines.push(`- Ablation groups aggregated above (mean recall@5/MRR/nDCG@5 per config): ${opts.matrix.ablationGroups.join(", ")}.`);
+  }
   lines.push("");
+
+  // Per-leg rank accounting for every ablation case with qrels: where each
+  // relevant statement sat in each leg's raw ranking, where fusion placed
+  // it, and why it was missed/displaced when it was not retrieved.
+  const ablRows = d.results.filter((r) => /^abl\d*-[a-e]-/.test(r.id) && r.ir?.relevantRanks && r.ir.relevantRanks.length > 0);
+  if (ablRows.length > 0) {
+    lines.push("### Ablation per-leg analysis (relevant statements)");
+    lines.push("");
+    lines.push("Positions are 1-based in each leg's raw ranking (`-` = absent from that leg; graph raw order is hop-then-id). Fused position is in the final result (`-` = not in final top-limit). Disposition explains each miss.");
+    lines.push("");
+    lines.push("| Case | Relevant statement | Graph pos | Full-text pos | Vector pos | Fused pos | Disposition |");
+    lines.push("|---|---|---:|---:|---:|---:|---|");
+    for (const r of ablRows) {
+      for (const rel of r.ir!.relevantRanks!) {
+        const p = (v: number | null) => v === null ? "-" : String(v);
+        lines.push(`| ${r.id} | ${rel.id} | ${p(rel.graphPosition)} | ${p(rel.fulltextPosition)} | ${p(rel.vectorPosition)} | ${p(rel.fusedPosition)} | ${rel.disposition} |`);
+      }
+    }
+    lines.push("");
+  }
 
   lines.push("## Threshold checks (predeclared)");
   lines.push("");

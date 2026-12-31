@@ -16,6 +16,23 @@ export interface IRResult {
     displacedOrReorderedByFusion: string[];
     temporallyExcluded: string[];
   };
+  /**
+   * Per-relevant-document rank accounting for ablation analysis. Positions are
+   * 1-based positions in each leg's raw ranking (for graph, raw order is
+   * hop-then-id; the hop itself is the leg's RRF rank), or null when the
+   * document is absent from that leg. fusedPosition is the 1-based position
+   * in the final fused ranking, or null when not in the final result.
+   */
+  relevantRanks: RelevantRank[];
+}
+
+export interface RelevantRank {
+  id: string;
+  graphPosition: number | null;
+  fulltextPosition: number | null;
+  vectorPosition: number | null;
+  fusedPosition: number | null;
+  disposition: "retrieved" | "neverRetrieved" | "belowCutoff" | "displacedOrReorderedByFusion" | "temporallyExcluded";
 }
 
 interface AblationTrace {
@@ -50,7 +67,9 @@ export function computeIRResult(
   const gains = new Map(judged.map((row) => [row.id, row.gain]));
   const relevant = new Set(gains.keys());
   const trace = (output as { retrievalTrace?: AblationTrace } | undefined)?.retrievalTrace;
-  const ranking = unique(trace?.final ?? (output as { retrieval?: { statements?: { id: string }[] } } | undefined)?.retrieval?.statements?.map((s) => s.id) ?? []);
+  // Preserve fused order (dedupe first-wins): recall@k/MRR/nDCG are only
+  // meaningful against the actual ranking, never an alphabetized one.
+  const ranking = [...new Set(trace?.final ?? (output as { retrieval?: { statements?: { id: string }[] } } | undefined)?.retrieval?.statements?.map((s) => s.id) ?? [])];
 
   const legs = trace?.legs ?? {};
   const rawIds = new Set(Object.values(legs).flatMap((leg) => leg.raw.map((hit) => hit.id)));
@@ -77,5 +96,29 @@ export function computeIRResult(
       ),
       temporallyExcluded: unique([...relevant].filter((id) => excludedIds.has(id))),
     },
+    relevantRanks: [...relevant].sort().map((id) => {
+      const pos = (leg: string): number | null => {
+        const idx = (legs[leg]?.raw ?? []).findIndex((hit) => hit.id === id);
+        return idx < 0 ? null : idx + 1;
+      };
+      const fusedIdx = ranking.indexOf(id);
+      const disposition: RelevantRank["disposition"] = fusedIdx >= 0
+        ? "retrieved"
+        : excludedIds.has(id)
+          ? "temporallyExcluded"
+          : !rawIds.has(id)
+            ? "neverRetrieved"
+            : admissibleIds.has(id)
+              ? "displacedOrReorderedByFusion"
+              : "belowCutoff";
+      return {
+        id,
+        graphPosition: pos("graph"),
+        fulltextPosition: pos("fulltext"),
+        vectorPosition: pos("vector"),
+        fusedPosition: fusedIdx >= 0 ? fusedIdx + 1 : null,
+        disposition,
+      };
+    }),
   };
 }
