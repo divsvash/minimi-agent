@@ -279,9 +279,10 @@ disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
   clean-instance local rehearsal (migrations, auth, health/readiness, DB-outage recovery,
   offline backup/restore into a fresh instance, cold-start ~10–19s in-container) is recorded
   in the runbook — disposable-local evidence only. Production cold/warm latency is unmeasured.
-- **Real-provider semantic quality demonstrated only for embeddings, and only locally.**
-  With Ollama `nomic-embed-text`, real-vector recall@5 was 1.0 on the four small ablation
-  corpora (scripted baseline 0–0.5). With `qwen2.5-coder:3b` through the wired LLM adapter,
+- **Real embeddings work, but do not establish production retrieval quality.**
+  With Ollama `nomic-embed-text`, real-vector recall@5 was 1.0 on the four ablation corpora
+  (scripted baseline 0–0.5) — but those corpora are tiny (3–12 statements), too small to
+  establish production retrieval quality. With `qwen2.5-coder:3b` through the wired LLM adapter,
   extraction produced **0 accepted statements in 12 golden cases** (11 failed closed in
   validation, median 64s/call) — so extraction quality and citation precision (0 statements
   judged → unmeasured, not zero) remain undemonstrated. No hosted/explicit-key provider has
