@@ -1,0 +1,8 @@
+# Eval fixtures and locks are hashed over raw file bytes (src/eval/harness.ts
+# computeTreeHash: sha256 of readFile bytes). Pin LF on every platform so a
+# Windows autocrlf checkout cannot produce different bytes — and different
+# hashes — than a Linux CI checkout for identical git content.
+eval/golden/*.json text eol=lf
+eval/holdout/*.json text eol=lf
+eval/fixtures.lock.json text eol=lf
+eval/holdout.lock.json text eol=lf

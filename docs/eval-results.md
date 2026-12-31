@@ -4,11 +4,11 @@
 
 ## Reproducibility
 
-- Commit: `886eb64e7cb777aad440b1676a3f8eff123d2ac6`
-- Generated: 2026-12-31T12:01:52.582Z
+- Commit: `33ac971fee19de0000e8e88058097a537babcf08`
+- Generated: 2026-12-31T14:42:38.245Z
 - Dataset version: datasets-v1
 - Dev dataset hash: `ee14cf993096cfaf573dd0b84b1b2fe10dfcec3077fd669358c8520be4acacae`
-- Dev lock hash: `caec972ef3b1596b3e938a13bf33429e98e349d4b422127e430772883c4e8ff0`
+- Dev lock hash: `e163c36b076dbb2cc9b17366a15714fda78cf6ca782fcf8f04275e2cb6f0f758`
 - Holdout dataset hash: `c76ea2b5dc49c402b3eb6de6d4ff5781c4298be3a50bbb9643fecc2465658ed4`
 - Holdout lock hash: `27867e0b41fa59160e6e6abbc4e39d55e0c4bbeb182601dfe6a44d3b16d8c6af`
 - Qrels: ablation-and-holdout-v1 (`f82a1e15f145d6e36845df32f2641a3e1e84b26d560f8fb50cb459d5133a774a`)
@@ -40,7 +40,7 @@
 | false_no_change safety violations | 0 |
 | false_verified_unchanged violations | 0 |
 | false_merge violations | 0 |
-| latency p50 / p95 / max (ms) | 2.26 / 13.68 / 46.55 |
+| latency p50 / p95 / max (ms) | 1.94 / 9.51 / 35.52 |
 
 ## Baseline matrix (A-E, scripted/offline ablation)
 
