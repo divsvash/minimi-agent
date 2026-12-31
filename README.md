@@ -29,6 +29,7 @@ Remaining (see `docs/architecture.md` §11): Slice 10 evaluation is **offline-co
 ## One-command dev
 ```bash
 npm install
+cp .env.example .env # required: compose has no default Neo4j password (local-dev placeholder value)
 npm run db:up        # starts Neo4j, waits for healthcheck
 npm run dev          # runs migrations, serves on :3000, starts the sweeper
 ```

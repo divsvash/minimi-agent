@@ -11,6 +11,7 @@ This runbook documents local/container operation, verification, backup/restore, 
 `NEO4J_PASSWORD` must be set (environment or `.env` copied from `.env.example`) — `docker-compose.yml` has no default credential and fails fast without it; the app process likewise needs it in its own environment. The `.env.example` value is a local-development placeholder only, never a deployed credential.
 ```bash
 npm install
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
 npm run db:up
 npm run dev
 ```

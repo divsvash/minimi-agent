@@ -474,6 +474,14 @@ test("API_TOKEN set: bearer and x-api-token authenticate; API token alone never 
   assert.deepEqual(redriven, ["job-1"]);
 });
 
+test("root path describes the service instead of a framework-default 404", async (t) => {
+  const { server, url } = await listen();
+  t.after(() => server.close());
+  const res = await fetch(`${url}/`);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { service: "minimi", live: "/live", health: "/health", ready: "/ready" });
+});
+
 test("health reports not-ready (503) when the database-backed query fails; live stays 200", async (t) => {
   const ledger = {
     deadJobs: async () => { throw new Error("neo4j unavailable"); },

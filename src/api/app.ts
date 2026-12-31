@@ -108,7 +108,8 @@ function tokenEquals(presented: string, required: string): boolean {
 
 /**
  * General single-tenant API authentication. When API_TOKEN is set, every route
- * except GET /live (liveness), GET /health + GET /ready (readiness probes)
+ * except GET / (static service descriptor), GET /live (liveness),
+ * GET /health + GET /ready (readiness probes)
  * and GET /jobs/dead/ui (data-free HTML shell; its data still requires auth)
  * requires a matching credential. The admin token is accepted as a superset
  * credential for general routes; API_TOKEN
@@ -146,8 +147,14 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.use(express.json({ limit: "256kb" }));
   app.use((req, res, next) => {
-    if (req.method === "GET" && (req.path === "/live" || req.path === "/health" || req.path === "/ready" || req.path === "/jobs/dead/ui")) return next();
+    if (req.method === "GET" && (req.path === "/" || req.path === "/live" || req.path === "/health" || req.path === "/ready" || req.path === "/jobs/dead/ui")) return next();
     return requireApiAuth(req, res, next);
+  });
+
+  // Root descriptor so browsing the service URL doesn't dead-end on the
+  // framework-default 404. Static text only — no data, auth-exempt like probes.
+  app.get("/", (_req, res) => {
+    res.json({ service: "minimi", live: "/live", health: "/health", ready: "/ready" });
   });
 
   // Liveness: process is up. Readiness (/health, /ready): the Neo4j-backed
