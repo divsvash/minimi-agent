@@ -361,4 +361,115 @@ test("health and dead-letter UI expose banner/count and redrive uses ledger", as
   if (prev === undefined) delete process.env.ADMIN_API_TOKEN; else process.env.ADMIN_API_TOKEN = prev;
 });
 
+const setAuthEnv = (t: { after: (fn: () => void) => void }, api?: string, admin?: string) => {
+  const prevApi = process.env.API_TOKEN;
+  const prevAdmin = process.env.ADMIN_API_TOKEN;
+  if (api === undefined) delete process.env.API_TOKEN; else process.env.API_TOKEN = api;
+  if (admin === undefined) delete process.env.ADMIN_API_TOKEN; else process.env.ADMIN_API_TOKEN = admin;
+  t.after(() => {
+    if (prevApi === undefined) delete process.env.API_TOKEN; else process.env.API_TOKEN = prevApi;
+    if (prevAdmin === undefined) delete process.env.ADMIN_API_TOKEN; else process.env.ADMIN_API_TOKEN = prevAdmin;
+  });
+};
+
+test("API_TOKEN set: every non-health endpoint requires auth (401 without/with wrong token)", async (t) => {
+  setAuthEnv(t, "test-api-token", "test-admin-token");
+  const reasoning = {
+    answerHandler: {}, answers: {} as ReasoningRuntime["answers"],
+    persist: async () => ({ jobId: "job-answer", idempotencyKey: "answer:ans-1" }),
+    byId: async () => answer, forVerification: async () => answer,
+    answerQuestion: async () => ({}),
+  } as unknown as ReasoningRuntime;
+  const ledger = {
+    deadJobs: async () => [], jobById: async () => null, redrive: async () => {},
+  } as unknown as JobLedger;
+  const monitoring = {
+    list: async () => [], create: async () => ({}), get: async () => null,
+  } as unknown as MonitoringRuntime<object>;
+  const { server, url } = await listen(runtime(true, []), reasoning, ledger, monitoring);
+  t.after(() => server.close());
+
+  const unauthenticated: Array<[string, string, unknown?]> = [
+    ["POST", "/episodes", { sessionId: "s1", text: "hello" }],
+    ["GET", "/recall?date=2026-11-03"],
+    ["GET", "/search?q=postgres"],
+    ["GET", "/research/status"],
+    ["POST", "/research", { entity: { name: "Acme" }, attribute: "pricing.amount" }],
+    ["POST", "/chat", { question: "hi?" }],
+    ["POST", "/answers", answer],
+    ["GET", "/answers/ans-1"],
+    ["GET", "/answers?question=x"],
+    ["POST", "/monitors", {}],
+    ["GET", "/monitors"],
+    ["GET", "/monitors/mon-1"],
+    ["POST", "/monitors/mon-1/pause"],
+    ["GET", "/freshness?subjectId=ent%3Ax&attribute=pricing.amount"],
+    ["GET", "/jobs/dead"],
+    ["GET", "/jobs/job-1"],
+  ];
+  for (const [method, path, body] of unauthenticated) {
+    const res = await fetch(`${url}${path}`, {
+      method,
+      headers: body ? { "content-type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    assert.equal(res.status, 401, `${method} ${path} must require API auth when API_TOKEN is set`);
+  }
+
+  const wrong = await fetch(`${url}/research/status`, { headers: { authorization: "Bearer wrong-token" } });
+  assert.equal(wrong.status, 401, "wrong token is refused");
+
+  // Exemptions: liveness probe and the data-free dead-letter UI shell stay reachable.
+  assert.equal((await fetch(`${url}/health`)).status, 200);
+  const ui = await fetch(`${url}/jobs/dead/ui`);
+  assert.equal(ui.status, 200);
+  assert.match(await ui.text(), /Dead-letter jobs/);
+});
+
+test("API_TOKEN set: bearer and x-api-token authenticate; API token alone never authorizes admin", async (t) => {
+  setAuthEnv(t, "test-api-token", "test-admin-token");
+  const redriven: string[] = [];
+  const reasoning = {
+    answerHandler: {}, answers: {} as ReasoningRuntime["answers"],
+    persist: async () => ({ jobId: "job-answer", idempotencyKey: "answer:ans-1" }),
+    byId: async () => answer, forVerification: async () => answer,
+    answerQuestion: async () => ({ ok: true }),
+  } as unknown as ReasoningRuntime;
+  const ledger = {
+    deadJobs: async () => [], jobById: async () => null,
+    redrive: async (id: string) => { redriven.push(id); },
+  } as unknown as JobLedger;
+  const monitoring = { list: async () => [] } as unknown as MonitoringRuntime<object>;
+  const { server, url } = await listen(runtime(true, []), reasoning, ledger, monitoring);
+  t.after(() => server.close());
+
+  const bearer = { authorization: "Bearer test-api-token" };
+  assert.equal((await fetch(`${url}/research/status`, { headers: bearer })).status, 200);
+  assert.equal((await fetch(`${url}/jobs/dead`, { headers: { "x-api-token": "test-api-token" } })).status, 200);
+  assert.equal((await fetch(`${url}/monitors`, { headers: bearer })).status, 200);
+  assert.equal((await fetch(`${url}/chat`, {
+    method: "POST", headers: { ...bearer, "content-type": "application/json" },
+    body: JSON.stringify({ question: "hi?" }),
+  })).status, 200);
+  assert.equal((await fetch(`${url}/answers`, {
+    method: "POST", headers: { ...bearer, "content-type": "application/json" },
+    body: JSON.stringify(answer),
+  })).status, 202);
+
+  // API token passes general auth but is not an admin credential.
+  const apiRedrive = await fetch(`${url}/jobs/job-1/redrive`, { method: "POST", headers: bearer });
+  assert.equal(apiRedrive.status, 401);
+  const apiTombstone = await fetch(`${url}/episodes/ep-1/tombstone`, {
+    method: "POST", headers: { ...bearer, "content-type": "application/json" }, body: JSON.stringify({ reason: "test" }),
+  });
+  assert.equal(apiTombstone.status, 401);
+  assert.deepEqual(redriven, [], "API token must not redrive");
+
+  // Admin token is a superset credential: general routes and admin routes both accept it.
+  const adminBearer = { authorization: "Bearer test-admin-token" };
+  assert.equal((await fetch(`${url}/jobs/dead`, { headers: adminBearer })).status, 200);
+  assert.equal((await fetch(`${url}/jobs/job-1/redrive`, { method: "POST", headers: adminBearer })).status, 200);
+  assert.deepEqual(redriven, ["job-1"]);
+});
+
 

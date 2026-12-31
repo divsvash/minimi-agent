@@ -21,6 +21,9 @@ import { EntityResolutionService } from "./resolution/service.js";
 import { buildMonitoringRuntime } from "./monitoring/runtime.js";
 
 async function main() {
+  if (!String(process.env.API_TOKEN ?? "").trim()) {
+    console.warn("API_TOKEN unset: API is unauthenticated (trusted local network only). Set API_TOKEN before exposing beyond localhost.");
+  }
   // ONE shared driver for the whole process — created here, closed on shutdown.
   const driver = createDriver(neo4jConfigFromEnv());
   await migrate(neo4jConfigFromEnv(), driver); // idempotent

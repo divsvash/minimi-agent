@@ -81,6 +81,11 @@ After restore: run `npm run db:migrate` (idempotent) and `npm run memory:check`.
 - Aura: use `neo4j+s://` URI and Aura credentials; ensure APOC/full-text/vector capabilities match requirements; run migrations; run `memory:check`; do not point integration tests at Aura.
 - Cold public deploy is an environment/credentials-dependent operation and was **not executed** in this workspace.
 
+## API authentication
+- General (single-tenant) auth: set `API_TOKEN`; then every endpoint except `GET /health` and the data-free `GET /jobs/dead/ui` shell requires `Authorization: Bearer <API_TOKEN>` or `x-api-token: <API_TOKEN>` (401 otherwise). `/health` stays open for liveness probes and exposes only `ok`/`deadLetters`/`banner`.
+- Admin auth: destructive endpoints additionally require `ADMIN_API_TOKEN` (`Authorization: Bearer …` or `x-admin-token: …`); unset → 503. The admin token also authenticates general routes; `API_TOKEN` alone never authorizes admin actions.
+- With `API_TOKEN` unset the API is **unauthenticated — trusted local network/localhost only** (startup prints a warning). Never expose an instance that way beyond a private network. TLS termination/reverse-proxy hardening is deployment infrastructure, not provided by the app.
+
 ## Dead letters
 - `GET /jobs/dead` lists dead jobs (includes banner/count).
 - `GET /jobs/dead/ui` minimal HTML dead-letter banner/UI (manual redrive).

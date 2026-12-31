@@ -1,4 +1,5 @@
 import express from "express";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { buildIngestion } from "../ingestion/ingestMessage.js";
 import { dayRangeUtc } from "../core/time.js";
@@ -88,16 +89,49 @@ export interface AppDeps {
   monitoring?: MonitoringRuntime<import("neo4j-driver").ManagedTransaction>;
 }
 
+/** Credential values presented on a request (Bearer, x-api-token, x-admin-token). */
+function presentedTokens(req: Request): string[] {
+  const auth = String(req.header("authorization") ?? "");
+  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+  const xApi = String(req.header("x-api-token") ?? "").trim();
+  const xAdmin = String(req.header("x-admin-token") ?? "").trim();
+  return [bearer, xApi, xAdmin].filter((t) => t.length > 0);
+}
+
+/** Constant-time credential comparison (digests are equal-length, so timingSafeEqual applies). */
+function tokenEquals(presented: string, required: string): boolean {
+  if (!presented || !required) return false;
+  const a = createHash("sha256").update(presented).digest();
+  const b = createHash("sha256").update(required).digest();
+  return timingSafeEqual(a, b);
+}
+
+/**
+ * General single-tenant API authentication. When API_TOKEN is set, every route
+ * except GET /health (liveness) and GET /jobs/dead/ui (data-free HTML shell;
+ * its data still requires auth) requires a matching credential. The admin
+ * token is accepted as a superset credential for general routes; API_TOKEN
+ * alone never satisfies requireAdmin. When API_TOKEN is unset the API stays
+ * open for trusted local use only (index.ts warns at startup).
+ */
+function requireApiAuth(req: Request, res: Response, next: NextFunction): void {
+  const apiToken = String(process.env.API_TOKEN ?? "").trim();
+  if (!apiToken) { next(); return; }
+  const adminToken = String(process.env.ADMIN_API_TOKEN ?? "").trim();
+  const ok = presentedTokens(req).some(
+    (t) => tokenEquals(t, apiToken) || tokenEquals(t, adminToken),
+  );
+  if (ok) { next(); return; }
+  res.set("WWW-Authenticate", "Bearer").status(401).json({ error: "unauthorized" });
+}
+
 function requireAdmin(req: Request, res: Response): boolean {
-  const required = process.env.ADMIN_API_TOKEN;
+  const required = String(process.env.ADMIN_API_TOKEN ?? "").trim();
   if (!required) {
     res.status(503).json({ error: "admin_endpoint_disabled", message: "Set ADMIN_API_TOKEN to enable destructive admin endpoints." });
     return false;
   }
-  const auth = String(req.header("authorization") ?? "");
-  const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
-  const header = String(req.header("x-admin-token") ?? "").trim();
-  if ((bearer && bearer === required) || (header && header === required)) return true;
+  if (presentedTokens(req).some((t) => tokenEquals(t, required))) return true;
   res.status(401).json({ error: "unauthorized" });
   return false;
 }
@@ -110,6 +144,10 @@ export function createApp(deps: AppDeps) {
 
   const app = express();
   app.use(express.json({ limit: "256kb" }));
+  app.use((req, res, next) => {
+    if (req.method === "GET" && (req.path === "/health" || req.path === "/jobs/dead/ui")) return next();
+    return requireApiAuth(req, res, next);
+  });
 
   app.get("/health", ah(async (_req, res) => {
     let deadLetters = 0;
@@ -330,7 +368,12 @@ button{padding:6px 10px;cursor:pointer} pre{white-space:pre-wrap;word-break:brea
 <div id="root">Loading...</div>
 <script>
 async function load(){
-  const r = await fetch('/jobs/dead');
+  let token = sessionStorage.getItem('minimi_admin_token') || '';
+  let r = await fetch('/jobs/dead', {headers: token ? {'x-admin-token': token} : {}});
+  if(r.status===401){
+    token = prompt('API token:') || '';
+    if(token){ sessionStorage.setItem('minimi_admin_token', token); r = await fetch('/jobs/dead', {headers: {'x-admin-token': token}}); }
+  }
   const data = await r.json();
   const jobs = data.jobs || [];
   const b = document.getElementById('banner');
