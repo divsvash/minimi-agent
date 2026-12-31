@@ -4,8 +4,8 @@
 
 ## Reproducibility
 
-- Commit: `78418c6c4b1a83d3533cd7fa90904d6a1111feaf`
-- Generated: 2026-12-28T19:58:07.141Z
+- Commit: `886eb64e7cb777aad440b1676a3f8eff123d2ac6`
+- Generated: 2026-12-31T12:01:52.582Z
 - Dataset version: datasets-v1
 - Dev dataset hash: `ee14cf993096cfaf573dd0b84b1b2fe10dfcec3077fd669358c8520be4acacae`
 - Dev lock hash: `caec972ef3b1596b3e938a13bf33429e98e349d4b422127e430772883c4e8ff0`
@@ -40,7 +40,7 @@
 | false_no_change safety violations | 0 |
 | false_verified_unchanged violations | 0 |
 | false_merge violations | 0 |
-| latency p50 / p95 / max (ms) | 2.34 / 12.32 / 122.35 |
+| latency p50 / p95 / max (ms) | 2.26 / 13.68 / 46.55 |
 
 ## Baseline matrix (A-E, scripted/offline ablation)
 
