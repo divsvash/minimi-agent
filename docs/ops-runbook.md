@@ -77,6 +77,50 @@ docker compose start neo4j
 ```
 After restore: run `npm run db:migrate` (idempotent) and `npm run memory:check`.
 
+## Deployment rehearsal (2026-12-31, clean instance)
+
+Rehearsed against a **fresh Neo4j volume** (never the dev volume): pinned
+`neo4j:5.26.0-community` + APOC via `docker run` with an env file, app image built from
+`Dockerfile` (Node 24, non-root `node` user) on a dedicated network, `API_TOKEN` +
+`ADMIN_API_TOKEN` set, real local providers configured (Ollama embeddings + LLM via
+`host.docker.internal`). Results:
+
+- **Migrations on clean DB:** applied at startup; 24 uniqueness constraints present
+  (`SHOW CONSTRAINTS`), incl. `episode_session_seq`, `job_idempotency`, `statement_id`;
+  full-text (`episode_text`) and range indexes created (vector index ensured at startup when
+  embeddings configured).
+- **Auth matrix:** no token → 401 on data routes; wrong token → 401; API token → 200;
+  API token on admin endpoints → 401; admin token → 200. Probes `/live`, `/health`, `/ready`,
+  `/` open without credentials.
+- **Cold start:** ~10–19s from container start to first `/ready` 200 (measured in-container;
+  host-side probes add Docker Desktop port-proxy latency and are not reliable timers here).
+- **Warm latency (in-container, 20 requests each, while a real-LLM extraction job was
+  cycling):** `/health` median 52ms (p95 289ms), `/search` median 75ms (p95 258ms),
+  `/recall` median 932ms (p95 ~30s — degraded under concurrent provider load; treat as a
+  contention observation, not a clean benchmark).
+- **Functional smoke:** `POST /episodes` → 201 + job; episode immediately searchable
+  (`/search`) and recallable (`/recall`). Extraction with `qwen2.5-coder:3b` did not
+  complete validation (see `docs/real-provider-results.md`).
+- **DB-outage recovery:** stopping Neo4j → `/live` 200, `/health`+`/ready` 503. This exposed
+  a bug — the worker `runLoop` had no error handling around `runOnce`, so sustained DB
+  failure crashed the process via unhandled rejection. Fixed: loop catches, counts
+  `job.loop_error`, waits, retries; `index.ts` also logs loop termination defensively.
+  After the fix the same process survived a 75s outage and recovered to ready after DB
+  restart with no app restart.
+- **Lease vs provider latency:** with ~60–140s LLM calls and the default 120s lease, jobs
+  were reclaimed mid-call and retried (attempts counter observed at 11). Set
+  `JOB_LEASE_SECONDS` above worst-case provider latency for slow providers.
+- **Backup/restore:** an *online* `neo4j-admin database dump` against the running DB hung
+  (>14 min, tiny DB) in this environment — use the offline procedure: clean shutdown first
+  (`docker exec <neo4j> neo4j stop`, not `docker stop`, which SIGKILLs at the grace timeout
+  and forces store recovery), then `neo4j-admin database dump neo4j --to-path=/backups`
+  (~5s, 84 files). Restore is `neo4j-admin database load neo4j --from-path=<dir containing
+  the dump> --overwrite-destination=true` into a stopped fresh volume. Verified: restored
+  instance served the pre-backup episode/job counts exactly, and a fresh app container
+  booted healthy against it.
+- **Still not demonstrated:** any public/Aura deployment, hosted-provider behaviour, TLS/
+  ingress, or production-grade latency. This rehearsal is disposable-local evidence only.
+
 ## Container / Aura notes
 - Local container stack: `docker-compose.yml` (Neo4j only, pinned).
 - App container (minimal): see `Dockerfile`. Provide env vars (`NEO4J_URI`, `NEO4J_USER`, `NEO4J_PASSWORD`, etc.). Do not bake secrets.

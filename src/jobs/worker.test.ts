@@ -190,3 +190,26 @@ test("runLoop is bounded and its idle wait is abortable", async () => {
   assert.ok(performance.now() - t0 < 1_000, "abort must cut the idle sleep short");
   assert.equal(trace.length, 2, "the remaining job was processed first");
 });
+
+test("runLoop survives transient ledger failures instead of rejecting", async () => {
+  // Regression (deployment rehearsal): stopping Neo4j made claimNext throw;
+  // the unhandled loop rejection crashed the process. The loop must count
+  // the error, wait, and keep claiming after recovery.
+  class FlakyLedger extends InMemoryJobLedger {
+    claims = 0;
+    override async claimNext(workerId: string) {
+      this.claims += 1;
+      if (this.claims <= 2) throw new Error("connection refused (simulated outage)");
+      return super.claimNext(workerId);
+    }
+  }
+  const trace: string[] = [];
+  const ledger = new FlakyLedger();
+  ledger.enqueue("extract", {}, "k11", { maxAttempts: 1 });
+  const telemetry = new MemoryTelemetry();
+  const worker = workerOf(ledger, [handler(trace)], { telemetry });
+
+  await worker.runLoop(new AbortController().signal, { maxIterations: 4 });
+  assert.equal(telemetry.counters.get("job.loop_error"), 2, "each transient failure is counted, not fatal");
+  assert.deepEqual(trace, ["commit"], "the job still completes after the ledger recovers");
+});

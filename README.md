@@ -13,9 +13,11 @@ prompt-history or similarity-search problem.
 **Status: experimental research/engineering prototype.** The core paths (ingestion,
 extraction, resolution, retrieval, reasoning, monitoring, durable jobs) are implemented and
 tested against unit tests and a real Neo4j integration suite. Evaluation thresholds are not
-all met (see [Evaluation](#evaluation-and-current-results)), no real LLM/search/embedding
-provider has been exercised end-to-end, and no public deployment has been rehearsed. Do not
-read this as production-ready software.
+all met (see [Evaluation](#evaluation-and-current-results)), real local providers have been
+exercised for embedding/extraction measurement with disappointing extraction results (see
+[`docs/real-provider-results.md`](docs/real-provider-results.md)), no hosted provider has
+been exercised, and no public deployment has been rehearsed. Do not read this as
+production-ready software.
 
 ## The problem
 
@@ -181,9 +183,11 @@ Key endpoints: `POST /episodes`, `GET /recall`, `GET /search`, `POST /chat`,
   tests (serialized, disposable database). CI: GitHub Actions (`.github/workflows/ci.yml`).
 - **Container:** multi-stage `node:24-alpine` Dockerfile; production stage installs
   production dependencies only and runs as the unprivileged `node` user.
-- **Providers (configured, not exercised):** embedding adapters for hosted
-  OpenAI-compatible `/v1/embeddings` and local Ollama `/api/embed`; Brave Search for research
-  discovery. No provider is selected by default (see Limitations).
+- **Providers (adapters; local exercised, hosted not):** embedding adapters for hosted
+  OpenAI-compatible `/v1/embeddings` and local Ollama `/api/embed`; an OpenAI-compatible LLM
+  adapter (`LLM_*` env, also usable against local Ollama `/v1`) wired into extraction and
+  reasoning behind the cost guard; Brave Search for research discovery. No provider is
+  selected by default (see Limitations and [`docs/real-provider-results.md`](docs/real-provider-results.md)).
 
 ## Evaluation and current results
 
@@ -271,17 +275,20 @@ disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
 
 **Not demonstrated:**
 
-- **No public deployment rehearsal.** No Aura/production deploy has been executed; the
-  runbook documents the procedure, and backup/restore is documented as a disposable-volume
-  drill — neither is production evidence. Production cold/warm latency is unmeasured.
-- **No real-provider semantic quality.** No production LLM adapter is wired into the app
-  (extraction without one dead-letters explicitly), so the cost-guard/kill-switch module
-  (`src/core/costGuard.ts`, unit-tested) currently guards no live provider in the shipped
-  composition; embedding provider adapters exist but none is selected by default or
-  exercised in verification; research discovery is disabled without `BRAVE_SEARCH_API_KEY`.
-  All eval providers are mocks/scripts.
-- **Evaluation thresholds unmet** in at least the hybrid-advantage metric (above); holdout
-  inconclusive; citation precision unmeasured.
+- **No public deployment rehearsal.** No Aura/production deploy has been executed. A
+  clean-instance local rehearsal (migrations, auth, health/readiness, DB-outage recovery,
+  offline backup/restore into a fresh instance, cold-start ~10–19s in-container) is recorded
+  in the runbook — disposable-local evidence only. Production cold/warm latency is unmeasured.
+- **Real-provider semantic quality demonstrated only for embeddings, and only locally.**
+  With Ollama `nomic-embed-text`, real-vector recall@5 was 1.0 on the four small ablation
+  corpora (scripted baseline 0–0.5). With `qwen2.5-coder:3b` through the wired LLM adapter,
+  extraction produced **0 accepted statements in 12 golden cases** (11 failed closed in
+  validation, median 64s/call) — so extraction quality and citation precision (0 statements
+  judged → unmeasured, not zero) remain undemonstrated. No hosted/explicit-key provider has
+  been exercised; research discovery stays disabled without `BRAVE_SEARCH_API_KEY`. Details:
+  [`docs/real-provider-results.md`](docs/real-provider-results.md).
+- **Evaluation not fully passing:** hybrid advantage now passes on the multi-group ablation
+  (0.5); holdout remains inconclusive and citation precision unmeasured.
 - **Single-tenant security model.** Shared bearer tokens only — no RBAC, audit log, mTLS, or
   rate limiting; TLS termination is deployment infrastructure. Admin authorization is minimal
   by design scope.

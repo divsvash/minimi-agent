@@ -2,6 +2,8 @@ import { createApp } from "./api/app.js";
 import { migrate } from "./memory/migrate.js";
 import { JobLedger } from "./jobs/ledger.js";
 import { createDriver, neo4jConfigFromEnv } from "./interfaces/neo4j.js";
+import { createLLMProvider, llmConfigFromEnv } from "./interfaces/llm.js";
+import { CostGuard, guardedLLMProvider } from "./core/costGuard.js";
 import { createEmbeddingProvider, embeddingConfigFromEnv } from "./interfaces/embedding.js";
 import { Neo4jVectorIndex } from "./memory/neo4jVectorIndex.js";
 import { Neo4jLifecycleStore } from "./memory/lifecycleStore.js";
@@ -56,11 +58,20 @@ async function main() {
     })
     : null;
 
+  // Real LLM only when explicitly configured (LLM_PROVIDER/LLM_MODEL/...);
+  // otherwise extraction stays an explicit dead letter, never silently faked.
+  // Configured providers are wrapped by the cost guard (kill switch/budget env).
+  const llmConfig = llmConfigFromEnv();
+  const llmProvider = llmConfig
+    ? guardedLLMProvider(createLLMProvider(llmConfig)!, CostGuard.fromEnv())
+    : null;
+
   const extractionHandler = new ExtractionJobHandler<import("neo4j-driver").ManagedTransaction>({
     episodes: new Neo4jEpisodeReader(new RawEpisodeStore(driver)),
-    // No production LLM adapter is configured: extraction jobs are explicit
-    // dead letters until one is supplied, not silently faked.
-    extractor: new ExtractionService({ provider: unconfiguredLlm }),
+    extractor: new ExtractionService({
+      provider: llmProvider ?? unconfiguredLlm,
+      ...(llmConfig ? { model: llmConfig.model, timeoutMs: llmConfig.timeoutMs } : {}),
+    }),
     statements,
     resolver: resolution,
     resolutions: resolutionStore,
@@ -129,6 +140,7 @@ async function main() {
   dueScanner.unref();
 
   const reasoning = buildReasoningRuntime(driver, ledger, research.service, answerPersistence, {
+    ...(llmProvider ? { llm: llmProvider } : {}),
     monitoring,
     ...(embeddingProvider && vectorIndex
       ? { vector: { index: vectorIndex, provider: embeddingProvider } }
@@ -147,6 +159,9 @@ async function main() {
   // commits through JobLedger.commitFencedOutput. Stop cooperatively on shutdown.
   const researchAbort = new AbortController();
   const loop = research.worker.runLoop(researchAbort.signal);
+  // Defensive: runLoop is designed not to reject, but a rejection must log
+  // here instead of crashing the process as an unhandled rejection.
+  void loop.catch((err) => console.error("research worker loop stopped", err));
 
   const port = Number(process.env.PORT ?? 3000);
   const server = app.listen(port, () => {

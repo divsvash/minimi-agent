@@ -164,7 +164,19 @@ export class JobWorker<TX extends object> {
     while (!signal.aborted) {
       if (opts.maxIterations !== undefined && iterations >= opts.maxIterations) return;
       iterations += 1;
-      const outcome = await this.runOnce();
+      let outcome: WorkerOutcome;
+      try {
+        outcome = await this.runOnce();
+      } catch {
+        // Transient ledger/DB failures (claim, fail-write) must not kill the
+        // loop: an unhandled rejection here crashes the process, whereas a
+        // bounded idle wait and retry preserve fence semantics — the next
+        // claim either succeeds after recovery or fails again harmlessly.
+        this.telemetry.incr("job.loop_error");
+        if (signal.aborted) return;
+        await sleep(this.idleDelayMs, signal);
+        continue;
+      }
       if (signal.aborted) return;
       if (outcome === "idle") await sleep(this.idleDelayMs, signal);
     }
