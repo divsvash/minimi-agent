@@ -419,8 +419,10 @@ test("API_TOKEN set: every non-health endpoint requires auth (401 without/with w
   const wrong = await fetch(`${url}/research/status`, { headers: { authorization: "Bearer wrong-token" } });
   assert.equal(wrong.status, 401, "wrong token is refused");
 
-  // Exemptions: liveness probe and the data-free dead-letter UI shell stay reachable.
+  // Exemptions: liveness/readiness probes and the data-free dead-letter UI shell stay reachable.
   assert.equal((await fetch(`${url}/health`)).status, 200);
+  assert.equal((await fetch(`${url}/ready`)).status, 200);
+  assert.equal((await fetch(`${url}/live`)).status, 200);
   const ui = await fetch(`${url}/jobs/dead/ui`);
   assert.equal(ui.status, 200);
   assert.match(await ui.text(), /Dead-letter jobs/);
@@ -470,6 +472,44 @@ test("API_TOKEN set: bearer and x-api-token authenticate; API token alone never 
   assert.equal((await fetch(`${url}/jobs/dead`, { headers: adminBearer })).status, 200);
   assert.equal((await fetch(`${url}/jobs/job-1/redrive`, { method: "POST", headers: adminBearer })).status, 200);
   assert.deepEqual(redriven, ["job-1"]);
+});
+
+test("health reports not-ready (503) when the database-backed query fails; live stays 200", async (t) => {
+  const ledger = {
+    deadJobs: async () => { throw new Error("neo4j unavailable"); },
+    jobById: async () => null,
+    redrive: async () => {},
+  } as unknown as JobLedger;
+  const { server, url } = await listen(undefined, undefined, ledger);
+  t.after(() => server.close());
+
+  const health = await fetch(`${url}/health`);
+  assert.equal(health.status, 503, "readiness must fail when Neo4j-backed deadJobs() fails");
+  assert.deepEqual(await health.json(), { ok: false, deadLetters: null, banner: "database_unavailable" });
+
+  const ready = await fetch(`${url}/ready`);
+  assert.equal(ready.status, 503);
+  assert.deepEqual(await ready.json(), { ok: false, deadLetters: null, banner: "database_unavailable" });
+
+  const live = await fetch(`${url}/live`);
+  assert.equal(live.status, 200, "liveness only asserts the process is up");
+  assert.deepEqual(await live.json(), { ok: true });
+});
+
+test("health and ready report ready with the dead-letter count when the database answers", async (t) => {
+  const ledger = {
+    deadJobs: async () => [{ id: "job-dead-1" }],
+    jobById: async () => null,
+    redrive: async () => {},
+  } as unknown as JobLedger;
+  const { server, url } = await listen(undefined, undefined, ledger);
+  t.after(() => server.close());
+
+  for (const path of ["/health", "/ready"]) {
+    const res = await fetch(`${url}${path}`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, deadLetters: 1, banner: "dead_letters_present" });
+  }
 });
 
 

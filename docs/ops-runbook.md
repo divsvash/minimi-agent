@@ -13,7 +13,7 @@ npm install
 npm run db:up
 npm run dev
 ```
-Health: `GET /health`. Migrations run on startup (`npm run db:migrate` is also idempotent).
+Probes: `GET /live` = liveness (process up, always 200 `{ok:true}`). `GET /health` and `GET /ready` = readiness: 200 `{ok:true, deadLetters, banner}` only when the Neo4j-backed deadJobs query succeeds; on database failure they return 503 `{ok:false, deadLetters:null, banner:"database_unavailable"}` (unknown ≠ 0). Use `/live` for restart probes and `/health` or `/ready` for traffic readiness. Migrations run on startup (`npm run db:migrate` is also idempotent).
 
 ## Verification commands
 ```bash
@@ -82,7 +82,7 @@ After restore: run `npm run db:migrate` (idempotent) and `npm run memory:check`.
 - Cold public deploy is an environment/credentials-dependent operation and was **not executed** in this workspace.
 
 ## API authentication
-- General (single-tenant) auth: set `API_TOKEN`; then every endpoint except `GET /health` and the data-free `GET /jobs/dead/ui` shell requires `Authorization: Bearer <API_TOKEN>` or `x-api-token: <API_TOKEN>` (401 otherwise). `/health` stays open for liveness probes and exposes only `ok`/`deadLetters`/`banner`.
+- General (single-tenant) auth: set `API_TOKEN`; then every endpoint except `GET /live`, `GET /health`, `GET /ready` and the data-free `GET /jobs/dead/ui` shell requires `Authorization: Bearer <API_TOKEN>` or `x-api-token: <API_TOKEN>` (401 otherwise). `/live`, `/health` and `/ready` stay open for probes; `/health`/`/ready` expose only `ok`/`deadLetters`/`banner`.
 - Admin auth: destructive endpoints additionally require `ADMIN_API_TOKEN` (`Authorization: Bearer …` or `x-admin-token: …`); unset → 503. The admin token also authenticates general routes; `API_TOKEN` alone never authorizes admin actions.
 - With `API_TOKEN` unset the API is **unauthenticated — trusted local network/localhost only** (startup prints a warning). Never expose an instance that way beyond a private network. TLS termination/reverse-proxy hardening is deployment infrastructure, not provided by the app.
 

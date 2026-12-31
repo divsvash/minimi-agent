@@ -108,9 +108,10 @@ function tokenEquals(presented: string, required: string): boolean {
 
 /**
  * General single-tenant API authentication. When API_TOKEN is set, every route
- * except GET /health (liveness) and GET /jobs/dead/ui (data-free HTML shell;
- * its data still requires auth) requires a matching credential. The admin
- * token is accepted as a superset credential for general routes; API_TOKEN
+ * except GET /live (liveness), GET /health + GET /ready (readiness probes)
+ * and GET /jobs/dead/ui (data-free HTML shell; its data still requires auth)
+ * requires a matching credential. The admin token is accepted as a superset
+ * credential for general routes; API_TOKEN
  * alone never satisfies requireAdmin. When API_TOKEN is unset the API stays
  * open for trusted local use only (index.ts warns at startup).
  */
@@ -145,15 +146,25 @@ export function createApp(deps: AppDeps) {
   const app = express();
   app.use(express.json({ limit: "256kb" }));
   app.use((req, res, next) => {
-    if (req.method === "GET" && (req.path === "/health" || req.path === "/jobs/dead/ui")) return next();
+    if (req.method === "GET" && (req.path === "/live" || req.path === "/health" || req.path === "/ready" || req.path === "/jobs/dead/ui")) return next();
     return requireApiAuth(req, res, next);
   });
 
-  app.get("/health", ah(async (_req, res) => {
-    let deadLetters = 0;
-    try { deadLetters = (await ledger.deadJobs()).length; } catch { /* health stays readable */ }
-    res.json({ ok: true, deadLetters, banner: deadLetters > 0 ? "dead_letters_present" : null });
-  }));
+  // Liveness: process is up. Readiness (/health, /ready): the Neo4j-backed
+  // dead-letter query succeeds — 503 with deadLetters=null (unknown, not 0)
+  // when the database is unavailable, so probes never report healthy over a
+  // dead store. Success shape is unchanged for existing consumers.
+  app.get("/live", (_req, res) => { res.json({ ok: true }); });
+  const readiness = ah(async (_req: Request, res: Response) => {
+    try {
+      const deadLetters = (await ledger.deadJobs()).length;
+      res.json({ ok: true, deadLetters, banner: deadLetters > 0 ? "dead_letters_present" : null });
+    } catch {
+      res.status(503).json({ ok: false, deadLetters: null, banner: "database_unavailable" });
+    }
+  });
+  app.get("/health", readiness);
+  app.get("/ready", readiness);
 
   /** Ingest one conversational turn. Episode + outbox job commit atomically. */
   app.post("/episodes", ah(async (req, res) => {
