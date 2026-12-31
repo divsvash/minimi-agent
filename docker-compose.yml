@@ -6,7 +6,10 @@ services:
       - "7474:7474" # browser
       - "7687:7687" # bolt
     environment:
-      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-minimi-dev-password}
+      # No default credential: compose fails fast unless NEO4J_PASSWORD is set
+      # (environment or .env file). A baked-in fallback must never become a
+      # deployed credential.
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?NEO4J_PASSWORD must be set - refusing to fall back to a default credential}
       NEO4J_PLUGINS: '["apoc"]'
       # ADR-011: full-text indexes are transactionally consistent with writes.
       NEO4J_dbms_index_fulltext_eventually__consistent: "false"

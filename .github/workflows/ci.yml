@@ -42,6 +42,8 @@ jobs:
         # Pinned to match docker-compose.yml / ADR-010 & ADR-011 pins.
         image: neo4j:5.26.0-community
         env:
+          # Disposable CI-only credential for the ephemeral runner service;
+          # never a deployed secret.
           NEO4J_AUTH: neo4j/minimi-dev-password
           NEO4J_PLUGINS: '["apoc"]'
           NEO4J_dbms_index_fulltext_eventually__consistent: "false"
