@@ -179,7 +179,7 @@ Key endpoints: `POST /episodes`, `GET /recall`, `GET /search`, `POST /chat`,
   required by the provisional-output promotion path, full-text indexes forced transactional
   (`dbms.index.fulltext.eventually_consistent=false`, ADR-011), native vector indexes.
 - **Driver:** `neo4j-driver` 5.
-- **Tests:** Node's built-in test runner via `tsx`; 379 unit tests + 69 Neo4j integration
+- **Tests:** Node's built-in test runner via `tsx`; 384 unit tests + 70 Neo4j integration
   tests (serialized, disposable database). CI: GitHub Actions (`.github/workflows/ci.yml`).
 - **Container:** multi-stage `node:24-alpine` Dockerfile; production stage installs
   production dependencies only and runs as the unprivileged `node` user.
@@ -246,7 +246,7 @@ Configuration notes:
 Tests and evaluation:
 
 ```bash
-npm run test:unit        # offline unit tests (379 at 8b0b351)
+npm run test:unit        # offline unit tests (384)
 npm run test:integration # DESTRUCTIVE to its target DB — disposable Neo4j only (69 tests)
 npm run eval             # offline golden/holdout eval; drift-checked
 npm run memory:check     # invariant checker against the running database
@@ -266,7 +266,7 @@ docker run --rm -p 3000:3000 \
 
 ## Operational status and limitations
 
-**Verified:** unit suite (379 pass, local); Neo4j integration suite (69/69 against disposable
+**Verified:** unit suite (384 pass, local); Neo4j integration suite (70/70 against disposable
 pinned Neo4j, locally and in hosted CI runs `52979788895`/`52981749382` at `33ac971`, where
 the unit step failed only on two fixture-drift tests — an EOL-lock issue since fixed via
 `.gitattributes` `eol=lf` + re-blessed lock — and the eval step was skipped); a subsequent
@@ -290,6 +290,7 @@ disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
   [`docs/real-provider-results.md`](docs/real-provider-results.md).
 - **Evaluation not fully passing:** hybrid advantage now passes on the multi-group ablation
   (0.5); holdout remains inconclusive and citation precision unmeasured.
+- **Database-outage responsiveness.** During a Neo4j outage the process stays alive and readiness reports 503, but driver connection-pool acquisition can block ~60s per attempt (observed in rehearsal logs), so API responsiveness degrades until the database recovers — survival is not continued responsiveness.
 - **Single-tenant security model.** Shared bearer tokens only — no RBAC, audit log, mTLS, or
   rate limiting; TLS termination is deployment infrastructure. Admin authorization is minimal
   by design scope.

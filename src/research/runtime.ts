@@ -63,7 +63,10 @@ export function buildResearchRuntime(
   });
   const worker = new JobWorker<ManagedTransaction>(ledger, [new ResearchJobHandler(service), ...extraHandlers], {
     workerId: "research-worker",
-    leaseRenewMs: 0,
+    // Lease heartbeat ON (30s default): extra handlers include long LLM-backed
+    // prepare steps (extraction) that can exceed the 120s lease; without
+    // renewal they are reclaimed mid-call and retry-storm. Fencing at commit
+    // time remains the correctness authority.
     idleDelayMs: Number(env.RESEARCH_POLL_MS ?? 5000),
   });
 

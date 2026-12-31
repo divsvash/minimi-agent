@@ -29,6 +29,18 @@ describe("CostGuard / kill switch", () => {
     assert.equal(snap.spentUsd, 0);
   });
 
+  it("records priced usage so the budget actually binds after spend", async () => {
+    const guard = new CostGuard({ budgetUsd: 0.001 });
+    let called = 0;
+    const provider = guardedLLMProvider({
+      async complete() { called++; return { text: "ok", model: "m", usage: { inputTokens: 1_000_000, outputTokens: 0 }, finishReason: "stop" }; }
+    }, guard, (u) => (u.inputTokens / 1_000_000) * 0.001);
+    await provider.complete({ model: "m", messages: [] });
+    assert.equal(guard.snapshot().spentUsd, 0.001);
+    await assert.rejects(() => provider.complete({ model: "m", messages: [] }), BudgetExceededError);
+    assert.equal(called, 1, "second call is halted before spend");
+  });
+
   it("allows calls when under budget and not killed", async () => {
     const guard = new CostGuard({ killSwitch: false, budgetUsd: 10 });
     let called = 0;

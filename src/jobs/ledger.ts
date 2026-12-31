@@ -406,13 +406,22 @@ export class JobLedger {
 
   /** Sweeper: requeue expired running jobs (lock+recheck each — a concurrent
    *  re-claim between our read and our write must not be clobbered);
-   *  reap invisible provisional debris. */
+   *  reap invisible provisional debris. Expired jobs whose claims already
+   *  exceed maxAttempts dead-letter instead of requeueing: attempts only
+   *  increment on claim, so without this a job that always outlives its lease
+   *  (or always crashes its worker) would retry forever. The bound is
+   *  `attempts > maxAttempts`, not `>=`: a lease-expired claim never received
+   *  a failure verdict (fail() is what dead-letters at attempts >= max), so
+   *  the in-flight final claim still gets its reclaim — fencing takeover
+   *  depends on it. Worst case is maxAttempts + 1 claims, then dead. */
   async sweep(): Promise<{ requeued: number; provisionalsReaped: number }> {
     const read = newSession(this.driver, "READ");
     let expiredIds: string[] = [];
     try {
       const { records } = await read.run(
-        `MATCH (j:Job {status: 'running'}) WHERE j.leaseUntil < datetime() RETURN j.id AS id`,
+        `MATCH (j:Job) WHERE (j.status = 'running' AND j.leaseUntil < datetime())
+           OR (j.status = 'pending' AND j.attempts > j.maxAttempts AND j.nextRunAt <= datetime())
+         RETURN j.id AS id`,
       );
       expiredIds = records.map((r) => r.get("id") as string);
     } finally {
@@ -427,13 +436,34 @@ export class JobLedger {
           // lock first, then re-check — the reclaimer of record keeps or requeues
           await tx.run(`MATCH (j:Job {id: $id}) SET j._lock = 'sweeper'`, { id });
           const recheck = await tx.run(
-            `MATCH (j:Job {id: $id}) WHERE j.status = 'running' AND j.leaseUntil < datetime()
-             RETURN 1 AS ok`,
+            `MATCH (j:Job {id: $id})
+             RETURN j.status AS status, j.attempts AS attempts, j.maxAttempts AS maxAttempts,
+                    (j.leaseUntil < datetime()) AS expired`,
             { id },
           );
-          if (recheck.records.length === 0) {
+          const row = recheck.records[0];
+          const status = row?.get("status") as string | undefined;
+          const attempts = (row?.get("attempts") as number | undefined) ?? 0;
+          const maxAttempts = (row?.get("maxAttempts") as number | undefined) ?? 0;
+          const expired = row?.get("expired") as boolean | undefined;
+          const reclaimable = status === "running" && expired === true;
+          const exhaustedPending = status === "pending" && attempts > maxAttempts;
+          if (!reclaimable && !exhaustedPending) {
             await tx.run(`MATCH (j:Job {id: $id}) REMOVE j._lock`, { id });
             return false;
+          }
+          if (attempts > maxAttempts) {
+            const lastError = reclaimable
+              ? "lease expired after final attempt (dead-lettered by sweeper)"
+              : "attempts exhausted (dead-lettered by sweeper)";
+            await tx.run(
+              `MATCH (j:Job {id: $id})
+               SET j.status='dead', j.workerId=null, j.leaseUntil=null,
+                   j.lastError=$lastError
+               REMOVE j._lock`,
+              { id, lastError },
+            );
+            return false; // dead-lettered, not requeued
           }
           await tx.run(
             `MATCH (j:Job {id: $id})

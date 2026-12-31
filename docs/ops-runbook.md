@@ -60,7 +60,7 @@ Implementation: `src/core/costGuard.ts` (`CostGuard` + `guardedLLMProvider`). Wi
 Use a disposable/test target for restore drills. Do not restore over an unknown production DB.
 
 ### Backup (Docker volume)
-1. Stop app writes (stop API/workers).
+1. Stop app writes (stop API/workers), then stop Neo4j **cleanly** (`docker compose stop neo4j` or `neo4j stop` in-container). The dump below is an offline procedure: dumping against a running DB hung >14 min in rehearsal, and a SIGKILLed (unclean) shutdown makes the dump fail until the DB is restarted once for store recovery and stopped cleanly.
 2. Create a Neo4j dump (community-compatible via `neo4j-admin` in container):
 ```bash
 docker compose stop neo4j
@@ -106,7 +106,9 @@ Rehearsed against a **fresh Neo4j volume** (never the dev volume): pinned
   failure crashed the process via unhandled rejection. Fixed: loop catches, counts
   `job.loop_error`, waits, retries; `index.ts` also logs loop termination defensively.
   After the fix the same process survived a 75s outage and recovered to ready after DB
-  restart with no app restart.
+  restart with no app restart. Note the 60s driver-pool acquisition timeouts during the
+  outage (sweeper/scan logs): the process surviving is not the same as the API staying
+  responsive — pool acquisition can block ~60s per attempt while the DB is unreachable.
 - **Lease vs provider latency:** with ~60–140s LLM calls and the default 120s lease, jobs
   were reclaimed mid-call and retried (attempts counter observed at 11). Set
   `JOB_LEASE_SECONDS` above worst-case provider latency for slow providers.

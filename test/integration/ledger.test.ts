@@ -320,3 +320,46 @@ test("duplicate enqueue is a no-op returning the same job id", async () => {
   const b = await ledger.enqueue("extract", { x: 1 }, "dup:1");
   assert.equal(a, b);
 });
+
+test("sweeper bounds lease-expiry reclaim cycles (dead-letters once claims exceed maxAttempts)", async () => {
+  const jobId = await ledger.enqueue("noop", { n: 99 }, "lease-exhaust:1", { maxAttempts: 1 });
+  const jobRow = async () => {
+    const s = newSession(ctx.driver, "READ");
+    const { records } = await s.run(
+      "MATCH (j:Job {id:$id}) RETURN j.status AS status, j.attempts AS attempts, j.lastError AS lastError",
+      { id: jobId },
+    );
+    await s.close();
+    return records[0]!;
+  };
+  const claimOurs = async (worker: string) => {
+    for (let i = 0; i < 20; i++) {
+      const c = await ledger.claimNext(worker);
+      if (!c) return null;
+      if (c.id === jobId) return c;
+      await ledger.complete(c.id, c.claimGeneration, worker);
+    }
+    return null;
+  };
+
+  // Claim 1 (attempts == maxAttempts): lease expires without a failure
+  // verdict, so the sweep must still requeue it for takeover.
+  const first = await claimOurs("w1");
+  assert.ok(first, "first claim succeeds");
+  await forceExpire(jobId);
+  await ledger.sweep();
+  assert.equal((await jobRow()).get("status") as string, "pending", "final in-flight claim still gets its reclaim");
+
+  // Claim 2 (attempts 2 > maxAttempts): expiry now dead-letters instead of
+  // requeueing — reclaim cycles are bounded at maxAttempts + 1 claims.
+  const second = await claimOurs("w2");
+  assert.ok(second, "reclaim claim succeeds");
+  assert.ok(second!.claimGeneration > first!.claimGeneration);
+  await forceExpire(jobId);
+  await ledger.sweep();
+  const row = await jobRow();
+  assert.equal(row.get("status"), "dead");
+  assert.equal(row.get("attempts"), 2);
+  assert.match(String(row.get("lastError")), /dead-lettered by sweeper/);
+  assert.equal(await claimOurs("w3"), null, "dead-lettered job is never claimed again");
+});

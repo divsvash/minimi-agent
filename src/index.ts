@@ -2,7 +2,7 @@ import { createApp } from "./api/app.js";
 import { migrate } from "./memory/migrate.js";
 import { JobLedger } from "./jobs/ledger.js";
 import { createDriver, neo4jConfigFromEnv } from "./interfaces/neo4j.js";
-import { createLLMProvider, llmConfigFromEnv } from "./interfaces/llm.js";
+import { createLLMProvider, llmConfigFromEnv, llmUsageCostUsd } from "./interfaces/llm.js";
 import { CostGuard, guardedLLMProvider } from "./core/costGuard.js";
 import { createEmbeddingProvider, embeddingConfigFromEnv } from "./interfaces/embedding.js";
 import { Neo4jVectorIndex } from "./memory/neo4jVectorIndex.js";
@@ -63,7 +63,7 @@ async function main() {
   // Configured providers are wrapped by the cost guard (kill switch/budget env).
   const llmConfig = llmConfigFromEnv();
   const llmProvider = llmConfig
-    ? guardedLLMProvider(createLLMProvider(llmConfig)!, CostGuard.fromEnv())
+    ? guardedLLMProvider(createLLMProvider(llmConfig)!, CostGuard.fromEnv(), (u) => llmUsageCostUsd(llmConfig, u))
     : null;
 
   const extractionHandler = new ExtractionJobHandler<import("neo4j-driver").ManagedTransaction>({

@@ -18,7 +18,23 @@ export interface LlmConfig {
   model: string;
   apiKey?: string;
   timeoutMs: number;
+  /** USD per million tokens; only set when explicitly configured. */
+  priceInputPerMTok?: number;
+  priceOutputPerMTok?: number;
 }
+
+/** USD cost of one completion under the configured prices (0 when unpriced/local). */
+export function llmUsageCostUsd(config: LlmConfig, usage: { inputTokens: number; outputTokens: number }): number {
+  const input = (usage.inputTokens / 1_000_000) * (config.priceInputPerMTok ?? 0);
+  const output = (usage.outputTokens / 1_000_000) * (config.priceOutputPerMTok ?? 0);
+  return input + output;
+}
+
+const positivePrice = (value: string | undefined): number | undefined => {
+  if (value === undefined || value === "") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+};
 
 const positiveInt = (value: string | undefined, fallback: number): number => {
   const parsed = Number(value ?? fallback);
@@ -51,12 +67,16 @@ export function llmConfigFromEnv(env: NodeJS.ProcessEnv = process.env): LlmConfi
   if (!apiKey && !isLocalEndpoint(endpoint)) {
     throw new Error("LLM_API_KEY is required for non-local LLM endpoints");
   }
+  const priceInputPerMTok = positivePrice(env.LLM_PRICE_INPUT_PER_MTOK);
+  const priceOutputPerMTok = positivePrice(env.LLM_PRICE_OUTPUT_PER_MTOK);
   return {
     kind,
-    endpoint: endpoint.replace(/\/$/, ""),
+    endpoint: endpoint.replace(/\/+$/, ""),
     model,
     ...(apiKey ? { apiKey } : {}),
     timeoutMs: positiveInt(env.LLM_TIMEOUT_MS, 120_000),
+    ...(priceInputPerMTok !== undefined ? { priceInputPerMTok } : {}),
+    ...(priceOutputPerMTok !== undefined ? { priceOutputPerMTok } : {}),
   };
 }
 

@@ -53,7 +53,10 @@ or to claim production retrieval quality.
 12 golden extraction cases (`eval/golden/extr-*.json`) run through the production
 `ExtractionService` (prompt, schema validation, exact-span/temporal/coherence validators,
 all-or-nothing per episode) with the real local model. Per-case records:
-`docs/real-provider-extraction.jsonl`.
+`docs/real-provider-extraction.jsonl`. The script uses one provider attempt per case
+(`maxProviderAttempts: 1`) to bound wall time; production wiring uses the service default
+of 2 attempts, so production would retry retryable provider errors once more than this
+measurement did — rejected candidates are not retryable and would fail identically.
 
 | Outcome | Count |
 |---|---:|
