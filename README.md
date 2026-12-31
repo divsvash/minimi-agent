@@ -264,11 +264,10 @@ docker run --rm -p 3000:3000 \
 
 **Verified:** unit suite (379 pass, local); Neo4j integration suite (69/69 against disposable
 pinned Neo4j, locally and in hosted CI runs `52979788895`/`52981749382` at `33ac971`, where
-the unit step failed only on two fixture-drift tests — an EOL-lock issue since fixed in-tree
-via `.gitattributes` `eol=lf` + re-blessed lock — and the eval step was skipped); container
-build and `/health` smoke test against disposable Neo4j. Hosted results after `33ac971` have
-not been verified from this workspace; these are local/hosted test outcomes, not deployment
-evidence.
+the unit step failed only on two fixture-drift tests — an EOL-lock issue since fixed via
+`.gitattributes` `eol=lf` + re-blessed lock — and the eval step was skipped); a subsequent
+hosted CI run on `bd45226` succeeded; container build and `/health` smoke test against
+disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
 
 **Not demonstrated:**
 
