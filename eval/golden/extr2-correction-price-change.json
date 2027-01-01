@@ -1,0 +1,52 @@
+{
+  "id": "extr2-correction-price-change",
+  "title": "Extraction: correction sentence yields the corrected fact only",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-correction",
+      "externalId": "ext-ep-g2-correction",
+      "sessionId": "sess-1",
+      "seq": 24,
+      "role": "user",
+      "text": "Correction: the Acme Team price is not 49 dollars per month, it is 59 dollars per month.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"Acme\"},\"predicate\":\"is\",\"object\":{\"kind\":\"literal\",\"value\":\"59 dollars per month\"},\"polarity\":\"positive\",\"modality\":\"asserted\",\"category\":\"fact\",\"evidence\":{\"quote\":\"Correction: the Acme Team price is not 49 dollars per month, it is 59 dollars per month.\",\"spanStart\":0,\"spanEnd\":88}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "Acme",
+        "predicate": "is",
+        "object": "59 dollars per month",
+        "polarity": "positive",
+        "modality": "asserted"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "The turn asserts the corrected price; extraction emits that fact (supersession of the earlier price is the temporal service's job, not extraction's).",
+  "slice": 3
+}

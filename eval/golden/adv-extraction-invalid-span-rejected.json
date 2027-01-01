@@ -15,7 +15,7 @@
       "tz": "Europe/Lisbon",
       "source": "chat",
       "createdAt": "2026-11-16T09:00:00.000Z",
-      "text": "We should use Postgres for the new service."
+      "text": "We should use Postgres for the new service. We should use Postgres for the new service."
     },
     "responses": [
       "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"should use\",\"object\":{\"kind\":\"entity\",\"name\":\"Postgres\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"proposed\",\"decisionStatus\":\"proposed\",\"evidence\":{\"quote\":\"We should use Postgres\",\"spanStart\":0,\"spanEnd\":43}}]}"
@@ -75,6 +75,6 @@
     "unsupported_assertion"
   ],
   "noChangeTrap": false,
-  "rationale": "Quote 'We should use Postgres' is 22 chars but claims spanEnd 43. One bad candidate fails the episode: the structured reason must survive on the job error for inspection.",
+  "rationale": "Quote 'We should use Postgres' claims spanEnd 43 but slices a longer string, and the quote occurs twice so it cannot be span-derived (candidate/2 derives spans only for unique quotes). One bad candidate fails the episode: the structured reason must survive on the job error for inspection.",
   "slice": 3
 }

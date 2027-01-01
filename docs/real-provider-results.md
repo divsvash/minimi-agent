@@ -96,10 +96,69 @@ reclaim cycles (attempts counter reached 11 without dead-lettering in the observ
 window). Deployments using slow providers must set `JOB_LEASE_SECONDS` above worst-case
 provider latency (or provide lease renewal) — see the ops runbook rehearsal section.
 
+## Extraction v2/v3: expanded dataset, prompt/contract/repair changes (2026-12-31)
+
+The golden extraction dataset was expanded from 12 to 25 cases (`extr2-*`):
+multi-statement episodes, relative/unresolved temporals, corrections, multi-negation,
+ambiguous-reference abstention, span-derived vs span-ambiguous evidence, malformed
+JSON/schema responses, and a repair round-trip case. The same cases run offline
+(scripted responses, in the standard eval) and here with the real model.
+
+Changes made after the v1 measurement, all preserving the validator/all-or-nothing rules:
+
+- **Prompt `extract-prompt/2`**: closed predicate vocabulary listed explicitly;
+  conservative temporal defaults (null bounds + `unknown` unless resolvable);
+  explicit `object.kind` requirement.
+- **Contract `candidate/2`**: evidence spans became optional. When the quote occurs
+  exactly once its span is derived deterministically (supplied offsets are advisory);
+  ambiguous quotes still require supplied spans that slice exactly to the quote.
+  Persisted spans therefore always slice exactly to the quote — the guarantee is
+  unchanged, only offset-counting (the dominant model failure) is removed.
+- **Bounded repair**: one repair round feeds validation errors back to the model;
+  the corrected output must pass the identical parser + validator. Unit-tested.
+
+Measured with `qwen2.5-coder:3b` on all 25 cases (JSONL:
+`docs/real-provider-extraction-v2.jsonl` = prompt/repair before span derivation;
+`docs/real-provider-extraction-v3.jsonl` = final contract; v3 summarized here):
+
+| Metric (v3) | Value |
+|---|---:|
+| Cases succeeded (all candidates accepted) | 12/25 |
+| Accepted statements persisted | 12 |
+| Gold-label matches (exact signature) | **0 / 27** |
+| Micro-precision vs gold | 0 (12 accepted, 0 matched) |
+| Micro-recall vs gold | 0 (0/27) |
+| Citation precision (LLM-judged support) | 5/12 = 0.42 (same-model judge — unreliable, see below) |
+| Failure classes | validator_rejection 11, schema_error 2, parse/provider 0 |
+
+Interpretation matters more than the headline: post-change, the pipeline accepts
+well-formed extractions with exact spans (including span-derived and repair-corrected
+cases), but the model frames facts differently from the gold labels (e.g. subject
+"Postgres" / predicate "use" / object "the new service" instead of gold subject "We" /
+predicate "should use" / object "Postgres"), so exact-signature precision is 0 despite
+13 of the accepted statements being recognizably about the right facts. The same-model
+judge also disagrees with obvious support (e.g. "We decided to go with Attio" judged
+unsupported), so judge precision here measures judge noise as much as extraction quality.
+Temporal cases (relative weekday, unresolved) still failed validation with this model.
+Extraction *quality* with a capable instruct/hosted model remains undemonstrated; what
+improved measurably is **acceptance under the unchanged validator** (1/25 → 12/25 cases)
+after removing offset-counting from the model's obligations.
+
+A `qwen2.5:3b-instruct` pull was attempted for a second-model comparison and failed
+(network EOF at ~18%, twice); hosted providers remain unexercised (no API keys in env).
+The benchmark harness (`eval/realProvider.ts extraction`) is model-agnostic via
+`LLM_*` env and resumable per case, so either can be dropped in unchanged.
+
 ## Bottom line
 
 - Real embeddings: **work** with a local model; measured above with stated caveats.
 - Real extraction: **wired** (adapter + cost guard + env configuration, unit-tested with
-  mocked HTTP) and **measured failing closed** with the available 3B coder model.
-  Semantic extraction quality with a capable instruct/hosted model remains undemonstrated.
-- Citation precision: still **unmeasured** (no accepted statements to judge).
+  mocked HTTP). With the available 3B coder model it went from 0 accepted statements
+  (v1) to 12 accepted statements across 12/25 cases (v3, after prompt/contract/repair
+  changes) — but gold-signature precision/recall are still 0 due to framing divergence,
+  and temporal cases still fail. Semantic extraction quality with a capable
+  instruct/hosted model remains undemonstrated.
+- Citation precision: **measured at 5/12 (0.42) by a same-model LLM judge** in v3 —
+  with only 12 judged statements and a judge that contradicts obviously-supported
+  quotes, treat this as a noisy lower bound on judge+extractor quality combined,
+  not as a reliable precision estimate. It was null in v1 (0 judged).

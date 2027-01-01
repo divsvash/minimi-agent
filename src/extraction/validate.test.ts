@@ -87,13 +87,25 @@ test("a valid candidate maps to exact-span evidence and episode-scoped mention e
   assert.equal(w.statement.epistemicStatus, "user_asserted");
 });
 
-test("span bounds that disagree with the quote are rejected", () => {
-  has(errorsFor(candidate({ evidence: { quote: "We should use Postgres", spanStart: 0, spanEnd: 43 } })),
-    "evidence quote does not exactly match the source span");
-  has(errorsFor(candidate({ evidence: { quote: TEXT, spanStart: 0, spanEnd: 44 } })),
-    "exceeds episode length");
-  has(errorsFor(candidate({ evidence: { quote: TEXT, spanStart: 10, spanEnd: 10 } })),
-    "invalid source span bounds");
+test("a unique quote derives its span regardless of supplied offsets; ambiguous quotes still need exact spans", () => {
+  // Supplied spans are advisory when the quote occurs exactly once: the
+  // persisted span is derived and always slices exactly to the quote.
+  for (const evidence of [
+    { quote: "We should use Postgres", spanStart: 0, spanEnd: 43 },
+    { quote: TEXT, spanStart: 0, spanEnd: 44 },
+    { quote: TEXT, spanStart: 10, spanEnd: 10 },
+  ]) {
+    const r = run([candidate({ evidence })]);
+    assert.equal(r.rejected.length, 0, `unique quote derives span for ${JSON.stringify(evidence)}`);
+    const ev = r.accepted[0]!.evidence[0]!;
+    assert.equal(TEXT.slice(ev.spanStart, ev.spanEnd), ev.quote);
+  }
+  // Ambiguous quote (occurs twice) with a wrong supplied span still rejects.
+  const dupText = "We use Postgres. We use Postgres for reporting.";
+  const dupEp = episode({ text: dupText });
+  has(errorsFor(candidate({
+    evidence: { quote: "We use Postgres", spanStart: 1, spanEnd: 16 },
+  }), dupEp), "does not exactly match the source span");
   has(errorsFor(candidate({ evidence: { quote: "   ", spanStart: 0, spanEnd: 3 } })),
     "evidence quote is empty");
 });

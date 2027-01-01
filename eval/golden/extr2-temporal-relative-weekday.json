@@ -1,0 +1,62 @@
+{
+  "id": "extr2-temporal-relative-weekday",
+  "title": "Extraction: relative weekday resolves against episode date/timezone",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-temporal",
+      "externalId": "ext-ep-g2-temporal",
+      "sessionId": "sess-1",
+      "seq": 22,
+      "role": "user",
+      "text": "Last Friday we decided to shortlist Attio for the CRM.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"shortlist\",\"object\":{\"kind\":\"entity\",\"name\":\"Attio\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"shortlisted\",\"temporal\":{\"expression\":\"Last Friday\",\"validFrom\":\"2026-11-13T00:00:00.000Z\",\"timePrecision\":\"day\",\"validity\":\"open_ended\"},\"evidence\":{\"quote\":\"Last Friday we decided to shortlist Attio for the CRM.\",\"spanStart\":0,\"spanEnd\":54}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "shortlist",
+        "object": "Attio",
+        "polarity": "positive",
+        "modality": "shortlisted"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "statements.0.validFrom",
+      "op": "eq",
+      "value": "2026-11-13T00:00:00.000Z"
+    },
+    {
+      "path": "statements.0.predicateQualifier.temporalExpression",
+      "op": "eq",
+      "value": "Last Friday"
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Temporal expression 'Last Friday' resolves to 2026-11-13 (episode Monday 2026-11-16, Europe/Lisbon); validator recomputes it independently.",
+  "slice": 3
+}

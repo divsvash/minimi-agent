@@ -179,7 +179,7 @@ Key endpoints: `POST /episodes`, `GET /recall`, `GET /search`, `POST /chat`,
   required by the provisional-output promotion path, full-text indexes forced transactional
   (`dbms.index.fulltext.eventually_consistent=false`, ADR-011), native vector indexes.
 - **Driver:** `neo4j-driver` 5.
-- **Tests:** Node's built-in test runner via `tsx`; 384 unit tests + 70 Neo4j integration
+- **Tests:** Node's built-in test runner via `tsx`; 387 unit tests + 70 Neo4j integration
   tests (serialized, disposable database). CI: GitHub Actions (`.github/workflows/ci.yml`).
 - **Container:** multi-stage `node:24-alpine` Dockerfile; production stage installs
   production dependencies only and runs as the unprivileged `node` user.
@@ -192,13 +192,13 @@ Key endpoints: `POST /episodes`, `GET /recall`, `GET /search`, `POST /chat`,
 ## Evaluation and current results
 
 Full methodology and artifacts: [`docs/eval-results.md`](docs/eval-results.md)
-(regenerated at commit `0fc6b25`) and [`docs/eval-plan.md`](docs/eval-plan.md).
+(regenerated at commit `8fee061`) and [`docs/eval-plan.md`](docs/eval-plan.md).
 
 Snapshot from that record — **overall: no threshold failures, but not fully passing** (citation precision unmeasured; holdout inconclusive):
 
 | Metric | Result |
 |---|---|
-| Dev cases executed | 154/154 (0 pending, 0 failed) |
+| Dev cases executed | 167/167 (0 pending, 0 failed) |
 | Holdout cases executed | 5/5 |
 | Temporal correctness | 100% |
 | Evidence-span structural validity | 100% (exact-span match; not semantic entailment) |
@@ -246,7 +246,7 @@ Configuration notes:
 Tests and evaluation:
 
 ```bash
-npm run test:unit        # offline unit tests (384)
+npm run test:unit        # offline unit tests (387)
 npm run test:integration # DESTRUCTIVE to its target DB — disposable Neo4j only (69 tests)
 npm run eval             # offline golden/holdout eval; drift-checked
 npm run memory:check     # invariant checker against the running database
@@ -266,7 +266,7 @@ docker run --rm -p 3000:3000 \
 
 ## Operational status and limitations
 
-**Verified:** unit suite (384 pass, local); Neo4j integration suite (70/70 against disposable
+**Verified:** unit suite (387 pass, local); Neo4j integration suite (70/70 against disposable
 pinned Neo4j, locally and in hosted CI runs `52979788895`/`52981749382` at `33ac971`, where
 the unit step failed only on two fixture-drift tests — an EOL-lock issue since fixed via
 `.gitattributes` `eol=lf` + re-blessed lock — and the eval step was skipped); a subsequent
@@ -284,8 +284,11 @@ disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
   (scripted baseline 0–0.5) — but those corpora are tiny (3–12 statements), too small to
   establish production retrieval quality. With `qwen2.5-coder:3b` through the wired LLM adapter,
   extraction produced **0 accepted statements in 12 golden cases** (11 failed closed in
-  validation, median 64s/call) — so extraction quality and citation precision (0 statements
-  judged → unmeasured, not zero) remain undemonstrated. No hosted/explicit-key provider has
+  validation, median 64s/call). After the candidate/2 contract, prompt, and bounded-repair
+  changes, the same model accepts 12 statements across 12/25 expanded cases — yet
+  gold-signature precision/recall remain 0 (framing divergence) and temporal cases still
+  fail, so extraction *quality* remains undemonstrated; citation precision measured by a
+  same-model judge is 5/12 (noisy, small-n). No hosted/explicit-key provider has
   been exercised; research discovery stays disabled without `BRAVE_SEARCH_API_KEY`. Details:
   [`docs/real-provider-results.md`](docs/real-provider-results.md).
 - **Evaluation not fully passing:** hybrid advantage now passes on the multi-group ablation

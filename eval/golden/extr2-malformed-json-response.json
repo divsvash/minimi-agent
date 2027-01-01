@@ -1,0 +1,58 @@
+{
+  "id": "extr2-malformed-json-response",
+  "title": "Extraction: non-JSON model output fails closed",
+  "kind": "adversarial",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-malformed-json",
+      "externalId": "ext-ep-g2-malformed-json",
+      "sessionId": "sess-1",
+      "seq": 29,
+      "role": "user",
+      "text": "We should use Postgres for the new service.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "Here is the extraction you asked for: {candidates: ["
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "should use",
+        "object": "Postgres",
+        "polarity": "positive",
+        "modality": "proposed",
+        "decisionStatus": "proposed"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "failed"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "path": "error",
+      "op": "includes",
+      "value": "not valid JSON"
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Prose-wrapped truncated JSON is a parser failure: no statements persisted, error carries the parse reason.",
+  "slice": 3
+}

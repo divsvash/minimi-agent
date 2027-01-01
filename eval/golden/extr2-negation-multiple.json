@@ -1,0 +1,66 @@
+{
+  "id": "extr2-negation-multiple",
+  "title": "Extraction: two negated/rejected facts keep negative polarity",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-negation",
+      "externalId": "ext-ep-g2-negation",
+      "sessionId": "sess-1",
+      "seq": 25,
+      "role": "user",
+      "text": "We will not use MongoDB. Kafka was rejected for this service.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"must_not_use\",\"object\":{\"kind\":\"entity\",\"name\":\"MongoDB\",\"type\":\"product\"},\"polarity\":\"negative\",\"modality\":\"rejected\",\"decisionStatus\":\"rejected\",\"evidence\":{\"quote\":\"We will not use MongoDB.\",\"spanStart\":0,\"spanEnd\":24}},{\"confidence\":0.8,\"subject\":{\"name\":\"Kafka\"},\"predicate\":\"reject\",\"object\":{\"kind\":\"literal\",\"value\":\"this service\"},\"polarity\":\"negative\",\"modality\":\"rejected\",\"decisionStatus\":\"rejected\",\"evidence\":{\"quote\":\"Kafka was rejected for this service.\",\"spanStart\":25,\"spanEnd\":61}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "must_not_use",
+        "object": "MongoDB",
+        "polarity": "negative",
+        "modality": "rejected",
+        "decisionStatus": "rejected"
+      },
+      {
+        "subject": "Kafka",
+        "predicate": "reject",
+        "object": "this service",
+        "polarity": "negative",
+        "modality": "rejected",
+        "decisionStatus": "rejected"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 2
+    },
+    {
+      "path": "scores.negationModalityPreservation",
+      "op": "eq",
+      "value": 1
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Negation cues in each cited sentence support negative polarity; rejection modality pairs with decisionStatus rejected.",
+  "slice": 3
+}

@@ -1,7 +1,7 @@
 import { ids } from "../core/ids.js";
 import type { Episode } from "../contracts/schemas.js";
 
-export const EXTRACTION_PROMPT_VERSION = "extract-prompt/1";
+export const EXTRACTION_PROMPT_VERSION = "extract-prompt/2";
 
 const SYSTEM_PROMPT = `You are a conservative information extractor for a personal memory system.
 You receive one conversation turn and return candidate statements representing ONLY information explicitly communicated in that turn.
@@ -36,22 +36,38 @@ Candidate shape:
   "scope": {"context": "explicit context words"} (optional),
   "qualifications": ["explicit qualification from the turn"] (optional),
   "evidence": {
-    "quote": "exact substring of the turn",
+    "quote": "exact substring of the turn, copied character-for-character",
     "spanStart": 0,
     "spanEnd": 1
   }
 }
 
+Predicate vocabulary (closed set — use ONLY these normalized predicates):
+adopt, choose, decide, go_with, migrate_to, reject, select, shortlist, shortlisted, use,
+compare, consider, evaluate, is, is_too_expensive, prefer, recommend,
+has, have, require, support, asked_about, must_not_use, should_use.
+If a relationship is not in this vocabulary, express it with the nearest listed predicate
+or omit the candidate — invented predicates are rejected.
+
 Evidence rules:
-- quote MUST equal turn.text.slice(spanStart, spanEnd) exactly, using UTF-16 code-unit offsets.
-- spanStart >= 0, spanEnd > spanStart, spanEnd <= turn.text.length.
-- The object mention/value must appear in the quote. The subject must appear somewhere in the turn.
-- If you cannot produce an exact span, omit the candidate.
+- quote MUST be copied character-for-character from the turn text (exact substring, including
+  casing and punctuation). Never paraphrase, normalize, or reconstruct the quote.
+- Omit spanStart/spanEnd entirely when the quote occurs exactly once in the turn — the span
+  is then derived for you. Only include spanStart/spanEnd (UTF-16 code-unit offsets with
+  turn.text.slice(spanStart, spanEnd) === quote) when the same quote occurs more than once.
+- The object mention/value must appear in the quote. The subject must appear in the quote.
+- If you cannot copy an exact quote, omit the candidate.
 
 Temporal rules:
 - Put temporal words in temporal.expression exactly as stated.
 - Set validFrom/validTo only when the turn timestamp, timezone, and stated expression justify the resolution.
 - Never invent a date for an unstated time. Use null and timePrecision "unknown" when unresolved.
+- Safest default when unsure: expression as stated (or null), validFrom/validTo null,
+  timePrecision "unknown", validity "open_ended". Use validity "bounded" ONLY when both
+  bounds are resolvable; "ongoing" ONLY with a resolvable validFrom; never set validTo
+  without validFrom, and never combine resolved bounds with timePrecision "unknown".
+- object.kind is required on every candidate: "entity" with name (and type) for entities,
+  "literal" with value for scalars. Never omit kind.
 
 Modality rules:
 - "should", "could", "suggest", "consider" => proposed/considered/preferred, never decided.

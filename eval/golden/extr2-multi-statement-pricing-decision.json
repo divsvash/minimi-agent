@@ -1,0 +1,77 @@
+{
+  "id": "extr2-multi-statement-pricing-decision",
+  "title": "Extraction: three facts in one turn produce three candidates",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-multi",
+      "externalId": "ext-ep-g2-multi",
+      "sessionId": "sess-1",
+      "seq": 21,
+      "role": "user",
+      "text": "Acme Team plan costs 49 dollars per month. We decided to go with Acme for the sales team. The contract must include SSO.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"Acme\"},\"predicate\":\"is\",\"object\":{\"kind\":\"literal\",\"value\":\"49 dollars per month\"},\"polarity\":\"positive\",\"modality\":\"asserted\",\"category\":\"fact\",\"evidence\":{\"quote\":\"Acme Team plan costs 49 dollars per month.\",\"spanStart\":0,\"spanEnd\":42}},{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"go with\",\"object\":{\"kind\":\"entity\",\"name\":\"Acme\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"decided\",\"decisionStatus\":\"accepted\",\"category\":\"decision\",\"evidence\":{\"quote\":\"We decided to go with Acme for the sales team.\",\"spanStart\":43,\"spanEnd\":89}},{\"confidence\":0.8,\"subject\":{\"name\":\"The contract\"},\"predicate\":\"require\",\"object\":{\"kind\":\"entity\",\"name\":\"SSO\",\"type\":\"concept\"},\"polarity\":\"positive\",\"modality\":\"asserted\",\"category\":\"constraint\",\"evidence\":{\"quote\":\"The contract must include SSO.\",\"spanStart\":90,\"spanEnd\":120}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "Acme",
+        "predicate": "is",
+        "object": "49 dollars per month",
+        "polarity": "positive",
+        "modality": "asserted"
+      },
+      {
+        "subject": "We",
+        "predicate": "go with",
+        "object": "Acme",
+        "polarity": "positive",
+        "modality": "decided",
+        "decisionStatus": "accepted"
+      },
+      {
+        "subject": "The contract",
+        "predicate": "require",
+        "object": "SSO",
+        "polarity": "positive",
+        "modality": "asserted"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 3
+    },
+    {
+      "path": "scores.precision",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "scores.recall",
+      "op": "eq",
+      "value": 1
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Multi-statement episode: price fact, accepted decision, and constraint in separate sentences, each with its own exact quote.",
+  "slice": 3
+}

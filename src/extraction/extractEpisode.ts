@@ -1,7 +1,7 @@
 import { systemClock, type Clock } from "../core/clock.js";
 import { ProviderError, ProviderTimeoutError, ValidationError } from "../core/errors.js";
 import { ExtractResultSchema, type CandidateStatement, type Episode } from "../contracts/schemas.js";
-import type { LLMProvider, LLMResponse, StatementWrite } from "../contracts/ports.js";
+import type { LLMProvider, LLMRequest, LLMResponse, StatementWrite } from "../contracts/ports.js";
 import {
   EXTRACTION_PROMPT_HASH, EXTRACTION_PROMPT_VERSION, buildExtractionMessages,
 } from "./prompt.js";
@@ -17,6 +17,14 @@ export interface ExtractionServiceOptions {
   timeoutMs?: number;
   /** Retryable provider failures are retried this many times in total. */
   maxProviderAttempts?: number;
+  /**
+   * Bounded repair rounds for validation failures (parse/schema/validator):
+   * the rejection errors are fed back to the model once per round and the
+   * corrected output goes through the SAME parser and validator — repairs
+   * can never bypass validation or weaken all-or-nothing persistence.
+   * Default 1; 0 disables repair.
+   */
+  maxRepairAttempts?: number;
   clock?: Clock;
 }
 
@@ -91,6 +99,7 @@ export class ExtractionService {
   private readonly model?: string;
   private readonly timeoutMs: number;
   private readonly maxProviderAttempts: number;
+  private readonly maxRepairAttempts: number;
   private readonly clock: Clock;
 
   constructor(options: ExtractionServiceOptions) {
@@ -98,16 +107,19 @@ export class ExtractionService {
     this.model = options.model;
     this.timeoutMs = options.timeoutMs ?? 20_000;
     this.maxProviderAttempts = Math.max(1, options.maxProviderAttempts ?? 2);
+    this.maxRepairAttempts = Math.max(0, options.maxRepairAttempts ?? 1);
     this.clock = options.clock ?? systemClock;
   }
 
-  private async complete(episode: Episode): Promise<{ response: LLMResponse; attempts: number }> {
+  private async complete(
+    messages: LLMRequest["messages"],
+  ): Promise<{ response: LLMResponse; attempts: number }> {
     let lastError: unknown;
     for (let attempt = 1; attempt <= this.maxProviderAttempts; attempt++) {
       try {
         const response = await withTimeout(
           this.provider.complete({
-            messages: buildExtractionMessages(episode),
+            messages,
             model: this.model,
             temperature: 0,
             maxTokens: 2000,
@@ -126,40 +138,62 @@ export class ExtractionService {
   }
 
   async extractEpisode(episode: Episode): Promise<ExtractionResult> {
-    const { response, attempts } = await this.complete(episode);
-    const parsed = parseExtractionResponse(response.text);
     const recordedAt = this.clock.now().toISOString();
-    const extractionVersion = `${response.model}|${EXTRACTION_PROMPT_VERSION}|${EXTRACTION_PROMPT_HASH}|${EXTRACTION_SCHEMA_VERSION}`;
-    const mapped = validateCandidates({
-      episode,
-      candidates: parsed.candidates,
-      extractionModel: response.model,
-      extractionPromptHash: EXTRACTION_PROMPT_HASH,
-      extractionVersion,
-      recordedAt,
-    });
+    const baseMessages: LLMRequest["messages"] = buildExtractionMessages(episode);
+    let messages: LLMRequest["messages"] = baseMessages;
+    let providerCalls = 0;
+    for (let repair = 0; ; repair++) {
+      const { response, attempts } = await this.complete(messages);
+      providerCalls += attempts;
+      try {
+        const parsed = parseExtractionResponse(response.text);
+        const extractionVersion = `${response.model}|${EXTRACTION_PROMPT_VERSION}|${EXTRACTION_PROMPT_HASH}|${EXTRACTION_SCHEMA_VERSION}`;
+        const mapped = validateCandidates({
+          episode,
+          candidates: parsed.candidates,
+          extractionModel: response.model,
+          extractionPromptHash: EXTRACTION_PROMPT_HASH,
+          extractionVersion,
+          recordedAt,
+        });
 
-    // All-or-nothing per episode: a single malformed candidate fails the whole
-    // extraction so that no partial set of statements is ever persisted. The job
-    // retries and then dead-letters with these details in `lastError`.
-    if (mapped.rejected.length > 0) {
-      const issues = mapped.rejected.map((r) => ({ index: r.index, errors: r.errors }));
-      throw validationError(
-        `extraction rejected: ${mapped.rejected.length} of ${mapped.accepted.length + mapped.rejected.length} candidate(s) failed validation; no statements will be persisted`,
-        issues,
-      );
+        // All-or-nothing per episode: a single malformed candidate fails the whole
+        // extraction so that no partial set of statements is ever persisted. The job
+        // retries and then dead-letters with these details in `lastError`.
+        if (mapped.rejected.length > 0) {
+          const issues = mapped.rejected.map((r) => ({ index: r.index, errors: r.errors }));
+          throw validationError(
+            `extraction rejected: ${mapped.rejected.length} of ${mapped.accepted.length + mapped.rejected.length} candidate(s) failed validation; no statements will be persisted`,
+            issues,
+          );
+        }
+
+        return {
+          episodeId: episode.id,
+          extractionModel: response.model,
+          extractionPromptHash: EXTRACTION_PROMPT_HASH,
+          extractionVersion,
+          accepted: mapped.accepted,
+          acceptedCandidates: mapped.acceptedCandidates,
+          rejected: mapped.rejected,
+          duplicateCandidates: mapped.duplicateCandidates,
+          providerCalls,
+        };
+      } catch (err) {
+        // Bounded targeted repair: validation failures (bad JSON, schema,
+        // exact-span/temporal/coherence rejections) are fed back verbatim and
+        // the corrected output must pass the identical parser + validator.
+        // Provider failures are handled by complete()'s retry policy above.
+        if (!(err instanceof ValidationError) || repair >= this.maxRepairAttempts) throw err;
+        messages = [
+          ...baseMessages,
+          { role: "assistant" as const, content: response.text },
+          {
+            role: "user" as const,
+            content: `Your previous output was rejected by validation and nothing was persisted. Errors:\n${err.message}\nReturn ONLY corrected JSON {"candidates":[...]} fixing every listed error. Quotes must be copied exactly from the episode text; predicates must come from the allowed vocabulary.`,
+          },
+        ];
+      }
     }
-
-    return {
-      episodeId: episode.id,
-      extractionModel: response.model,
-      extractionPromptHash: EXTRACTION_PROMPT_HASH,
-      extractionVersion,
-      accepted: mapped.accepted,
-      acceptedCandidates: mapped.acceptedCandidates,
-      rejected: mapped.rejected,
-      duplicateCandidates: mapped.duplicateCandidates,
-      providerCalls: attempts,
-    };
   }
 }

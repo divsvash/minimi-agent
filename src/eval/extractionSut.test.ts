@@ -136,14 +136,16 @@ test("a lost fence persists nothing and produces no scores", async () => {
 });
 
 test("a validation failure surfaces the structured reason on the job error", async () => {
-  const bad = { ...candidate, evidence: { quote: "We should use Postgres", spanStart: 0, spanEnd: 43 } };
+  // candidate/2 derives spans for unique quotes, so use a vocabulary
+  // violation — still a validator rejection with structured detail.
+  const bad = { ...candidate, predicate: "chosen_by" };
   const { out, scores } = await runSut(baseInput({ responses: [JSON.stringify({ candidates: [bad] })] }));
 
   assert.equal(out.status, "failed");
   assert.equal(out.counts.statements, 0, "all-or-nothing: no partial commit");
   assert.equal(out.counts.evidence, 0);
   assert.ok(out.error.includes("no statements will be persisted"));
-  assert.ok(out.error.includes("evidence quote does not exactly match the source span"));
+  assert.ok(out.error.includes("not in the extraction predicate vocabulary"));
   assert.deepEqual(scores.all(), [], "a failed run is not scored");
   assert.equal(out.scores.precision, null);
 });

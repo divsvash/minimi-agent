@@ -193,3 +193,58 @@ test("a changed model id changes statement ids (version-aware persistence)", asy
   assert.ok(a.extractionVersion.includes(EXTRACTION_SCHEMA_VERSION));
   assert.equal(a.accepted[0]!.statement.extractionModel, "model-a");
 });
+
+const sequenceProvider = (texts: string[],seen: { calls: number; lastMessages?: LLMRequest["messages"] }): LLMProvider => ({
+  complete: async (req: LLMRequest): Promise<LLMResponse> => {
+    const text = texts[Math.min(seen.calls, texts.length - 1)]!;
+    seen.calls += 1;
+    seen.lastMessages = req.messages;
+    return { text, model: "fake-llm-1", usage: { inputTokens: 10, outputTokens: 5 }, finishReason: "stop" };
+  },
+});
+
+test("a validation failure triggers one bounded repair round with the errors fed back", async () => {
+  const seen = { calls: 0 } as { calls: number; lastMessages?: LLMRequest["messages"] };
+  const badPredicate = { ...goodCandidate, predicate: "chosen_by" };
+  const provider = sequenceProvider([response(badPredicate), response(goodCandidate)], seen);
+  const result = await service(provider).extractEpisode(episode());
+  assert.equal(result.accepted.length, 1, "corrected output passes the same validator");
+  assert.equal(result.providerCalls, 2);
+  assert.equal(seen.calls, 2);
+  const repairPrompt = seen.lastMessages?.at(-1)?.content ?? "";
+  assert.match(repairPrompt, /rejected by validation/);
+  assert.match(repairPrompt, /not in the extraction predicate vocabulary/);
+});
+
+test("a parse failure is also repair-eligible; exhausting repairs still throws", async () => {
+  const seen = { calls: 0 } as { calls: number; lastMessages?: LLMRequest["messages"] };
+  const provider = sequenceProvider(["not json at all", response(goodCandidate)], seen);
+  const fixed = await service(provider).extractEpisode(episode());
+  assert.equal(fixed.accepted.length, 1);
+  assert.equal(seen.calls, 2);
+
+  const seen2 = { calls: 0 } as { calls: number; lastMessages?: LLMRequest["messages"] };
+  const alwaysBad = sequenceProvider(["still not json"], seen2);
+  await assert.rejects(
+    () => service(alwaysBad).extractEpisode(episode()),
+    (err: unknown) => err instanceof ValidationError && err.message.includes("not valid JSON"),
+  );
+  assert.equal(seen2.calls, 2, "exactly one repair round by default, then fail closed");
+});
+
+test("omitted spans are derived iff the quote occurs exactly once", async () => {
+  const noSpan = { ...goodCandidate, evidence: { quote: TEXT } };
+  const provider = new FakeLLMProvider(() => ({
+    text: response(noSpan), model: "fake-llm-1",
+    usage: { inputTokens: 10, outputTokens: 5 }, finishReason: "stop",
+  }));
+  const result = await service(provider).extractEpisode(episode());
+  assert.equal(result.accepted.length, 1);
+  assert.equal(result.accepted[0]!.evidence[0]!.spanStart, 0);
+  assert.equal(result.accepted[0]!.evidence[0]!.spanEnd, TEXT.length);
+  assert.equal(
+    (result.acceptedCandidates[0]!.evidence as { spanStart?: number }).spanStart,
+    0,
+    "accepted candidate carries the resolved span",
+  );
+});

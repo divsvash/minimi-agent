@@ -78,7 +78,7 @@
     {
       "path": "statements.0.predicateQualifier.extractionSchema",
       "op": "eq",
-      "value": "candidate/1"
+      "value": "candidate/2"
     },
     {
       "path": "statements.0.evidence.0.exact",

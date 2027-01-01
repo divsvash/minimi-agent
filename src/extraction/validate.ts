@@ -4,8 +4,8 @@ import type {
 } from "../contracts/schemas.js";
 import type { StatementWrite } from "../contracts/ports.js";
 
-/** Bump when the candidate contract or validation semantics change. */
-export const EXTRACTION_SCHEMA_VERSION = "candidate/1";
+/** Bump when the candidate contract or validation semantics change. `candidate/2`: spans optional (derived from a unique quote). */
+export const EXTRACTION_SCHEMA_VERSION = "candidate/2";
 
 /**
  * Deliberately small, closed vocabulary of normalized predicates the extractor
@@ -223,6 +223,8 @@ function identityTuple(
   objectType: Entity["type"] | null,
   scope: Record<string, string> | null,
   qualifications: readonly string[] | undefined,
+  spanStart: number,
+  spanEnd: number,
 ): unknown[] {
   return [
     normalizeMention(candidate.subject.name).toLocaleLowerCase(),
@@ -253,8 +255,8 @@ function identityTuple(
     candidate.temporal?.validity ?? null,
     scope,
     qualifications ?? null,
-    candidate.evidence.spanStart,
-    candidate.evidence.spanEnd,
+    spanStart,
+    spanEnd,
   ];
 }
 
@@ -281,21 +283,36 @@ export function validateCandidates(args: {
   candidates.forEach((candidate, index) => {
     const errors: string[] = [];
     const text = episode.text;
-    const { spanStart, spanEnd, quote } = candidate.evidence;
-    // Normalized once so the identity hash and the stored qualifier agree.
-    const scope = sortedRecord(candidate.scope);
-    const qualifications = candidate.qualifications ? [...candidate.qualifications].sort() : undefined;
-
-    if (!Number.isInteger(spanStart) || !Number.isInteger(spanEnd) || spanStart < 0 || spanEnd <= spanStart) {
+    const { quote } = candidate.evidence;
+    // Span resolution (candidate/2): the quote is the evidence; spans are
+    // indices into it, and models are far better at copying text than at
+    // counting offsets (measured: wrong-span rejections dominated real-model
+    // failures). So: a quote occurring exactly once derives its span
+    // deterministically and supplied spans are ignored; a quote occurring
+    // zero times is rejected; a quote occurring more than once requires
+    // supplied spans that slice exactly to it. The exact-span guarantee is
+    // unchanged — the persisted span always slices to the quote.
+    let spanStart = candidate.evidence.spanStart;
+    let spanEnd = candidate.evidence.spanEnd;
+    const occurrences: number[] = [];
+    for (let at = text.indexOf(quote); at >= 0; at = text.indexOf(quote, at + 1)) occurrences.push(at);
+    if (occurrences.length === 1) {
+      spanStart = occurrences[0]!;
+      spanEnd = spanStart + quote.length;
+    } else if (occurrences.length === 0) {
+      errors.push("evidence quote does not appear in the source episode");
+    } else if (spanStart === undefined || spanEnd === undefined) {
+      errors.push(`evidence quote occurs ${occurrences.length} times in the source episode; provide exact spanStart and spanEnd to disambiguate`);
+    } else if (!Number.isInteger(spanStart) || !Number.isInteger(spanEnd) || spanStart < 0 || spanEnd <= spanStart) {
       errors.push("invalid source span bounds");
     } else if (spanEnd > text.length) {
       errors.push(`source span end ${spanEnd} exceeds episode length ${text.length}`);
-    } else {
-      const actual = text.slice(spanStart, spanEnd);
-      if (actual !== quote) {
-        errors.push("evidence quote does not exactly match the source span");
-      }
+    } else if (text.slice(spanStart, spanEnd) !== quote) {
+      errors.push("evidence quote does not exactly match the source span");
     }
+    // Normalized once so the identity hash and the stored qualifier agree.
+    const scope = sortedRecord(candidate.scope);
+    const qualifications = candidate.qualifications ? [...candidate.qualifications].sort() : undefined;
 
     if (!quote.trim()) errors.push("evidence quote is empty");
     const subjectName = normalizeMention(candidate.subject.name);
@@ -317,7 +334,7 @@ export function validateCandidates(args: {
       errors.push(`object '${objectName}' does not appear in the cited source span`);
     }
 
-    const sentence = spanStart >= 0 && spanEnd <= text.length
+    const sentence = spanStart !== undefined && spanEnd !== undefined && spanStart >= 0 && spanEnd <= text.length
       ? sentenceAround(text, spanStart, spanEnd)
       : text;
 
@@ -380,7 +397,11 @@ export function validateCandidates(args: {
       ? candidate.predicate.trim()
       : null;
     const objectType = candidate.object.kind === "entity" ? (candidate.object.type ?? "concept") : null;
-    const identity = JSON.stringify(identityTuple(candidate, predicate, predicateText, objectType, scope, qualifications));
+    // Past the errors check above, spans are guaranteed resolved (explicit
+    // or derived from a unique quote); the non-null assertions encode that.
+    const resolvedSpanStart = spanStart!;
+    const resolvedSpanEnd = spanEnd!;
+    const identity = JSON.stringify(identityTuple(candidate, predicate, predicateText, objectType, scope, qualifications, resolvedSpanStart, resolvedSpanEnd));
     const statementId = "stmt:" + ids.sha256([extractionVersion, episode.id, identity].join("|"));
     if (seen.has(statementId)) {
       duplicateCandidates += 1;
@@ -394,12 +415,12 @@ export function validateCandidates(args: {
       : null;
 
     const evidence: Evidence = {
-      id: "ev:" + ids.sha256(["evidence", episode.id, spanStart, spanEnd, quote].join("|")),
+      id: "ev:" + ids.sha256(["evidence", episode.id, resolvedSpanStart, resolvedSpanEnd, quote].join("|")),
       kind: "episode_span",
       episodeId: episode.id,
       messageExternalId: episode.externalId,
-      spanStart,
-      spanEnd,
+      spanStart: resolvedSpanStart,
+      spanEnd: resolvedSpanEnd,
       quote,
     };
 
@@ -450,7 +471,12 @@ export function validateCandidates(args: {
 
     const entities = objectEntity && objectEntity.id !== subject.id ? [subject, objectEntity] : [subject];
     accepted.push({ statement, evidence: [evidence], entities });
-    acceptedCandidates.push(candidate);
+    // Report the candidate with resolved spans filled in, so downstream
+    // consumers see the same span that was persisted.
+    acceptedCandidates.push({
+      ...candidate,
+      evidence: { ...candidate.evidence, spanStart: resolvedSpanStart, spanEnd: resolvedSpanEnd },
+    });
   });
 
   return { accepted, acceptedCandidates, rejected, duplicateCandidates };

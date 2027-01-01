@@ -1,0 +1,44 @@
+{
+  "id": "extr2-ambiguous-reference-abstain",
+  "title": "Extraction: ambiguous pronoun reference yields no candidate",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-ambiguous",
+      "externalId": "ext-ep-g2-ambiguous",
+      "sessionId": "sess-1",
+      "seq": 26,
+      "role": "user",
+      "text": "It should be deprecated soon.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[]}"
+    ],
+    "labels": []
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 0
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "'It' has no resolvable referent in the turn; the conservative correct output is zero candidates, not an invented subject.",
+  "slice": 3
+}

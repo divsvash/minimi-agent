@@ -1,0 +1,57 @@
+{
+  "id": "extr2-temporal-unresolved",
+  "title": "Extraction: unresolved temporal expression stays unbounded and uncertain",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-temporal-unres",
+      "externalId": "ext-ep-g2-temporal-unres",
+      "sessionId": "sess-1",
+      "seq": 23,
+      "role": "user",
+      "text": "Sometime next quarter we might renew the HubSpot contract.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"consider\",\"object\":{\"kind\":\"entity\",\"name\":\"HubSpot contract\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"uncertain\",\"temporal\":{\"expression\":\"Sometime next quarter\",\"validFrom\":null,\"validTo\":null,\"timePrecision\":\"unknown\",\"validity\":\"open_ended\"},\"evidence\":{\"quote\":\"Sometime next quarter we might renew the HubSpot contract.\",\"spanStart\":0,\"spanEnd\":58}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "consider",
+        "object": "HubSpot contract",
+        "polarity": "positive",
+        "modality": "uncertain"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "statements.0.validFrom",
+      "op": "eq",
+      "value": null
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "No resolvable date: expression preserved verbatim, bounds null, precision unknown \u2014 never an invented date.",
+  "slice": 3
+}

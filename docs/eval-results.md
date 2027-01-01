@@ -4,11 +4,11 @@
 
 ## Reproducibility
 
-- Commit: `0fc6b25a5d8ce6b0bf5b72fae8f578ff253e4d47`
-- Generated: 2026-12-31T15:38:00.511Z
+- Commit: `8fee0613d0afccd6526bf3527967d0268f515923`
+- Generated: 2027-01-01T20:07:42.064Z
 - Dataset version: datasets-v1
 - Dev dataset hash: `ee14cf993096cfaf573dd0b84b1b2fe10dfcec3077fd669358c8520be4acacae`
-- Dev lock hash: `5b4b4fe4c0941b0bc14e1bb1e516bde60e6fb3cbaef672dc79c1d40eec66d038`
+- Dev lock hash: `a4e434878de9f7b056661efb39057f30917289c5e02d28770ab2bfd7315e27aa`
 - Holdout dataset hash: `c76ea2b5dc49c402b3eb6de6d4ff5781c4298be3a50bbb9643fecc2465658ed4`
 - Holdout lock hash: `27867e0b41fa59160e6e6abbc4e39d55e0c4bbeb182601dfe6a44d3b16d8c6af`
 - Qrels: ablation-and-holdout-v1 (`481c09fecb1445c9671e4abf91a65e3ec15240215d5207ef17748537a04f04b7`)
@@ -18,10 +18,10 @@
 
 ## Dev suite summary
 
-- Cases: 154 total | executed 154 (pass 154, fail 0) | pending 0
+- Cases: 167 total | executed 167 (pass 167, fail 0) | pending 0
 - Run status: COMPLETE
 - Challenge: COMPLETE (A/B/C executed 5/5)
-- Provider cost: $0.008445 measured
+- Provider cost: $0.017545 measured
 
 ## Key metrics (dev)
 
@@ -40,7 +40,7 @@
 | false_no_change safety violations | 0 |
 | false_verified_unchanged violations | 0 |
 | false_merge violations | 0 |
-| latency p50 / p95 / max (ms) | 2.15 / 13.93 / 28.56 |
+| latency p50 / p95 / max (ms) | 1.79 / 7.54 / 98.28 |
 
 ## Baseline matrix (A-E, scripted/offline ablation)
 

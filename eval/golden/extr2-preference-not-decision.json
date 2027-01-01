@@ -1,0 +1,57 @@
+{
+  "id": "extr2-preference-not-decision",
+  "title": "Extraction: stated preference without a decision stays preferred",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-preference",
+      "externalId": "ext-ep-g2-preference",
+      "sessionId": "sess-1",
+      "seq": 32,
+      "role": "user",
+      "text": "I prefer Postgres, but we have not decided yet.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"I\"},\"predicate\":\"prefer\",\"object\":{\"kind\":\"entity\",\"name\":\"Postgres\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"preferred\",\"evidence\":{\"quote\":\"I prefer Postgres\",\"spanStart\":0,\"spanEnd\":17}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "I",
+        "predicate": "prefer",
+        "object": "Postgres",
+        "polarity": "positive",
+        "modality": "preferred"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "statements.0.modality",
+      "op": "eq",
+      "value": "preferred"
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Tentative/decided-yet framing: preference is extracted as preferred, never upgraded to decided/accepted.",
+  "slice": 3
+}

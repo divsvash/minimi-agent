@@ -1,0 +1,57 @@
+{
+  "id": "extr2-span-derived-from-quote",
+  "title": "Extraction: omitted spans are derived when the quote is unique",
+  "kind": "scenario",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-span-derived",
+      "externalId": "ext-ep-g2-span-derived",
+      "sessionId": "sess-1",
+      "seq": 27,
+      "role": "user",
+      "text": "The onboarding flow requires SSO for every workspace.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"The onboarding flow\"},\"predicate\":\"require\",\"object\":{\"kind\":\"entity\",\"name\":\"SSO\",\"type\":\"concept\"},\"polarity\":\"positive\",\"modality\":\"asserted\",\"evidence\":{\"quote\":\"The onboarding flow requires SSO for every workspace.\"}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "The onboarding flow",
+        "predicate": "require",
+        "object": "SSO",
+        "polarity": "positive",
+        "modality": "asserted"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "statements.0.evidence.0.spanStart",
+      "op": "eq",
+      "value": 0
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "candidate/2 contract: quote-only evidence with a unique occurrence gets its span derived deterministically by the validator.",
+  "slice": 3
+}

@@ -378,9 +378,14 @@ export const CandidateObjectSchema = z.discriminatedUnion("kind", [
 export const CandidateEvidenceSchema = z.object({
   /** Must be an exact substring of Episode.text at [spanStart, spanEnd). */
   quote: z.string().min(1).max(4000),
-  /** UTF-16 code units, matching the Evidence contract. */
-  spanStart: z.number().int().nonnegative(),
-  spanEnd: z.number().int().nonnegative(),
+  /**
+   * UTF-16 code units, matching the Evidence contract. Optional (candidate/2):
+   * when both are omitted the validator derives the span deterministically by
+   * locating the quote, and requires it to occur exactly once; when the quote
+   * is ambiguous the model must supply the span. Never exactly one of the pair.
+   */
+  spanStart: z.number().int().nonnegative().optional(),
+  spanEnd: z.number().int().nonnegative().optional(),
 });
 
 export const CandidateTemporalSchema = z.object({

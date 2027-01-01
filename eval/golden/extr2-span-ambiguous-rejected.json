@@ -1,0 +1,57 @@
+{
+  "id": "extr2-span-ambiguous-rejected",
+  "title": "Extraction: ambiguous quote without spans is rejected, nothing persisted",
+  "kind": "adversarial",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-span-ambig",
+      "externalId": "ext-ep-g2-span-ambig",
+      "sessionId": "sess-1",
+      "seq": 28,
+      "role": "user",
+      "text": "We use Postgres. We use Postgres for reporting.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"use\",\"object\":{\"kind\":\"entity\",\"name\":\"Postgres\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"asserted\",\"evidence\":{\"quote\":\"We use Postgres\"}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "use",
+        "object": "Postgres",
+        "polarity": "positive",
+        "modality": "asserted"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "failed"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 0
+    },
+    {
+      "path": "error",
+      "op": "includes",
+      "value": "provide exact spanStart and spanEnd to disambiguate"
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "Quote occurs twice and spans are omitted: derivation would be ambiguous, so validation rejects and all-or-nothing persists nothing (repair re-asks once with the same scripted response).",
+  "slice": 3
+}

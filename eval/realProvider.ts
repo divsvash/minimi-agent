@@ -31,6 +31,7 @@ import type { StatementWrite, LLMProvider, LLMResponse } from "../src/contracts/
 import { createEmbeddingProvider, embeddingConfigFromEnv } from "../src/interfaces/embedding.js";
 import { createLLMProvider, llmConfigFromEnv } from "../src/interfaces/llm.js";
 import { ExtractionService } from "../src/extraction/extractEpisode.js";
+import { ProviderError, ProviderTimeoutError, ValidationError } from "../src/core/errors.js";
 import { normalizeMention, normalizePredicate } from "../src/extraction/validate.js";
 import { InMemoryEpisodeStore } from "../src/fakes/memoryEpisodeStore.js";
 import { InMemoryFullTextIndex } from "../src/fakes/memoryFullTextIndex.js";
@@ -257,7 +258,7 @@ async function runExtraction(): Promise<void> {
       try { done.add((JSON.parse(line) as { caseId: string }).caseId); } catch { /* ignore partial line */ }
     }
   }
-  const files = (await readdir("eval/golden")).filter((f) => f.startsWith("extr-")).sort();
+  const files = (await readdir("eval/golden")).filter((f) => f.startsWith("extr")).sort();
   const service = new ExtractionService({ provider, model: config.model, timeoutMs: config.timeoutMs, maxProviderAttempts: 1 });
   for (const f of files) {
     const fixture = JSON.parse(await readFile(`eval/golden/${f}`, "utf8")) as {
@@ -296,6 +297,16 @@ async function runExtraction(): Promise<void> {
       rec.supported = supported;
     } catch (err) {
       rec.error = err instanceof Error ? err.message.slice(0, 300) : String(err);
+      // Failure taxonomy: model-output (parse/schema), validator, provider.
+      rec.failureClass =
+        err instanceof ValidationError
+          ? err.message.startsWith("extraction response is not valid JSON") ? "parse_error"
+            : err.message.startsWith("extraction response failed schema validation") ? "schema_error"
+            : err.message.startsWith("extraction rejected") ? "validator_rejection"
+            : "validation_error"
+          : err instanceof ProviderTimeoutError ? "provider_timeout"
+          : err instanceof ProviderError ? "provider_error"
+          : "unknown_error";
     }
     rec.latencyMs = meter.latenciesMs.slice(lat0).reduce((a, b) => a + b, 0);
     rec.tokensSoFar = { input: meter.inputTokens, output: meter.outputTokens, calls: meter.calls, errors: meter.errors };
@@ -317,6 +328,11 @@ async function runSummary(): Promise<void> {
   const labels = rows.reduce((a, r) => a + (r.labelsTotal as number), 0);
   const judged = okRows.reduce((a, r) => a + (r.judged as number), 0);
   const supported = okRows.reduce((a, r) => a + (r.supported as number), 0);
+  const failureClasses: Record<string, number> = {};
+  for (const r of rows) {
+    const c = (r.failureClass as string | undefined) ?? (r.ok ? "none" : "unclassified");
+    failureClasses[c] = (failureClasses[c] ?? 0) + 1;
+  }
   console.log(JSON.stringify({
     cases: rows.length,
     extractionSucceeded: okRows.length,
@@ -328,6 +344,7 @@ async function runSummary(): Promise<void> {
     matched: matched,
     citationPrecisionLlmJudged: judged === 0 ? null : supported / judged,
     judgedStatements: judged,
+    failureClasses,
     rows,
   }, null, 2));
 }

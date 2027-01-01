@@ -1,0 +1,59 @@
+{
+  "id": "extr2-repair-corrects-span-error",
+  "title": "Extraction: one bounded repair round corrects a vocabulary error through the job handler",
+  "kind": "adversarial",
+  "sut": "extraction.episode",
+  "input": {
+    "episode": {
+      "id": "ep-g2-repair",
+      "externalId": "ext-ep-g2-repair",
+      "sessionId": "sess-1",
+      "seq": 33,
+      "role": "user",
+      "text": "We should use Postgres for the new service.",
+      "occurredAt": "2026-11-16T09:00:00.000Z",
+      "precision": "second",
+      "tz": "Europe/Lisbon",
+      "source": "chat",
+      "createdAt": "2026-11-16T09:00:00.000Z"
+    },
+    "responses": [
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"chosen_by\",\"object\":{\"kind\":\"entity\",\"name\":\"Postgres\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"proposed\",\"decisionStatus\":\"proposed\",\"evidence\":{\"quote\":\"We should use Postgres for the new service.\",\"spanStart\":3,\"spanEnd\":10}}]}",
+      "{\"candidates\":[{\"confidence\":0.8,\"subject\":{\"name\":\"We\"},\"predicate\":\"should use\",\"object\":{\"kind\":\"entity\",\"name\":\"Postgres\",\"type\":\"product\"},\"polarity\":\"positive\",\"modality\":\"proposed\",\"decisionStatus\":\"proposed\",\"evidence\":{\"quote\":\"We should use Postgres for the new service.\",\"spanStart\":0,\"spanEnd\":43}}]}"
+    ],
+    "labels": [
+      {
+        "subject": "We",
+        "predicate": "should use",
+        "object": "Postgres",
+        "polarity": "positive",
+        "modality": "proposed",
+        "decisionStatus": "proposed"
+      }
+    ]
+  },
+  "expect": [
+    {
+      "path": "status",
+      "op": "eq",
+      "value": "ok"
+    },
+    {
+      "path": "counts.statements",
+      "op": "eq",
+      "value": 1
+    },
+    {
+      "path": "counts.providerCalls",
+      "op": "eq",
+      "value": 2
+    }
+  ],
+  "metrics": [
+    "extraction_precision",
+    "extraction_recall"
+  ],
+  "noChangeTrap": false,
+  "rationale": "First response uses a predicate outside the closed vocabulary (validator rejection); the bounded repair round feeds the error back and the corrected output passes the identical validator. All-or-nothing preserved throughout. (Span errors from unique quotes are now derived, so the repair case uses a vocabulary error, which still rejects.)",
+  "slice": 3
+}
