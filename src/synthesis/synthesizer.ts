@@ -73,7 +73,7 @@ export class StructuredSynthesizer implements Synthesizer {
           messages: [
             {
               role: "system",
-              content: "Return JSON only: {\"claims\":[{\"text\",\"evidenceIds\":[...]}]}. Cite only historical evidence ids supplied to you. Current research findings are added separately with their own citations. Preserve modality.",
+              content: "Return JSON only: {\"claims\":[{\"text\",\"evidenceIds\":[...]}]}. Cite only historical evidence ids supplied to you. Current research findings are added separately with their own citations. Preserve modality. Phrase each claim using the cited statement's own predicate wording (e.g. 'is priced at', 'is hosted in', 'supports', 'integrates with') and use only words that appear in the cited quote for factual content — do not add dates, numbers, or names that are not in the quote. Mirror the statement's predicate and the quote's exact numbers/names together (e.g. 'Acme CRM is priced at 39 dollars per user per month'). Only claim facts that answer the question; omit supported-but-irrelevant facts.",
             },
             { role: "user", content: JSON.stringify(prompt) },
           ],
@@ -81,8 +81,15 @@ export class StructuredSynthesizer implements Synthesizer {
           temperature: 0,
           maxTokens: this.options.maxTokens ?? 800,
         });
-        const parsed = SynthesisOutputSchema.safeParse(JSON.parse(response.text));
-        if (parsed.success) {
+        // Malformed model output is an abstention, not a crash: unparseable
+        // or schema-invalid synthesis yields zero claims -> insufficient path.
+        let parsed: ReturnType<typeof SynthesisOutputSchema.safeParse> | null = null;
+        try {
+          parsed = SynthesisOutputSchema.safeParse(JSON.parse(response.text));
+        } catch {
+          parsed = null;
+        }
+        if (parsed?.success) {
           fromMemory = validateClaims(parsed.data.claims, evidence, bundle);
         }
       } catch (err) {

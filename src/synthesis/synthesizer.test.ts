@@ -262,6 +262,16 @@ test("a claim combining facts from unrelated statements is rejected", () => {
   assert.deepEqual(result.uncitedClaims, ["priced and selected Attio"]);
 });
 
+test("malformed synthesis JSON degrades to insufficient evidence, not a crash", async () => {
+  for (const text of ["not json at all", "{\"claims\": \"nope\"}", "{\"unexpected\": true}"]) {
+    const out = await new StructuredSynthesizer({ provider: provider(text) })
+      .synthesize({ question: "What happened?", bundle, evidence });
+    assert.equal(out.status, "insufficient_evidence", `malformed output abstains: ${text}`);
+    assert.equal(out.claims.length, 0);
+    assert.equal(out.insufficientEvidence, true);
+  }
+});
+
 test("provider timeout degrades to insufficient evidence, not a fabricated answer", async () => {
   const timingOut: LLMProvider = {
     complete: async () => { throw new ProviderTimeoutError("timed out"); },

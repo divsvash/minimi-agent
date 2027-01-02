@@ -179,7 +179,7 @@ Key endpoints: `POST /episodes`, `GET /recall`, `GET /search`, `POST /chat`,
   required by the provisional-output promotion path, full-text indexes forced transactional
   (`dbms.index.fulltext.eventually_consistent=false`, ADR-011), native vector indexes.
 - **Driver:** `neo4j-driver` 5.
-- **Tests:** Node's built-in test runner via `tsx`; 387 unit tests + 70 Neo4j integration
+- **Tests:** Node's built-in test runner via `tsx`; 388 unit tests + 70 Neo4j integration
   tests (serialized, disposable database). CI: GitHub Actions (`.github/workflows/ci.yml`).
 - **Container:** multi-stage `node:24-alpine` Dockerfile; production stage installs
   production dependencies only and runs as the unprivileged `node` user.
@@ -219,6 +219,12 @@ retrieval benchmark (88 generated statements, 34 labelled queries, production Ne
 real local embeddings — [`docs/retrieval-benchmark-results.md`](docs/retrieval-benchmark-results.md))
 measures hybrid recall@5 0.941 vs 0.735 for the best single leg, with temporal/entity
 constraints intact on entity-anchored queries; still small and templated, not production evidence.
+An answer-correctness benchmark (production retrieval + synthesis with a real local LLM;
+[`docs/answer-benchmark-results.md`](docs/answer-benchmark-results.md)) measures citation
+validity/coverage, conflict abstention, and current-vs-historical distinction: temporal
+answers distinguish periods 3/4, conflicts surface with abstention on disputed facts, and
+abstention probes invent nothing — while paraphrase-sensitive claim validation still
+rejects some correct claims (coverage 0.50) and judged citation precision is small-n/same-model-judge.
 
 ## Running locally
 
@@ -250,7 +256,7 @@ Configuration notes:
 Tests and evaluation:
 
 ```bash
-npm run test:unit        # offline unit tests (387)
+npm run test:unit        # offline unit tests (388)
 npm run test:integration # DESTRUCTIVE to its target DB — disposable Neo4j only (69 tests)
 npm run eval             # offline golden/holdout eval; drift-checked
 npm run memory:check     # invariant checker against the running database
@@ -270,7 +276,7 @@ docker run --rm -p 3000:3000 \
 
 ## Operational status and limitations
 
-**Verified:** unit suite (387 pass, local); Neo4j integration suite (70/70 against disposable
+**Verified:** unit suite (388 pass, local); Neo4j integration suite (70/70 against disposable
 pinned Neo4j, locally and in hosted CI runs `52979788895`/`52981749382` at `33ac971`, where
 the unit step failed only on two fixture-drift tests — an EOL-lock issue since fixed via
 `.gitattributes` `eol=lf` + re-blessed lock — and the eval step was skipped); a subsequent

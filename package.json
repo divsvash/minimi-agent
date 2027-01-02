@@ -2,7 +2,7 @@
   "name": "minimi",
   "version": "0.1.0",
   "private": true,
-  "description": "Minimi - conversational agent with persistent, temporal, relational memory. Slices 1-11 implemented (Slice 10 eval offline-complete (multi-group ablation hybrid advantage 0.5 PASS; holdout inconclusive, citation precision unmeasured); Slice 11 ops hardening local-only, no public deploy executed); 387 unit + 70 disposable-Neo4j integration tests pass locally; hosted CI green on bd45226 after the eol=lf fixture-drift fix.",
+  "description": "Minimi - conversational agent with persistent, temporal, relational memory. Slices 1-11 implemented (Slice 10 eval offline-complete (multi-group ablation hybrid advantage 0.5 PASS; holdout inconclusive, citation precision unmeasured); Slice 11 ops hardening local-only, no public deploy executed); 388 unit + 70 disposable-Neo4j integration tests pass locally; hosted CI green on bd45226 after the eol=lf fixture-drift fix.",
   "type": "module",
   "engines": {
     "node": ">=20"
