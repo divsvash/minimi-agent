@@ -122,6 +122,12 @@ Rehearsed against a **fresh Neo4j volume** (never the dev volume): pinned
   booted healthy against it.
 - **Still not demonstrated:** any public/Aura deployment, hosted-provider behaviour, TLS/
   ingress, or production-grade latency. This rehearsal is disposable-local evidence only.
+- **Sustained workload (2026-01-02, `docs/load-validation-results.md`):** 270 episodes
+  ingested concurrently with zero loss (idempotent messageIds) across app replacement,
+  a DB stop/start cycle, and repeated host restarts; offline backup/restore after the
+  workload reproduced counts exactly. Extraction is the throughput bottleneck
+  (~1 LLM-backed job/minute locally — backlog grows; size workers/lease accordingly,
+  `JOB_LEASE_SECONDS` above worst-case provider latency).
 
 ## Container / Aura notes
 - Local container stack: `docker-compose.yml` (Neo4j only, pinned).
