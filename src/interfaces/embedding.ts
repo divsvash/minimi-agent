@@ -84,8 +84,13 @@ class HostedEmbeddingProvider implements EmbeddingProvider {
       }),
       signal: AbortSignal.timeout(this.config.timeoutMs),
     });
-    if (!response.ok) throw new ProviderError(`hosted embedding provider returned HTTP ${response.status}`);
-    const body = await response.json() as { data?: { index?: number; embedding?: number[] }[] };
+    if (!response.ok) throw new ProviderError(`hosted embedding provider returned HTTP ${response.status}`, response.status === 429 || response.status >= 500);
+    let body: { data?: { index?: number; embedding?: number[] }[] };
+    try {
+      body = await response.json() as typeof body;
+    } catch {
+      throw new ProviderError("hosted embedding provider returned an unreadable response body", true);
+    }
     const rows = (body.data ?? []).slice().sort((a, b) => (a.index ?? 0) - (b.index ?? 0));
     if (rows.length !== texts.length) throw new ProviderError("hosted embedding provider returned the wrong number of vectors");
     return rows.map((row) => {

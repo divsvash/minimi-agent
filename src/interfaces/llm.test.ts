@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
 import { createLLMProvider, llmConfigFromEnv } from "./llm.js";
 import { ProviderError } from "../core/errors.js";
 
@@ -74,5 +76,51 @@ test("adapter maps HTTP failures to retryable ProviderError only for 429/5xx", a
     );
   } finally {
     globalThis.fetch = original;
+  }
+});
+
+// Real HTTP loopback against a stub OpenAI-compatible server: exercises the
+// hosted wire path (the same code serves local Ollama /v1 and hosted APIs).
+test("loopback hosted endpoint: success, auth/rate errors, and malformed bodies map correctly", async () => {
+  let mode: "ok" | "unauthorized" | "rate-limited" | "garbage" = "ok";
+  const seenAuth: Array<string | undefined> = [];
+  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+    seenAuth.push(req.headers.authorization);
+    if (mode === "unauthorized") { res.writeHead(401, { "content-type": "application/json" }).end("{}"); return; }
+    if (mode === "rate-limited") { res.writeHead(429, { "content-type": "application/json" }).end("{}"); return; }
+    if (mode === "garbage") { res.writeHead(200, { "content-type": "application/json" }).end("this is not json"); return; }
+    res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({
+      model: "stub-1",
+      choices: [{ message: { content: "hello from stub" }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 5, completion_tokens: 2 },
+    }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  try {
+    const provider = createLLMProvider({
+      kind: "openai-compatible", endpoint: `http://127.0.0.1:${port}/v1`, model: "stub-1",
+      apiKey: "test-key", timeoutMs: 5000,
+    })!;
+    const ok = await provider.complete({ messages: [{ role: "user", content: "hi" }] });
+    assert.equal(ok.text, "hello from stub");
+    assert.equal(seenAuth[0], "Bearer test-key");
+    mode = "unauthorized";
+    await assert.rejects(
+      provider.complete({ messages: [{ role: "user", content: "x" }] }),
+      (e: unknown) => e instanceof ProviderError && e.retryable === false,
+    );
+    mode = "rate-limited";
+    await assert.rejects(
+      provider.complete({ messages: [{ role: "user", content: "x" }] }),
+      (e: unknown) => e instanceof ProviderError && e.retryable === true,
+    );
+    mode = "garbage";
+    await assert.rejects(
+      provider.complete({ messages: [{ role: "user", content: "x" }] }),
+      (e: unknown) => e instanceof ProviderError && e.retryable === true && /unreadable/.test(e.message),
+    );
+  } finally {
+    server.close();
   }
 });

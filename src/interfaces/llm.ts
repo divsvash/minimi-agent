@@ -115,11 +115,16 @@ class OpenAiCompatibleLlmProvider implements LLMProvider {
         response.status === 429 || response.status >= 500,
       );
     }
-    const body = await response.json() as {
+    let body: {
       model?: string;
       choices?: { message?: { content?: string | { type: string; text?: string }[] }; finish_reason?: string }[];
       usage?: { prompt_tokens?: number; completion_tokens?: number };
     };
+    try {
+      body = await response.json() as typeof body;
+    } catch {
+      throw new ProviderError("LLM provider returned an unreadable response body", true);
+    }
     const choice = body.choices?.[0];
     const content = choice?.message?.content;
     const text = typeof content === "string"
