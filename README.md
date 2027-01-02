@@ -210,11 +210,15 @@ Snapshot from that record — **overall: no threshold failures, but not fully pa
 
 Successful execution of `npm run eval` does **not** mean thresholds passed: the plain command
 reports case outcomes and exits 0, while the predeclared gate
-(`--check-thresholds`) exits non-zero. Ablation vectors are scripted fakes and
+(`--check-thresholds`) exits non-zero whenever a threshold fails. Ablation vectors are scripted fakes and
 extraction/research providers in eval are mocked/scripted (`provider basis MOCKED`,
 `semantic quality NOT MEASURED`): these results evidence plumbing, guard behaviour, and
 accounting — not real-provider semantic quality. Thresholds are not tuned to manufacture a
-hybrid advantage, and the holdout is never tuned against.
+hybrid advantage, and the holdout is never tuned against. Separately, a real-corpus
+retrieval benchmark (88 generated statements, 34 labelled queries, production Neo4j legs,
+real local embeddings — [`docs/retrieval-benchmark-results.md`](docs/retrieval-benchmark-results.md))
+measures hybrid recall@5 0.941 vs 0.735 for the best single leg, with temporal/entity
+constraints intact on entity-anchored queries; still small and templated, not production evidence.
 
 ## Running locally
 
@@ -279,10 +283,11 @@ disposable Neo4j. These are local/hosted test outcomes, not deployment evidence.
   clean-instance local rehearsal (migrations, auth, health/readiness, DB-outage recovery,
   offline backup/restore into a fresh instance, cold-start ~10–19s in-container) is recorded
   in the runbook — disposable-local evidence only. Production cold/warm latency is unmeasured.
-- **Real embeddings work, but do not establish production retrieval quality.**
-  With Ollama `nomic-embed-text`, real-vector recall@5 was 1.0 on the four ablation corpora
-  (scripted baseline 0–0.5) — but those corpora are tiny (3–12 statements), too small to
-  establish production retrieval quality. With `qwen2.5-coder:3b` through the wired LLM adapter,
+- **Real embeddings work locally; production retrieval quality is still not established.**
+  On the 88-statement benchmark corpus, hybrid recall@5 (0.941) beat the best single leg
+  (vector, 0.735) with temporal/entity constraints intact — but the corpus is small,
+  templated, and single-model; no hosted embedding provider has been measured (see
+  [`docs/retrieval-benchmark-results.md`](docs/retrieval-benchmark-results.md)). With `qwen2.5-coder:3b` through the wired LLM adapter,
   extraction produced **0 accepted statements in 12 golden cases** (11 failed closed in
   validation, median 64s/call). After the candidate/2 contract, prompt, and bounded-repair
   changes, the same model accepts 12 statements across 12/25 expanded cases — yet

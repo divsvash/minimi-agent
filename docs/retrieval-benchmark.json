@@ -1,0 +1,5338 @@
+{
+  "generatedAt": "2027-01-02T09:40:07.949Z",
+  "provider": {
+    "kind": "local",
+    "model": "nomic-embed-text",
+    "dimensions": 768,
+    "endpoint": "http://localhost:11434"
+  },
+  "corpus": {
+    "statements": 88,
+    "embedded": 88,
+    "products": 12,
+    "insertMs": 70839
+  },
+  "budgets": {
+    "perLegCandidateBudget": 20,
+    "limit": 10,
+    "totalRetrievalBudget": null
+  },
+  "overall": {
+    "A_fulltext": {
+      "recallAt1": 0.17647058823529413,
+      "recallAt5": 0.17647058823529413,
+      "recallAt10": 0.17647058823529413,
+      "mrr": 1,
+      "ndcgAt5": 0.17647058823529413,
+      "latencyMsMedian": 68
+    },
+    "B_graph": {
+      "recallAt1": 0.058823529411764705,
+      "recallAt5": 0.17647058823529413,
+      "recallAt10": 0.35294117647058826,
+      "mrr": 0.4087301587301588,
+      "ndcgAt5": 0.13305055924370088,
+      "latencyMsMedian": 71
+    },
+    "C_vector": {
+      "recallAt1": 0.5588235294117647,
+      "recallAt5": 0.7352941176470589,
+      "recallAt10": 0.9117647058823529,
+      "mrr": 0.7122247823860727,
+      "ndcgAt5": 0.6512057407086971,
+      "latencyMsMedian": 360
+    },
+    "D_graphFulltext": {
+      "recallAt1": 0.23529411764705882,
+      "recallAt5": 0.35294117647058826,
+      "recallAt10": 0.5294117647058824,
+      "mrr": 0.6058201058201059,
+      "ndcgAt5": 0.309521147478995,
+      "latencyMsMedian": 147
+    },
+    "E_hybrid_k60": {
+      "recallAt1": 0.8529411764705882,
+      "recallAt5": 0.9411764705882353,
+      "recallAt10": 0.9705882352941176,
+      "mrr": 0.9292929292929293,
+      "ndcgAt5": 0.9086114488445404,
+      "latencyMsMedian": 404
+    },
+    "E_hybrid_k10": {
+      "recallAt1": 0.8529411764705882,
+      "recallAt5": 0.9411764705882353,
+      "recallAt10": 0.9705882352941176,
+      "mrr": 0.9292929292929293,
+      "ndcgAt5": 0.9086114488445404,
+      "latencyMsMedian": 440
+    },
+    "E_hybrid_k120": {
+      "recallAt1": 0.8529411764705882,
+      "recallAt5": 0.9411764705882353,
+      "recallAt10": 0.9705882352941176,
+      "mrr": 0.9292929292929293,
+      "ndcgAt5": 0.9086114488445404,
+      "latencyMsMedian": 410
+    }
+  },
+  "byCategory": {
+    "lexical": {
+      "A_fulltext": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 68
+      },
+      "B_graph": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 71
+      },
+      "C_vector": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 360
+      },
+      "D_graphFulltext": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 147
+      },
+      "E_hybrid_k60": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 404
+      },
+      "E_hybrid_k10": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 440
+      },
+      "E_hybrid_k120": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 410
+      }
+    },
+    "semantic": {
+      "A_fulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 68
+      },
+      "B_graph": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 71
+      },
+      "C_vector": {
+        "recallAt1": 0.75,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.875,
+        "ndcgAt5": 0.9077324383928644,
+        "latencyMsMedian": 360
+      },
+      "D_graphFulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 147
+      },
+      "E_hybrid_k60": {
+        "recallAt1": 0.75,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.875,
+        "ndcgAt5": 0.9077324383928644,
+        "latencyMsMedian": 404
+      },
+      "E_hybrid_k10": {
+        "recallAt1": 0.75,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.875,
+        "ndcgAt5": 0.9077324383928644,
+        "latencyMsMedian": 440
+      },
+      "E_hybrid_k120": {
+        "recallAt1": 0.75,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.875,
+        "ndcgAt5": 0.9077324383928644,
+        "latencyMsMedian": 410
+      }
+    },
+    "entity-hop": {
+      "A_fulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 68
+      },
+      "B_graph": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 71
+      },
+      "C_vector": {
+        "recallAt1": 0.16666666666666666,
+        "recallAt5": 0.6666666666666666,
+        "recallAt10": 1,
+        "mrr": 0.3765873015873015,
+        "ndcgAt5": 0.40807651981323206,
+        "latencyMsMedian": 360
+      },
+      "D_graphFulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 147
+      },
+      "E_hybrid_k60": {
+        "recallAt1": 0.8333333333333334,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.9166666666666666,
+        "ndcgAt5": 0.9384882922619097,
+        "latencyMsMedian": 404
+      },
+      "E_hybrid_k10": {
+        "recallAt1": 0.8333333333333334,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.9166666666666666,
+        "ndcgAt5": 0.9384882922619097,
+        "latencyMsMedian": 440
+      },
+      "E_hybrid_k120": {
+        "recallAt1": 0.8333333333333334,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.9166666666666666,
+        "ndcgAt5": 0.9384882922619097,
+        "latencyMsMedian": 410
+      }
+    },
+    "temporal": {
+      "A_fulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 68
+      },
+      "B_graph": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0.75,
+        "mrr": 0.15079365079365079,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 71
+      },
+      "C_vector": {
+        "recallAt1": 0,
+        "recallAt5": 0.125,
+        "recallAt10": 0.625,
+        "mrr": 0.16388888888888886,
+        "ndcgAt5": 0.05383456975917413,
+        "latencyMsMedian": 360
+      },
+      "D_graphFulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0.75,
+        "mrr": 0.15079365079365079,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 147
+      },
+      "E_hybrid_k60": {
+        "recallAt1": 0.75,
+        "recallAt5": 0.75,
+        "recallAt10": 0.875,
+        "mrr": 0.880952380952381,
+        "ndcgAt5": 0.75,
+        "latencyMsMedian": 404
+      },
+      "E_hybrid_k10": {
+        "recallAt1": 0.75,
+        "recallAt5": 0.75,
+        "recallAt10": 0.875,
+        "mrr": 0.880952380952381,
+        "ndcgAt5": 0.75,
+        "latencyMsMedian": 440
+      },
+      "E_hybrid_k120": {
+        "recallAt1": 0.75,
+        "recallAt5": 0.75,
+        "recallAt10": 0.875,
+        "mrr": 0.880952380952381,
+        "ndcgAt5": 0.75,
+        "latencyMsMedian": 410
+      }
+    },
+    "mixed": {
+      "A_fulltext": {
+        "recallAt1": 0,
+        "recallAt5": 0,
+        "recallAt10": 0,
+        "mrr": null,
+        "ndcgAt5": 0,
+        "latencyMsMedian": 68
+      },
+      "B_graph": {
+        "recallAt1": 0.3333333333333333,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.6666666666666666,
+        "ndcgAt5": 0.7539531690476383,
+        "latencyMsMedian": 71
+      },
+      "C_vector": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 360
+      },
+      "D_graphFulltext": {
+        "recallAt1": 0.3333333333333333,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 0.6666666666666666,
+        "ndcgAt5": 0.7539531690476383,
+        "latencyMsMedian": 147
+      },
+      "E_hybrid_k60": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 404
+      },
+      "E_hybrid_k10": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 440
+      },
+      "E_hybrid_k120": {
+        "recallAt1": 1,
+        "recallAt5": 1,
+        "recallAt10": 1,
+        "mrr": 1,
+        "ndcgAt5": 1,
+        "latencyMsMedian": 410
+      }
+    }
+  },
+  "queries": [
+    {
+      "id": "lex-1",
+      "category": "lexical",
+      "text": "SSO SAML single sign-on",
+      "relevant": [
+        "bench:st:acme-feature1"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-feature1"
+          ],
+          "ms": 268
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 31
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-feature2",
+            "bench:st:tidal-feature1"
+          ],
+          "ms": 803
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-feature1"
+          ],
+          "ms": 77
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-feature2",
+            "bench:st:tidal-feature1"
+          ],
+          "ms": 411
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-feature2",
+            "bench:st:tidal-feature1"
+          ],
+          "ms": 336
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-feature2",
+            "bench:st:tidal-feature1"
+          ],
+          "ms": 403
+        }
+      }
+    },
+    {
+      "id": "lex-2",
+      "category": "lexical",
+      "text": "multi-region replication",
+      "relevant": [
+        "bench:st:vertex-feature2"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:vertex-feature2"
+          ],
+          "ms": 90
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 42
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:vertex-desc"
+          ],
+          "ms": 366
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:vertex-feature2"
+          ],
+          "ms": 77
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:vertex-desc"
+          ],
+          "ms": 410
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:vertex-desc"
+          ],
+          "ms": 518
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:vertex-desc"
+          ],
+          "ms": 415
+        }
+      }
+    },
+    {
+      "id": "lex-3",
+      "category": "lexical",
+      "text": "threat intelligence feeds",
+      "relevant": [
+        "bench:st:beacon-feature1"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 119
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 36
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:northwind-feature2"
+          ],
+          "ms": 379
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 155
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:northwind-feature2"
+          ],
+          "ms": 608
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:northwind-feature2"
+          ],
+          "ms": 866
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:northwind-feature2"
+          ],
+          "ms": 584
+        }
+      }
+    },
+    {
+      "id": "lex-4",
+      "category": "lexical",
+      "text": "custom dashboards",
+      "relevant": [
+        "bench:st:nimbus-feature2"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-feature2"
+          ],
+          "ms": 113
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 41
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-feature2",
+            "bench:st:northwind-feature1",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 400
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-feature2"
+          ],
+          "ms": 101
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-feature2",
+            "bench:st:northwind-feature1",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 517
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-feature2",
+            "bench:st:northwind-feature1",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 481
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-feature2",
+            "bench:st:northwind-feature1",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 551
+        }
+      }
+    },
+    {
+      "id": "lex-5",
+      "category": "lexical",
+      "text": "payroll tax filing",
+      "relevant": [
+        "bench:st:solstice-feature1"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:solstice-feature1"
+          ],
+          "ms": 169
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 55
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-desc",
+            "bench:st:helios-feature2",
+            "bench:st:helios-desc",
+            "bench:st:acme-feature2"
+          ],
+          "ms": 390
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:solstice-feature1"
+          ],
+          "ms": 245
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-desc",
+            "bench:st:helios-feature2",
+            "bench:st:helios-desc",
+            "bench:st:acme-feature2"
+          ],
+          "ms": 402
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-desc",
+            "bench:st:helios-feature2",
+            "bench:st:helios-desc",
+            "bench:st:acme-feature2"
+          ],
+          "ms": 456
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-desc",
+            "bench:st:helios-feature2",
+            "bench:st:helios-desc",
+            "bench:st:acme-feature2"
+          ],
+          "ms": 399
+        }
+      }
+    },
+    {
+      "id": "lex-6",
+      "category": "lexical",
+      "text": "change data capture",
+      "relevant": [
+        "bench:st:tidal-feature2"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:tidal-feature2"
+          ],
+          "ms": 109
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 60
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-feature1",
+            "bench:st:nimbus-version",
+            "bench:st:tidal-desc"
+          ],
+          "ms": 572
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:tidal-feature2"
+          ],
+          "ms": 259
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-feature1",
+            "bench:st:nimbus-version",
+            "bench:st:tidal-desc"
+          ],
+          "ms": 486
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-feature1",
+            "bench:st:nimbus-version",
+            "bench:st:tidal-desc"
+          ],
+          "ms": 293
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": 1,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-feature1",
+            "bench:st:nimbus-version",
+            "bench:st:tidal-desc"
+          ],
+          "ms": 459
+        }
+      }
+    },
+    {
+      "id": "sem-1",
+      "category": "semantic",
+      "text": "detecting unusual patterns in live event streams as they arrive",
+      "relevant": [
+        "bench:st:nimbus-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 52
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 37
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:orbit-feature1"
+          ],
+          "ms": 346
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 77
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:orbit-feature1"
+          ],
+          "ms": 398
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:orbit-feature1"
+          ],
+          "ms": 352
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:orbit-feature1"
+          ],
+          "ms": 358
+        }
+      }
+    },
+    {
+      "id": "sem-2",
+      "category": "semantic",
+      "text": "simulating how investments behave during market turmoil",
+      "relevant": [
+        "bench:st:quantia-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 57
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 36
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:northwind-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 314
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 102
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:northwind-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 371
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:northwind-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 317
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:northwind-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 332
+        }
+      }
+    },
+    {
+      "id": "sem-3",
+      "category": "semantic",
+      "text": "finding security weaknesses in cloud systems around the clock",
+      "relevant": [
+        "bench:st:beacon-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 79
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 46
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:northwind-desc",
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 274
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 97
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:northwind-desc",
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 586
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:northwind-desc",
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 440
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:northwind-desc",
+            "bench:st:beacon-feature1"
+          ],
+          "ms": 383
+        }
+      }
+    },
+    {
+      "id": "sem-4",
+      "category": "semantic",
+      "text": "anticipating inventory gaps ahead of demand surges",
+      "relevant": [
+        "bench:st:northwind-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 42
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 30
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:northwind-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-desc",
+            "bench:st:nimbus-desc",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 335
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 63
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:northwind-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-desc",
+            "bench:st:nimbus-desc",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 350
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:northwind-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-desc",
+            "bench:st:nimbus-desc",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 283
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:northwind-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-desc",
+            "bench:st:nimbus-desc",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 423
+        }
+      }
+    },
+    {
+      "id": "sem-5",
+      "category": "semantic",
+      "text": "writing documents together even when the internet drops",
+      "relevant": [
+        "bench:st:lumen-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 68
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 47
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:orbit-feature1",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 360
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 66
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:orbit-feature1",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 404
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:orbit-feature1",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 430
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:orbit-feature1",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 521
+        }
+      }
+    },
+    {
+      "id": "sem-6",
+      "category": "semantic",
+      "text": "converting data shapes while moving them between platforms",
+      "relevant": [
+        "bench:st:tidal-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 95
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 40
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-desc"
+          ],
+          "ms": 410
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 100
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-desc"
+          ],
+          "ms": 470
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-desc"
+          ],
+          "ms": 452
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-desc"
+          ],
+          "ms": 340
+        }
+      }
+    },
+    {
+      "id": "sem-7",
+      "category": "semantic",
+      "text": "running large batch jobs on inexpensive borrowed machines",
+      "relevant": [
+        "bench:st:parallel-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 48
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 50
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:helios-desc",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 205
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 51
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:helios-desc",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 219
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:helios-desc",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 303
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:helios-desc",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 311
+        }
+      }
+    },
+    {
+      "id": "sem-8",
+      "category": "semantic",
+      "text": "ranking potential customers by how likely they are to convert",
+      "relevant": [
+        "bench:st:orbit-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 48
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 38
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:nimbus-price",
+            "bench:st:northwind-desc",
+            "bench:st:northwind-price"
+          ],
+          "ms": 275
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 122
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:nimbus-price",
+            "bench:st:northwind-desc",
+            "bench:st:northwind-price"
+          ],
+          "ms": 411
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:nimbus-price",
+            "bench:st:northwind-desc",
+            "bench:st:northwind-price"
+          ],
+          "ms": 259
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:nimbus-price",
+            "bench:st:northwind-desc",
+            "bench:st:northwind-price"
+          ],
+          "ms": 328
+        }
+      }
+    },
+    {
+      "id": "hop-1",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:nimbus-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 90
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 289
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.25,
+          "ndcgAt5": 0.43067655807339306,
+          "fusedPosition": 4,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 327
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 178
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-hosting",
+            "bench:st:nimbus-feature1",
+            "bench:st:acme-version",
+            "bench:st:nimbus-version"
+          ],
+          "ms": 528
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-hosting",
+            "bench:st:nimbus-feature1",
+            "bench:st:acme-version",
+            "bench:st:nimbus-version"
+          ],
+          "ms": 370
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-hosting",
+            "bench:st:nimbus-feature1",
+            "bench:st:acme-version",
+            "bench:st:nimbus-version"
+          ],
+          "ms": 498
+        }
+      }
+    },
+    {
+      "id": "hop-2",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:helios-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 78
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 14,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 171
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 258
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 14,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 234
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 14,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:nimbus-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:helios-version"
+          ],
+          "ms": 318
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 14,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-feature1",
+            "bench:st:helios-version"
+          ],
+          "ms": 388
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 14,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:nimbus-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:helios-version"
+          ],
+          "ms": 321
+        }
+      }
+    },
+    {
+      "id": "hop-3",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:quantia-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 37
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-desc",
+            "bench:st:helios-feature1",
+            "bench:st:helios-feature2",
+            "bench:st:helios-hosting",
+            "bench:st:helios-integration"
+          ],
+          "ms": 152
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 295
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-desc",
+            "bench:st:helios-feature1",
+            "bench:st:helios-feature2",
+            "bench:st:helios-hosting",
+            "bench:st:helios-integration"
+          ],
+          "ms": 147
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:vertex-feature2",
+            "bench:st:helios-version"
+          ],
+          "ms": 384
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:helios-version",
+            "bench:st:vertex-feature2"
+          ],
+          "ms": 457
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 13,
+            "fulltext": null,
+            "vector": 2
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:vertex-hosting",
+            "bench:st:vertex-feature2",
+            "bench:st:helios-version"
+          ],
+          "ms": 534
+        }
+      }
+    },
+    {
+      "id": "hop-4",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:northwind-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 77
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 18,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-integration",
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:quantia-hosting"
+          ],
+          "ms": 396
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.2,
+          "ndcgAt5": 0.38685280723454163,
+          "fusedPosition": 5,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 5
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 333
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 18,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-integration",
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:quantia-hosting"
+          ],
+          "ms": 173
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 18,
+            "fulltext": null,
+            "vector": 5
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:helios-version",
+            "bench:st:helios-integration"
+          ],
+          "ms": 351
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 18,
+            "fulltext": null,
+            "vector": 5
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:helios-version",
+            "bench:st:helios-integration"
+          ],
+          "ms": 447
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 18,
+            "fulltext": null,
+            "vector": 5
+          },
+          "top5": [
+            "bench:st:quantia-hosting",
+            "bench:st:northwind-hosting",
+            "bench:st:helios-hosting",
+            "bench:st:helios-version",
+            "bench:st:helios-integration"
+          ],
+          "ms": 434
+        }
+      }
+    },
+    {
+      "id": "hop-5",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:lumen-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 47
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:beacon-hosting",
+            "bench:st:beacon-integration"
+          ],
+          "ms": 182
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 302
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:beacon-feature2",
+            "bench:st:beacon-hosting",
+            "bench:st:beacon-integration"
+          ],
+          "ms": 206
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:beacon-hosting",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-version",
+            "bench:st:beacon-desc"
+          ],
+          "ms": 504
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:beacon-hosting",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-version",
+            "bench:st:beacon-desc"
+          ],
+          "ms": 545
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:beacon-hosting",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-version",
+            "bench:st:beacon-desc"
+          ],
+          "ms": 621
+        }
+      }
+    },
+    {
+      "id": "hop-6",
+      "category": "entity-hop",
+      "text": "where is it hosted",
+      "relevant": [
+        "bench:st:acme-hosting"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 61
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:orbit-integration",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-hosting"
+          ],
+          "ms": 193
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 6
+          },
+          "top5": [
+            "bench:st:lumen-hosting",
+            "bench:st:quantia-hosting",
+            "bench:st:parallel-hosting",
+            "bench:st:nimbus-hosting",
+            "bench:st:northwind-hosting"
+          ],
+          "ms": 471
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:orbit-integration",
+            "bench:st:tidal-desc",
+            "bench:st:tidal-feature1",
+            "bench:st:tidal-feature2",
+            "bench:st:tidal-hosting"
+          ],
+          "ms": 234
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 6
+          },
+          "top5": [
+            "bench:st:acme-hosting",
+            "bench:st:orbit-hosting",
+            "bench:st:tidal-hosting",
+            "bench:st:acme-version",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 448
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 6
+          },
+          "top5": [
+            "bench:st:acme-hosting",
+            "bench:st:tidal-hosting",
+            "bench:st:orbit-hosting",
+            "bench:st:acme-version",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 562
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 12,
+            "fulltext": null,
+            "vector": 6
+          },
+          "top5": [
+            "bench:st:acme-hosting",
+            "bench:st:orbit-hosting",
+            "bench:st:tidal-hosting",
+            "bench:st:acme-version",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 528
+        }
+      }
+    },
+    {
+      "id": "tmp-1",
+      "category": "temporal",
+      "text": "Acme CRM monthly price",
+      "relevant": [
+        "bench:st:acme-price-old"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 106
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 854
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price",
+            "bench:st:orbit-price"
+          ],
+          "ms": 689
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 203
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:acme-price-old",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 671
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:acme-price-old",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 574
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:acme-price-old",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 489
+        }
+      }
+    },
+    {
+      "id": "tmp-2",
+      "category": "temporal",
+      "text": "Acme CRM monthly price",
+      "relevant": [
+        "bench:st:acme-price"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 102
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": 6,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 83
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.125,
+          "ndcgAt5": 0,
+          "fusedPosition": 8,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 10
+          },
+          "top5": [
+            "bench:st:vertex-price",
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 403
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": 6,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 157
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 6,
+            "fulltext": null,
+            "vector": 10
+          },
+          "top5": [
+            "bench:st:acme-price",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 421
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 6,
+            "fulltext": null,
+            "vector": 10
+          },
+          "top5": [
+            "bench:st:acme-price",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 541
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 6,
+            "fulltext": null,
+            "vector": 10
+          },
+          "top5": [
+            "bench:st:acme-price",
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 693
+        }
+      }
+    },
+    {
+      "id": "tmp-3",
+      "category": "temporal",
+      "text": "Vertex DB monthly price",
+      "relevant": [
+        "bench:st:vertex-price-old"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 114
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 185
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:parallel-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 581
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 274
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:vertex-price-old",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 605
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:vertex-price-old",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 713
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:vertex-price-old",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 377
+        }
+      }
+    },
+    {
+      "id": "tmp-4",
+      "category": "temporal",
+      "text": "Vertex DB monthly price",
+      "relevant": [
+        "bench:st:vertex-price"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 73
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 122
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.25,
+          "ndcgAt5": 0.43067655807339306,
+          "fusedPosition": 4,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:vertex-price",
+            "bench:st:parallel-price"
+          ],
+          "ms": 456
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:nimbus-integration",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1",
+            "bench:st:vertex-feature2",
+            "bench:st:vertex-hosting"
+          ],
+          "ms": 181
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:vertex-price",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 350
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:vertex-price",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 372
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 4
+          },
+          "top5": [
+            "bench:st:vertex-price",
+            "bench:st:nimbus-integration",
+            "bench:st:orbit-price",
+            "bench:st:vertex-desc",
+            "bench:st:vertex-feature1"
+          ],
+          "ms": 378
+        }
+      }
+    },
+    {
+      "id": "tmp-5",
+      "category": "temporal",
+      "text": "Lumen Docs monthly price",
+      "relevant": [
+        "bench:st:lumen-price-old"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 43
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-integration",
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 95
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 16
+          },
+          "top5": [
+            "bench:st:helios-price",
+            "bench:st:nimbus-price",
+            "bench:st:parallel-price",
+            "bench:st:northwind-price-old",
+            "bench:st:solstice-price"
+          ],
+          "ms": 290
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-integration",
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 130
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 16
+          },
+          "top5": [
+            "bench:st:lumen-price-old",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 388
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 16
+          },
+          "top5": [
+            "bench:st:lumen-price-old",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 362
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 8,
+            "fulltext": null,
+            "vector": 16
+          },
+          "top5": [
+            "bench:st:lumen-price-old",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 410
+        }
+      }
+    },
+    {
+      "id": "tmp-6",
+      "category": "temporal",
+      "text": "Lumen Docs monthly price",
+      "relevant": [
+        "bench:st:lumen-price"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 49
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-integration",
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 128
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.1111111111111111,
+          "ndcgAt5": 0,
+          "fusedPosition": 9,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 11
+          },
+          "top5": [
+            "bench:st:helios-price",
+            "bench:st:nimbus-price",
+            "bench:st:parallel-price",
+            "bench:st:vertex-price",
+            "bench:st:solstice-price"
+          ],
+          "ms": 376
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.14285714285714285,
+          "ndcgAt5": 0,
+          "fusedPosition": 7,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:beacon-integration",
+            "bench:st:lumen-desc",
+            "bench:st:lumen-feature1",
+            "bench:st:lumen-feature2",
+            "bench:st:lumen-hosting"
+          ],
+          "ms": 246
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 11
+          },
+          "top5": [
+            "bench:st:lumen-price",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 473
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 11
+          },
+          "top5": [
+            "bench:st:lumen-price",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 386
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 7,
+            "fulltext": null,
+            "vector": 11
+          },
+          "top5": [
+            "bench:st:lumen-price",
+            "bench:st:lumen-version",
+            "bench:st:beacon-integration",
+            "bench:st:helios-price",
+            "bench:st:lumen-desc"
+          ],
+          "ms": 404
+        }
+      }
+    },
+    {
+      "id": "tmp-unanchored-1",
+      "category": "temporal",
+      "text": "Acme CRM monthly price",
+      "relevant": [
+        "bench:st:acme-price-old"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 57
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 34
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price",
+            "bench:st:orbit-price"
+          ],
+          "ms": 367
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 45
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price",
+            "bench:st:orbit-price"
+          ],
+          "ms": 279
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price",
+            "bench:st:orbit-price"
+          ],
+          "ms": 292
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 14
+          },
+          "top5": [
+            "bench:st:quantia-price",
+            "bench:st:parallel-price",
+            "bench:st:beacon-price",
+            "bench:st:nimbus-price",
+            "bench:st:orbit-price"
+          ],
+          "ms": 241
+        }
+      }
+    },
+    {
+      "id": "tmp-unanchored-2",
+      "category": "temporal",
+      "text": "Vertex DB monthly price",
+      "relevant": [
+        "bench:st:vertex-price-old"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 54
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 22
+        },
+        "C_vector": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:parallel-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 228
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 34
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:parallel-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 214
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:parallel-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 330
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 1,
+          "mrr": 0.16666666666666666,
+          "ndcgAt5": 0,
+          "fusedPosition": 6,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 7
+          },
+          "top5": [
+            "bench:st:orbit-price",
+            "bench:st:solstice-price",
+            "bench:st:helios-price",
+            "bench:st:parallel-price",
+            "bench:st:nimbus-price"
+          ],
+          "ms": 380
+        }
+      }
+    },
+    {
+      "id": "mix-1",
+      "category": "mixed",
+      "text": "which tool gives a unified view of sales performance across regions",
+      "relevant": [
+        "bench:st:acme-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 58
+        },
+        "B_graph": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 134
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:vertex-feature2",
+            "bench:st:nimbus-desc",
+            "bench:st:northwind-feature1",
+            "bench:st:northwind-desc"
+          ],
+          "ms": 331
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-feature1",
+            "bench:st:acme-feature2",
+            "bench:st:acme-hosting",
+            "bench:st:acme-integration"
+          ],
+          "ms": 158
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-version",
+            "bench:st:acme-feature2",
+            "bench:st:acme-feature1",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 298
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-version",
+            "bench:st:acme-feature2",
+            "bench:st:acme-feature1",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 283
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:acme-desc",
+            "bench:st:acme-version",
+            "bench:st:acme-feature2",
+            "bench:st:acme-feature1",
+            "bench:st:acme-hosting"
+          ],
+          "ms": 226
+        }
+      }
+    },
+    {
+      "id": "mix-2",
+      "category": "mixed",
+      "text": "detecting unusual patterns in live event streams as they arrive",
+      "relevant": [
+        "bench:st:nimbus-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 129
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-integration",
+            "bench:st:nimbus-desc",
+            "bench:st:nimbus-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-hosting"
+          ],
+          "ms": 58
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:beacon-desc",
+            "bench:st:beacon-feature1",
+            "bench:st:northwind-desc",
+            "bench:st:orbit-feature1"
+          ],
+          "ms": 279
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:acme-integration",
+            "bench:st:nimbus-desc",
+            "bench:st:nimbus-feature1",
+            "bench:st:nimbus-feature2",
+            "bench:st:nimbus-hosting"
+          ],
+          "ms": 95
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-integration",
+            "bench:st:nimbus-feature1",
+            "bench:st:nimbus-feature2"
+          ],
+          "ms": 342
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-integration",
+            "bench:st:nimbus-feature1",
+            "bench:st:nimbus-feature2"
+          ],
+          "ms": 256
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:nimbus-desc",
+            "bench:st:nimbus-hosting",
+            "bench:st:acme-integration",
+            "bench:st:nimbus-feature1",
+            "bench:st:nimbus-feature2"
+          ],
+          "ms": 326
+        }
+      }
+    },
+    {
+      "id": "mix-3",
+      "category": "mixed",
+      "text": "managing employee leave requests for distributed staff",
+      "relevant": [
+        "bench:st:solstice-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 34
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:northwind-integration",
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-hosting"
+          ],
+          "ms": 71
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature2",
+            "bench:st:northwind-feature2",
+            "bench:st:solstice-feature1",
+            "bench:st:vertex-desc"
+          ],
+          "ms": 209
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:northwind-integration",
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature1",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-hosting"
+          ],
+          "ms": 65
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-feature1",
+            "bench:st:northwind-integration",
+            "bench:st:solstice-hosting"
+          ],
+          "ms": 223
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-feature1",
+            "bench:st:northwind-integration",
+            "bench:st:solstice-hosting"
+          ],
+          "ms": 972
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:solstice-desc",
+            "bench:st:solstice-feature2",
+            "bench:st:solstice-feature1",
+            "bench:st:northwind-integration",
+            "bench:st:solstice-hosting"
+          ],
+          "ms": 415
+        }
+      }
+    },
+    {
+      "id": "mix-4",
+      "category": "mixed",
+      "text": "ranking potential customers by how likely they are to convert",
+      "relevant": [
+        "bench:st:orbit-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 54
+        },
+        "B_graph": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-feature1",
+            "bench:st:orbit-feature2",
+            "bench:st:orbit-hosting",
+            "bench:st:orbit-integration"
+          ],
+          "ms": 75
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:nimbus-price",
+            "bench:st:northwind-desc",
+            "bench:st:northwind-price"
+          ],
+          "ms": 295
+        },
+        "D_graphFulltext": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-feature1",
+            "bench:st:orbit-feature2",
+            "bench:st:orbit-hosting",
+            "bench:st:orbit-integration"
+          ],
+          "ms": 147
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:orbit-feature1",
+            "bench:st:orbit-feature2",
+            "bench:st:orbit-hosting"
+          ],
+          "ms": 340
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:orbit-feature1",
+            "bench:st:orbit-feature2",
+            "bench:st:orbit-hosting"
+          ],
+          "ms": 453
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 1,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:orbit-desc",
+            "bench:st:orbit-price",
+            "bench:st:orbit-feature1",
+            "bench:st:orbit-feature2",
+            "bench:st:orbit-hosting"
+          ],
+          "ms": 396
+        }
+      }
+    },
+    {
+      "id": "mix-5",
+      "category": "mixed",
+      "text": "running large batch jobs on inexpensive borrowed machines",
+      "relevant": [
+        "bench:st:parallel-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 38
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:lumen-integration",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1",
+            "bench:st:parallel-feature2",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 95
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:helios-desc",
+            "bench:st:solstice-desc",
+            "bench:st:northwind-desc",
+            "bench:st:parallel-feature1"
+          ],
+          "ms": 673
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:lumen-integration",
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1",
+            "bench:st:parallel-feature2",
+            "bench:st:parallel-hosting"
+          ],
+          "ms": 76
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1",
+            "bench:st:parallel-price",
+            "bench:st:parallel-hosting",
+            "bench:st:lumen-integration"
+          ],
+          "ms": 373
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1",
+            "bench:st:parallel-price",
+            "bench:st:parallel-hosting",
+            "bench:st:lumen-integration"
+          ],
+          "ms": 613
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:parallel-desc",
+            "bench:st:parallel-feature1",
+            "bench:st:parallel-price",
+            "bench:st:parallel-hosting",
+            "bench:st:lumen-integration"
+          ],
+          "ms": 439
+        }
+      }
+    },
+    {
+      "id": "mix-6",
+      "category": "mixed",
+      "text": "simulating how investments behave during market turmoil",
+      "relevant": [
+        "bench:st:quantia-desc"
+      ],
+      "configs": {
+        "A_fulltext": {
+          "recallAt1": 0,
+          "recallAt5": 0,
+          "recallAt10": 0,
+          "mrr": null,
+          "ndcgAt5": 0,
+          "fusedPosition": null,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [],
+          "ms": 52
+        },
+        "B_graph": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-integration",
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:quantia-hosting"
+          ],
+          "ms": 129
+        },
+        "C_vector": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": null,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:northwind-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:orbit-desc"
+          ],
+          "ms": 445
+        },
+        "D_graphFulltext": {
+          "recallAt1": 0,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 0.5,
+          "ndcgAt5": 0.6309297535714575,
+          "fusedPosition": 2,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": null
+          },
+          "top5": [
+            "bench:st:helios-integration",
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:quantia-hosting"
+          ],
+          "ms": 166
+        },
+        "E_hybrid_k60": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:helios-integration",
+            "bench:st:quantia-integration"
+          ],
+          "ms": 586
+        },
+        "E_hybrid_k10": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:helios-integration",
+            "bench:st:quantia-integration"
+          ],
+          "ms": 490
+        },
+        "E_hybrid_k120": {
+          "recallAt1": 1,
+          "recallAt5": 1,
+          "recallAt10": 1,
+          "mrr": 1,
+          "ndcgAt5": 1,
+          "fusedPosition": 1,
+          "perLegPosition": {
+            "graph": 2,
+            "fulltext": null,
+            "vector": 1
+          },
+          "top5": [
+            "bench:st:quantia-desc",
+            "bench:st:quantia-feature1",
+            "bench:st:quantia-feature2",
+            "bench:st:helios-integration",
+            "bench:st:quantia-integration"
+          ],
+          "ms": 569
+        }
+      }
+    }
+  ]
+}
